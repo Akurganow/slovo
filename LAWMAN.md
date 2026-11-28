@@ -93,10 +93,6 @@ contract_version: 4
 - `wontfix`: Out of scope. The owner's veto, final; no role touches the issue
 - `ready-for-human`: The machine is done; review and merge remain
 
-## Precedents
-
-none
-
 ## Licenses
 
 reaches copies
