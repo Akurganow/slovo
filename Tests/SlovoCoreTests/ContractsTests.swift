@@ -46,7 +46,7 @@ struct ContractsTests {
     /// pin member addition — so the pin is on the raw values stored configs
     /// persist. WritingStyle case membership is pinned by the default-less
     /// switch below, exactly like the error enums; WritingStyle's raw values
-    /// are not asserted here (`chat`'s raw value is "chat").
+    /// are not asserted here.
     /// Stated sensitivity: change a member's wire code (e.g. `.ru` →
     /// "russian") → the raw-value pin → RED; add or drop a WritingStyle case →
     /// the switch stops compiling → RED.

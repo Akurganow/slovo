@@ -25,12 +25,13 @@ user transcripts, API keys, provider response bodies, or personal vocabulary.
 | `vocabulary` | 4 | A vocabulary sent with the dictation: a misheard listed term is repaired to its listed spelling, and an everyday word that matches a term keeps its everyday form |
 | `hints` | 8 | On-device hints sent with the dictation, right or planted wrong: a keyboard language, a spell guess or a grammar finding; the reference is the cleanup no hint changes |
 
-Total: **222 samples**, 62 of them clean cases: the raw text equals its first
+Total: **222 samples**, 64 of them clean cases: the raw text equals its first
 reference. A full run is samples × repetitions, so "1,110 runs" = 222 × 5.
 
 Each sample is `id`, `category`, `raw` and `references`, a non-empty list. The first
 reference is the expected cleanup. The others are equally valid forms of it: the
-other script of an English term (`main` for `мейн`, `пиар` for `PR`). Where the raw writes an English term in Cyrillic, another reference holds its
+other script of an English term (`main` for `мейн`, `пиар` for `PR`), or a unit
+written as its symbol (`20 MB` for `20 megabytes`). Where the raw writes an English term in Cyrillic, another reference holds its
 Latin form. Where it writes one in Latin and the recognizer, run on the sample's
 spoken text, rendered it in Cyrillic, another reference holds that rendering. A
 misheard word is not a rendering. Either script is accepted.

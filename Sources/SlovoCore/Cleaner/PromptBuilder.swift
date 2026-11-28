@@ -265,9 +265,7 @@ public struct PromptBuilder: Sendable {
         }
     }
 
-    /// One output rule per register, in the task section after the register phrase.
-    /// The formal and casual rules change words, so translate mode keeps only their register phrase.
-    /// The Chat form changes only letter case and marks, so it renders in both modes.
+    /// One output rule per register, rendered in plain mode in the task section after the register phrase.
     private func styleRule(for writingStyle: WritingStyle) -> String {
         switch writingStyle {
         case .formal:
@@ -283,7 +281,9 @@ public struct PromptBuilder: Sendable {
         }
     }
 
-    /// Translate mode keeps only the Chat form of the style lines.
+    /// The style lines of the translate task. The formal and casual rules change words, so translate mode
+    /// keeps only their register phrase and the rule cannot pull against its "read naturally" line. The Chat
+    /// form changes only letter case and marks, so it renders in both modes.
     private func translateStyleLines(for writingStyle: WritingStyle) -> [String] {
         switch writingStyle {
         case .chat: return [PromptBuilder.chatForm]

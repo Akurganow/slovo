@@ -200,7 +200,7 @@ public enum ConfigStore {
                 ),
                 cleanupEnabled: cleanupEnabled,
                 writingStyle: cleanup.value("writingStyle", String.self, default: defaults.writingStyle) {
-                    $0 == ConfigStore.veryCasualStyle ? .chat : WritingStyle(rawValue: $0)
+                    $0 == ConfigStore.legacyVeryCasualStyle ? .chat : WritingStyle(rawValue: $0)
                 },
                 useSpellCheckHints: cleanup.value("useSpellCheckHints", default: defaults.useSpellCheckHints),
                 mutesSystemAudioWhileDictating: top.value(
@@ -316,7 +316,7 @@ public enum ConfigStore {
     private static let legacyAppleSpeechModel = "system-dictation"
 
     /// The stored value of the style Chat replaced: read as Chat, never written.
-    private static let veryCasualStyle = "very-casual"
+    private static let legacyVeryCasualStyle = "very-casual"
 
     private static let retiredOpenRouterModels: Set<String> = ["google/gemini-2.5-flash-lite"]
     static let openRouterModelSuccessors: [String: String] = [

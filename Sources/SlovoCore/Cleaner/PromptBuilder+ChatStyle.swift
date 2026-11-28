@@ -1,7 +1,8 @@
-// The Chat register's instruction text. It sits beside PromptBuilder.swift, which the
-// file_length lint rule caps at 400 code lines.
+// The Chat register's instruction text. It sits beside PromptBuilder.swift so that file stays
+// under the file_length limit `Scripts/lint.sh` enforces.
 extension PromptBuilder {
-    /// The Chat form: the letter-case and mark changes a chat register allows over the word rules.
+    /// The Chat form: the letter-case and mark changes a chat register allows over the word rules. Its
+    /// precedence clause outranks the casing of `artifactLines` and the sentence split of `sentenceStructureLines`.
     static let chatForm = "Chat style: these changes of letter case and punctuation are allowed even where "
         + "the rules below set capitals and marks: write every word in lowercase except the name of a person or place, "
         + "an acronym, a product or interface name, a unit symbol, code, and the English pronoun \"I\" with its "
