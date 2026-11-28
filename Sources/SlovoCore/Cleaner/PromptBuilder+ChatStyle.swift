@@ -3,11 +3,13 @@
 extension PromptBuilder {
     /// The Chat form: the letter-case and mark changes a chat register allows over the word rules.
     static let chatForm = "Chat style: these changes of letter case and punctuation are allowed even where "
-        + "the rules below set capitals and marks: write every word in lowercase except names, acronyms, product "
-        + "and interface names, unit symbols, code, and the English pronoun \"I\" with its contractions (I'm, I'll); "
-        + "drop the full stop or ellipsis that ends the whole text, a script's own full stop such as 。 or । included, "
-        + "while full stops between sentences stay; keep every question mark and exclamation mark; keep a comma in a "
-        + "list, after a greeting, an address, an interjection or a reply word, before a contrast word such as но or "
+        + "the rules below set capitals and marks: write every word in lowercase except the name of a person or place, "
+        + "an acronym, a product or interface name, a unit symbol, code, and the English pronoun \"I\" with its "
+        + "contractions (I'm, I'll), which all keep their capitals, and keep a unit the speaker said as a word as that "
+        + "word; drop the full stop or ellipsis that ends the whole text, a script's own full stop such as 。 or । "
+        + "included, while full stops between sentences stay, and end on the last word or mark with no line break "
+        + "after it; keep every question mark and exclamation mark; keep a comma, or add one the dictation left out, "
+        + "in a list, after a greeting, an address, an interjection or a reply word, before a contrast word such as но or "
         + "but, between two independent statements, and wherever dropping it would change the meaning, and drop every "
         + "other comma, such as the one before что or that; in a script without letter case, change only the final "
         + "full stop. Every other rule below still applies, removing fillers and cancelled self-corrections included."
