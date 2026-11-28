@@ -173,7 +173,13 @@ rule below holds for every sample.
   English term in mixed text and the form of address (du/Sie, tu/vous, ты/вы) never
   change. In a `translation` sample, the Formal list is the Casual translation with
   only those changes.
-- **Chat** holds the Casual list's words. Only letter case and marks differ.
+- **Chat** holds the Casual list's words. Only letter case and marks differ, as
+  the Chat example outputs under `Sources/SlovoCore/Resources/PromptExamples/`
+  show: every word is lowercase except the name of a person or place, an
+  acronym, a product or interface name, a unit symbol, code and the English "I"
+  with its contractions; a full stop that ends the text is dropped, and a final
+  question or exclamation mark stays; a comma stays only where it carries
+  meaning (a list, an address, before a contrast word, between two statements).
 - **Alternates.** Each alternate of the Casual list has a matching alternate at the
   same position in the other two lists, in that style's form. An alternate that
   fixes a reference fault goes into that style's list. A fix to one list is applied

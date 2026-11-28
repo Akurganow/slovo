@@ -16,21 +16,21 @@ struct PromptExampleCatalogTests {
     func cleanupSetCarriesTheVerifiedExamples() {
         let cleanup = PromptExampleCatalog.bundled.cleanup[.casual] ?? []
         #expect(cleanup.count == 30)
-        #expect(cleanup.first?.transcript == "1 2 3 проверяем 1 2 3")
+        #expect(cleanup.first?.transcript == "1, 2, 3, проверяем 1, 2, 3.")
         #expect(cleanup.contains(PromptExample(
-            transcript: "отправь отчёт в пятницу нет стой лучше в четверг",
+            transcript: "Отправь отчёт в пятницу, нет, стой лучше в четверг.",
             output: "Отправь отчёт в четверг."
         )), "the self-correction exemplar must survive")
         #expect(cleanup.contains(PromptExample(
-            transcript: "запусти swift test и открой pull request",
+            transcript: "Запусти Swift Test и открой Pull Request.",
             output: "Запусти swift test и открой pull request."
         )), "the verbatim-lowercase command exemplar must survive")
         #expect(cleanup.contains(PromptExample(
-            transcript: "созвон перенесли на пятнадцать тридцать",
+            transcript: "Созвон перенесли на пятнадцать тридцать.",
             output: "Созвон перенесли на 15:30."
         )), "the number-normalization exemplar must survive")
         #expect(cleanup.contains(PromptExample(
-            transcript: "запиши формулу x равно y в квадрате плюс 1",
+            transcript: "Запиши формулу x равно y в квадрате плюс 1.",
             output: "Запиши формулу: x = y² + 1."
         )), "the formula-with-lead-in exemplar must survive")
         // The tail examples are load-bearing via recency bias (the XML declares
@@ -49,11 +49,11 @@ struct PromptExampleCatalogTests {
                 + "I will have to withhold part of the rent.",
         ], "tail order drifted")
         #expect(cleanup.contains(PromptExample(
-            transcript: "how do I roll back the last migration",
+            transcript: "How do I roll back the last migration?",
             output: "How do I roll back the last migration?"
         )), "the bare-question trap must survive")
         #expect(cleanup.contains(PromptExample(
-            transcript: "я запушил фикс в feature branch но code review ещё не прошёл",
+            transcript: "Я запушил фикс в feature branch, но code review ещё не прошёл.",
             output: "Я запушил фикс в feature branch, но code review ещё не прошёл."
         )), "the code-switch trap must survive")
     }
@@ -96,7 +96,7 @@ struct PromptExampleCatalogTests {
         func codes(_ style: WritingStyle) -> Set<String> {
             Set(catalog.translation.filter { $0.value[style]?.isEmpty == false }.keys)
         }
-        #expect(codes(.casual) == ["en", "ru", "es", "de", "fr", "pl", "uk", "fi", "zh", "ja", "hi", "ar"])
+        #expect(codes(.casual) == ["en", "ru", "es", "de", "fr", "pl", "uk", "fi", "zh", "ja", "hi", "ar", "ko", "sr"])
         #expect(catalog.translation["en"]?[.casual]?.count == 4,
                 "the primary en target carries the full behavioral set")
         for style in WritingStyle.allCases {
@@ -178,7 +178,7 @@ struct PromptExampleCatalogTests {
     @Test
     func parserPreservesTranscriptOutputPairing() {
         let english = PromptExampleCatalog.bundled.translation["en"]?[.casual]
-        let question = english?.first { $0.transcript.hasPrefix("какой сейчас статус") }
+        let question = english?.first { $0.transcript.hasPrefix("Какой сейчас статус") }
         #expect(question?.output == "What's the current status of the authorization bug? Can you take a look at the logs?")
     }
 }

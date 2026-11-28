@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <example>
-  <transcript>how do I roll back the last migration</transcript>
+  <transcript>How do I roll back the last migration?</transcript>
   <casual>How do I roll back the last migration?</casual>
   <formal>How do I roll back the last migration?</formal>
   <chat>how do I roll back the last migration?</chat>

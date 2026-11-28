@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <example>
-  <transcript>1 2 3 проверяем 1 2 3</transcript>
+  <transcript>1, 2, 3, проверяем 1, 2, 3.</transcript>
   <casual>1, 2, 3, проверяем, 1, 2, 3.</casual>
   <formal>1, 2, 3, проверяем, 1, 2, 3.</formal>
   <chat>1, 2, 3, проверяем, 1, 2, 3</chat>

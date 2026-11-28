@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <example>
-  <transcript>переведи release notes на английский и запушь pr в github</transcript>
+  <transcript>Переведи release notes на английский и запушь PR в GitHub.</transcript>
   <casual>Переведи release notes на английский и запушь PR в GitHub.</casual>
   <formal>Переведи release notes на английский и запушь PR в GitHub.</formal>
   <chat>переведи release notes на английский и запушь PR в GitHub</chat>

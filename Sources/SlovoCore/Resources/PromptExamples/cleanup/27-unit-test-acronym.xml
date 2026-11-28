@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <example>
-  <transcript>добавь unit test для http client</transcript>
+  <transcript>Добавь Unit Test для HTTP Client.</transcript>
   <casual>Добавь unit test для HTTP client.</casual>
   <formal>Добавь unit test для HTTP client.</formal>
   <chat>добавь unit test для HTTP client</chat>
