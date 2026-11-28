@@ -189,8 +189,7 @@ struct PromptBuilderTests {
     /// the Chat form alone, since it changes only letter case and marks; the formal and casual lines
     /// change words, so translate mode omits them.
     /// Stated sensitivity: return "" for the formal style line → the first expectation reddens;
-    /// drop the Chat translate line → the translate Chat expectation reddens; render the plain Chat
-    /// rule with its tail in translate mode → the no-tail expectation reddens; render the Chat form
+    /// drop the Chat translate line → the translate Chat expectation reddens; render the Chat form
     /// for formal or casual translate → their expectations redden → RED.
     @Test
     func styleLinesRenderWhereEachStyleAllows() {
@@ -202,14 +201,13 @@ struct PromptBuilderTests {
             ).systemText
         }
 
+        let chatFormOpening = "Chat style: first produce the text by every rule below"
         #expect(Self.plainSystemText(style: .formal).contains("Formal style: these register changes are allowed even where the word rules below forbid"))
         let plainChat = Self.plainSystemText(style: .chat)
-        #expect(plainChat.contains("Chat style: these changes of letter case and punctuation are allowed even where the rules below set capitals and marks:"))
-        #expect(plainChat.contains("Change no word for the style."))
+        #expect(plainChat.contains(chatFormOpening))
 
         let chatTranslate = translate(.chat)
-        #expect(chatTranslate.split(separator: "\n").contains { $0.hasPrefix("Chat style: these changes of letter case and punctuation") })
-        #expect(!chatTranslate.contains("Change no word for the style"))
+        #expect(chatTranslate.split(separator: "\n").contains { $0.hasPrefix(chatFormOpening) })
 
         for style in [WritingStyle.formal, .casual] {
             let text = translate(style)

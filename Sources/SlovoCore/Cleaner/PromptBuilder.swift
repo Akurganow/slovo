@@ -31,10 +31,10 @@ public struct CleanupPrompt: Sendable, Equatable {
 /// active mode's language contract is emitted — the model never sees "never
 /// translate" and "translate into X" at once.
 public struct PromptBuilder: Sendable {
-    private let examples: PromptExampleCatalog
+    private let catalog: PromptExampleCatalog
 
     public init(examples: PromptExampleCatalog = .bundled) {
-        self.examples = examples
+        catalog = examples
     }
 
     /// Builds the cleanup prompt with no advisory hints (backward-compatible entry
@@ -237,22 +237,25 @@ public struct PromptBuilder: Sendable {
         let lines: [String]
     }
 
-    /// The instruction block for the active mode, with the mode's example set.
+    /// The instruction block for the active mode, with the examples written for the writing style.
     /// Shared (language-neutral) examples render first in both modes so each
     /// mode's own hardest examples keep the few-shot recency slots.
     private func instructions(for config: CleanupConfig) -> String {
         let style = styleDescription(for: config.writingStyle)
         guard config.translate else {
             let rule = styleRule(for: config.writingStyle)
-            return assemble(sections: plainSections(style: style, rule: rule), examples: examples.shared + examples.cleanup)
+            return assemble(
+                sections: plainSections(style: style, rule: rule),
+                examples: catalog.examples(style: config.writingStyle, target: nil)
+            )
         }
         let target = PromptBuilder.translationTargetName(for: config.translationTargetLanguage.rawValue)
         // Per-target LANGUAGE examples are gated on the language CODE: only
         // targets whose pairs passed independent language verification carry
         // them; every target still gets the language-neutral shared examples.
-        let targetExamples = examples.translation[config.translationTargetLanguage.rawValue] ?? []
+        let targetExamples = catalog.examples(style: config.writingStyle, target: config.translationTargetLanguage.rawValue)
         let styleLines = translateStyleLines(for: config.writingStyle)
-        return assemble(sections: translateSections(style: style, target: target, styleLines: styleLines), examples: examples.shared + targetExamples)
+        return assemble(sections: translateSections(style: style, target: target, styleLines: styleLines), examples: targetExamples)
     }
 
     /// The register phrase, shared by both modes so the style governs the
@@ -273,7 +276,7 @@ public struct PromptBuilder: Sendable {
                 + "write contractions out in full (don't → do not), replace a slang or colloquial word with its neutral word of the "
                 + "same meaning (комп → компьютер), and bring the grammar to its standard form. Every other rule below still applies, "
                 + "removing fillers and cancelled self-corrections included; keep every idea, the speaker's sentence boundaries, and "
-                + "every word that carries cause, contrast, or order. The examples are written in an everyday register; apply these changes on top of them."
+                + "every word that carries cause, contrast, or order. The examples show this style."
         case .casual:
             return "Casual style: keep the speaker's contractions, everyday words, and grammar as spoken; change no "
                 + "word for register. The examples show this style."

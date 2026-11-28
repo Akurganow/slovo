@@ -10,7 +10,7 @@ import SlovoCore
 // the golden here uses an EMPTY catalog so the literal covers exactly the rules.
 @Suite("Cleanup prompt plain golden")
 struct PromptBuilderPlainGoldenTests {
-    private static let emptyCatalog = PromptExampleCatalog(cleanup: [], translation: [:])
+    private static let emptyCatalog = PromptExampleCatalog()
 
     private static func plainBlock(examples: PromptExampleCatalog = emptyCatalog) -> String {
         PromptBuilder(examples: examples).buildPrompt(

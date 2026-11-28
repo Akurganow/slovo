@@ -171,12 +171,14 @@ the model keeps it as transcribed unless the sentence uses it as the name. What
 the request carries is listed in [docs/privacy.md](privacy.md), "Data Paths".
 
 Both prompts (cleanup and translate) are built by `PromptBuilder` around a bundled
-few-shot example catalog: `PromptExampleCatalog` loads
-`Sources/SlovoCore/Resources/PromptExamples.xml` (a SwiftPM resource of `SlovoCore`)
-and selects exemplars for the active language pair, including a shared
-language-neutral set that teaches the model to write dictated math expressions in
-conventional notation. The XML in the repository is the single source of truth for
-the examples; no prompt text is assembled from string literals scattered in code.
+few-shot example catalog: `PromptExampleCatalog` loads the
+`Sources/SlovoCore/Resources/PromptExamples` folder (a SwiftPM resource of
+`SlovoCore`, one XML file per example) and selects exemplars for the active
+writing style and language pair, including a shared language-neutral set that
+teaches the model to write dictated math expressions in conventional notation.
+The files in the repository are the single source of truth for the examples,
+and `Lint/schemas/prompt-examples.xsd` fixes their format; no prompt text is
+assembled from string literals scattered in code.
 
 A translate hold reuses the same single cleanup request (it also translates into
 the configured target language) — there is no second pass.

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<example>
+  <transcript>логарифм по основанию 2 от 3</transcript>
+  <output>log₂(3)</output>
+</example>

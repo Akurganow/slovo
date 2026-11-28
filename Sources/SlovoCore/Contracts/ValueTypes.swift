@@ -86,7 +86,7 @@ public struct AudioChunk: @unchecked Sendable {
 }
 
 /// The register of the cleaned text: its words for formal and casual, its letter case and marks for chat.
-public enum WritingStyle: String, Codable, Equatable, Sendable {
+public enum WritingStyle: String, Codable, Equatable, Sendable, CaseIterable {
     case formal
     case casual
     case chat

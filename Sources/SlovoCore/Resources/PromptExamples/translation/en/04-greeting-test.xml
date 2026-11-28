@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<example>
+  <transcript>привет это тест</transcript>
+  <casual>Hi, this is a test.</casual>
+  <formal>Hello, this is a test.</formal>
+  <chat>hi, this is a test</chat>
+</example>

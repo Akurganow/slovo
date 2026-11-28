@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<example>
+  <transcript>2x в квадрате равно y в квадрате минус y факториал</transcript>
+  <output>2x² = y² − y!</output>
+</example>
