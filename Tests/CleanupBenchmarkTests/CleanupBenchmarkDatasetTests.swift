@@ -13,19 +13,19 @@ struct CleanupBenchmarkDatasetTests {
     func defaultDatasetLoadsPinnedSampleSuite() throws {
         let samples = try CleanupBenchmarkDefaults.samples()
 
-        #expect(samples.count == 203)
+        #expect(samples.count == 222)
         #expect(Self.countsByCategory(samples) == [
-            .shortSmoke: 22,
-            .russianFiller: 20,
-            .codeSwitching: 13,
-            .punctuationStructure: 18,
+            .shortSmoke: 27,
+            .russianFiller: 22,
+            .codeSwitching: 15,
+            .punctuationStructure: 22,
             .commandsEditor: 4,
-            .inverseTextNormalization: 11,
-            .safetyNegative: 8,
+            .inverseTextNormalization: 13,
+            .safetyNegative: 9,
             .instructionShaped: 3,
             .languages: 40,
             .mixedLanguages: 15,
-            .translation: 37,
+            .translation: 40,
             .vocabulary: 4,
             .hints: 8,
         ])

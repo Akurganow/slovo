@@ -85,11 +85,11 @@ public struct AudioChunk: @unchecked Sendable {
     }
 }
 
-/// How aggressively the cleaner rewrites the transcript toward written prose.
+/// The register of the cleaned text: its words for formal and casual, its letter case and marks for chat.
 public enum WritingStyle: String, Codable, Equatable, Sendable {
     case formal
     case casual
-    case veryCasual = "very-casual"
+    case chat
 }
 
 public enum CleanupDefaults {

@@ -251,22 +251,23 @@ public struct PromptBuilder: Sendable {
         // targets whose pairs passed independent language verification carry
         // them; every target still gets the language-neutral shared examples.
         let targetExamples = examples.translation[config.translationTargetLanguage.rawValue] ?? []
-        return assemble(sections: translateSections(style: style, target: target), examples: examples.shared + targetExamples)
+        let styleLines = translateStyleLines(for: config.writingStyle)
+        return assemble(sections: translateSections(style: style, target: target, styleLines: styleLines), examples: examples.shared + targetExamples)
     }
 
-    /// The written-prose register word, shared by both modes so the style governs the
+    /// The register phrase, shared by both modes so the style governs the
     /// translation register exactly as it governs the cleanup register.
     private func styleDescription(for writingStyle: WritingStyle) -> String {
         switch writingStyle {
         case .formal: return "formal written prose"
         case .casual: return "casual written prose"
-        case .veryCasual: return "very casual, conversational prose"
+        case .chat: return "text for a chat message"
         }
     }
 
-    /// One output rule per register, rendered in plain mode only, in the task section after the register
-    /// phrase. Translate mode keeps only the register phrase, so the rule cannot pull against its
-    /// "read naturally" line.
+    /// One output rule per register, in the task section after the register phrase.
+    /// The formal and casual rules change words, so translate mode keeps only their register phrase.
+    /// The Chat form changes only letter case and marks, so it renders in both modes.
     private func styleRule(for writingStyle: WritingStyle) -> String {
         switch writingStyle {
         case .formal:
@@ -278,11 +279,15 @@ public struct PromptBuilder: Sendable {
         case .casual:
             return "Casual style: keep the speaker's contractions, everyday words, and grammar as spoken; change no "
                 + "word for register. The examples show this style."
-        case .veryCasual:
-            return "Very casual style: this register change is allowed even where the word rules below forbid changed words: use "
-                + "contractions where the speaker said the full form (do not → don't). Every other rule below still applies, removing "
-                + "fillers and cancelled self-corrections included; keep the speaker's colloquial words, grammar, and short sentences; "
-                + "never join sentences. The examples show the casual style; apply these changes on top of them."
+        case .chat: return PromptBuilder.chatRule
+        }
+    }
+
+    /// Translate mode keeps only the Chat form of the style lines.
+    private func translateStyleLines(for writingStyle: WritingStyle) -> [String] {
+        switch writingStyle {
+        case .chat: return [PromptBuilder.chatForm]
+        case .formal, .casual: return []
         }
     }
 
@@ -316,14 +321,14 @@ public struct PromptBuilder: Sendable {
         ]
     }
 
-    private func translateSections(style: String, target: String) -> [PromptSection] {
+    private func translateSections(style: String, target: String, styleLines: [String]) -> [PromptSection] {
         [
             PromptSection(tag: "role", lines: roleLines(mode: .translate)),
             PromptSection(tag: "task", lines: taskLines(mode: .translate) + [
                 "Translate the transcript into \(target) and remove dictation artifacts in the same pass, as \(style).",
                 "Write the output entirely in \(target); the only exceptions are the names and protected terms kept verbatim by the rules below.",
                 "Produce a faithful \(target) rendering of what the speaker said — never a summary, expansion, or improvement of it.",
-            ]),
+            ] + styleLines),
             PromptSection(tag: "output_rules", lines:
                 [outputContractLine(mode: .translate), pleasantriesLine]
                 + artifactLines(mode: .translate)

@@ -33,8 +33,8 @@ struct ContractsTests {
 
         // CleanupConfig: `writingStyle` is assignable (`var`).
         var config = CleanupConfig(writingStyle: .formal)
-        config.writingStyle = .veryCasual
-        #expect(config.writingStyle == .veryCasual)
+        config.writingStyle = .chat
+        #expect(config.writingStyle == .chat)
 
         // PersonalizationContext: vocabulary: [Term].
         let context = PersonalizationContext(vocabulary: [term])
@@ -46,16 +46,16 @@ struct ContractsTests {
     /// pin member addition — so the pin is on the raw values stored configs
     /// persist. WritingStyle case membership is pinned by the default-less
     /// switch below, exactly like the error enums; WritingStyle's raw values
-    /// are not asserted here (`veryCasual`'s raw value is "very-casual").
+    /// are not asserted here (`chat`'s raw value is "chat").
     /// Stated sensitivity: change a member's wire code (e.g. `.ru` →
     /// "russian") → the raw-value pin → RED; add or drop a WritingStyle case →
     /// the switch stops compiling → RED.
     @Test
     func enumCasesMatchSpec() {
         #expect([Language.auto, .ru, .en].map(\.rawValue) == ["auto", "ru", "en"])
-        for style in [WritingStyle.formal, .casual, .veryCasual] {
+        for style in [WritingStyle.formal, .casual, .chat] {
             switch style {
-            case .formal, .casual, .veryCasual: break
+            case .formal, .casual, .chat: break
             }
         }
     }

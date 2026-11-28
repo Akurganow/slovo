@@ -169,39 +169,53 @@ struct PromptBuilderTests {
     /// The plain task line must not read as a paraphrase license: it asks for the
     /// transcript back in the configured register, changed only where the rules allow.
     /// Stated sensitivity: revert the task line to "Rewrite the transcript into
-    /// \(style)." → every expectation below reddens.
+    /// \(style)." → every expectation below reddens; change the chat register phrase → the
+    /// chat expectation reddens.
     @Test
     func plainTaskLineReturnsTheTranscriptInsteadOfRewritingIt() {
         let formal = Self.plainSystemText(style: .formal)
-        let veryCasual = Self.plainSystemText(style: .veryCasual)
+        let chat = Self.plainSystemText(style: .chat)
 
         #expect(formal.contains("Return the transcript as formal written prose, changing only what the rules below allow."))
-        #expect(veryCasual.contains(
-            "Return the transcript as very casual, conversational prose, changing only what the rules below allow."
+        #expect(chat.contains(
+            "Return the transcript as text for a chat message, changing only what the rules below allow."
         ))
         #expect(!formal.contains("Rewrite the transcript"))
-        #expect(!veryCasual.contains("Rewrite the transcript"))
+        #expect(!chat.contains("Rewrite the transcript"))
     }
 
-    /// The formal and very casual style lines allow their register changes over the word rules below, and
-    /// every other rule still applies. The
-    /// translate prompt carries no style line: its register is the "as \(style)" phrase.
-    /// Stated sensitivity: return "" for the formal style line → the first expectation
-    /// reddens; render the style line in translate mode → the translate expectations redden → RED.
+    /// Each style renders where it allows its changes. The formal and chat style lines allow their
+    /// changes over the word rules below, and every other rule still applies. Translate mode carries
+    /// the Chat form alone, since it changes only letter case and marks; the formal and casual lines
+    /// change words, so translate mode omits them.
+    /// Stated sensitivity: return "" for the formal style line → the first expectation reddens;
+    /// drop the Chat translate line → the translate Chat expectation reddens; render the plain Chat
+    /// rule with its tail in translate mode → the no-tail expectation reddens; render the Chat form
+    /// for formal or casual translate → their expectations redden → RED.
     @Test
-    func styleLinesExtendTheFixesInPlainModeOnly() {
-        #expect(Self.plainSystemText(style: .formal).contains("Formal style: these register changes are allowed even where the word rules below forbid"))
-        #expect(Self.plainSystemText(style: .veryCasual).contains("Very casual style: this register change is allowed even where the word rules below forbid"))
-
-        for style in [WritingStyle.formal, .casual, .veryCasual] {
-            let translate = PromptBuilder().buildPrompt(
+    func styleLinesRenderWhereEachStyleAllows() {
+        func translate(_ style: WritingStyle) -> String {
+            PromptBuilder().buildPrompt(
                 raw: "hello",
                 config: CleanupConfig(writingStyle: style, translationTargetLanguage: .ru, translate: true),
                 context: PersonalizationContext(vocabulary: [])
             ).systemText
-            #expect(!translate.contains("Formal style"))
-            #expect(!translate.contains("Casual style"))
-            #expect(!translate.contains("Very casual style"))
+        }
+
+        #expect(Self.plainSystemText(style: .formal).contains("Formal style: these register changes are allowed even where the word rules below forbid"))
+        let plainChat = Self.plainSystemText(style: .chat)
+        #expect(plainChat.contains("Chat style: these changes of letter case and punctuation are allowed even where the rules below set capitals and marks:"))
+        #expect(plainChat.contains("Change no word for the style."))
+
+        let chatTranslate = translate(.chat)
+        #expect(chatTranslate.split(separator: "\n").contains { $0.hasPrefix("Chat style: these changes of letter case and punctuation") })
+        #expect(!chatTranslate.contains("Change no word for the style"))
+
+        for style in [WritingStyle.formal, .casual] {
+            let text = translate(style)
+            #expect(!text.contains("Formal style"))
+            #expect(!text.contains("Casual style"))
+            #expect(!text.contains("Chat style"))
         }
     }
 
