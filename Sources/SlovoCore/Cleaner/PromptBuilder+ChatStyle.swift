@@ -11,7 +11,7 @@ extension PromptBuilder {
         + "contractions (I'm, I'll), which all keep their capitals, and keep a unit the speaker said as a word as that "
         + "word; drop only a full stop or ellipsis that ends the whole text, a script's own full stop such as 。 or । "
         + "included, never a final question or exclamation mark, which stays together with its opening ¿ or ¡, "
-        + "while full stops between sentences stay, and end on the last word or mark with no line break after it; "
+        + "while full stops between sentences stay; "
         + "keep every question mark and exclamation mark; "
         + "keep a comma, or add one the dictation left out, "
         + "in a list, after a greeting, an address, an interjection or a reply word, before a contrast word such as но or "

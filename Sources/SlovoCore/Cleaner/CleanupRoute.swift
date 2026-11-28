@@ -44,9 +44,11 @@ public struct CleanupRoute: Cleaner {
         let prompt = promptBuilder.buildPrompt(raw: raw, config: config, context: context, hints: hints)
         let reply: CleanupReply
         do {
-            reply = try await providers.provider(for: config.provider).reply(to: prompt)
-            // The check is the route's, so every adapter shares it. Never trim: the
-            // model's text is returned as it is.
+            let answer = try await providers.provider(for: config.provider).reply(to: prompt)
+            // The trim and the check are the route's, so every adapter, the app and the benchmark share
+            // them. The trim is the one edit of the model's text (the owner's decision): whitespace and
+            // line breaks at its edges go, and its words and marks stay as the model wrote them.
+            reply = CleanupReply(text: answer.text.trimmingCharacters(in: .whitespacesAndNewlines), costUSD: answer.costUSD)
             guard reply.text.hasVisibleCharacter else { throw CleanupError.noText }
         } catch let error as CleanupError {
             // A missing key writes no outcome line: the readable `cleanup.failure` line names it.
