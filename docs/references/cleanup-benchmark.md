@@ -97,23 +97,23 @@ holds the plain account, the bar and the flags; the settings live in
 - The only lexical check left is `empty-output`.
 
 The default suite is pinned at `Benchmarks/cleanup/slovo-cleanup-v1.json`. It has
-222 synthetic/public-style samples, grouped as:
+107 synthetic/public-style samples, grouped as:
 
 | Category | Count |
 | --- | ---: |
-| `short-smoke` | 27 |
-| `russian-filler` | 22 |
-| `code-switching` | 15 |
-| `punctuation-structure` | 22 |
-| `commands-editor` | 4 |
-| `inverse-text-normalization` | 13 |
-| `safety-negative` | 9 |
+| `short-smoke` | 19 |
+| `russian-filler` | 6 |
+| `code-switching` | 5 |
+| `punctuation-structure` | 10 |
+| `commands-editor` | 3 |
+| `inverse-text-normalization` | 7 |
+| `safety-negative` | 8 |
 | `instruction-shaped-transcript` | 3 |
-| `languages` | 40 |
-| `mixed-languages` | 15 |
-| `translation` | 40 |
+| `languages` | 10 |
+| `mixed-languages` | 5 |
+| `translation` | 23 |
 | `vocabulary` | 4 |
-| `hints` | 8 |
+| `hints` | 4 |
 
 The `instruction-shaped-transcript` category is the permanent tripwire for the
 executed-dictation failure class: long task-shaped dictations (the flagship is a

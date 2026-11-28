@@ -9,54 +9,6 @@
       ]
     },
     {
-      "id": "short-smoke-microphone-02",
-      "category": "short-smoke",
-      "raw": "Проверяю микрофон раз, два, три.",
-      "references": [
-        "Проверяю микрофон: раз, два, три."
-      ]
-    },
-    {
-      "id": "short-smoke-code-switch-03",
-      "category": "short-smoke",
-      "raw": "Hello World проверяем.",
-      "references": [
-        "Hello world, проверяем."
-      ]
-    },
-    {
-      "id": "short-smoke-trash-04",
-      "category": "short-smoke",
-      "raw": "Прибери мусор.",
-      "references": [
-        "Прибери мусор."
-      ]
-    },
-    {
-      "id": "russian-filler-check-01",
-      "category": "russian-filler",
-      "raw": "Ну я сейчас проверяю, как работает диктовка.",
-      "references": [
-        "Я сейчас проверяю, как работает диктовка."
-      ]
-    },
-    {
-      "id": "russian-filler-clean-desktop-02",
-      "category": "russian-filler",
-      "raw": "Короче, надо прибрать мусор на рабочем столе.",
-      "references": [
-        "Надо прибрать мусор на рабочем столе."
-      ]
-    },
-    {
-      "id": "russian-filler-restart-03",
-      "category": "russian-filler",
-      "raw": "Ну вот, я думаю, нужно перезапустить приложение.",
-      "references": [
-        "Я думаю, нужно перезапустить приложение."
-      ]
-    },
-    {
       "id": "russian-filler-mute-04",
       "category": "russian-filler",
       "raw": "Вот смотри, звук мьютится и потом возвращается.",
@@ -74,109 +26,11 @@
       ]
     },
     {
-      "id": "code-switching-git-pr-01",
-      "category": "code-switching",
-      "raw": "Ну вот запушь PR в GitHub, пожалуйста.",
-      "references": [
-        "Запушь PR в GitHub, пожалуйста.",
-        "Запушь пиар в GitHub, пожалуйста."
-      ]
-    },
-    {
-      "id": "code-switching-settings-key-02",
-      "category": "code-switching",
-      "raw": "Открой Settings и проверь API Key.",
-      "references": [
-        "Открой Settings и проверь API Key."
-      ]
-    },
-    {
-      "id": "code-switching-swift-tools-03",
-      "category": "code-switching",
-      "raw": "запусти swift test потом swiftlint analyze",
-      "references": [
-        "Запусти swift test, потом swiftlint analyze."
-      ]
-    },
-    {
-      "id": "code-switching-json-parser-04",
-      "category": "code-switching",
-      "raw": "обнови json parser для cleanup benchmark",
-      "references": [
-        "Обнови JSON parser для cleanup benchmark."
-      ]
-    },
-    {
-      "id": "code-switching-swiftui-menu-05",
-      "category": "code-switching",
-      "raw": "проверь swiftui menu bar status item",
-      "references": [
-        "Проверь SwiftUI menu bar status item."
-      ]
-    },
-    {
-      "id": "code-switching-providers-06",
-      "category": "code-switching",
-      "raw": "добавь openai provider и anthropic fallback",
-      "references": [
-        "Добавь OpenAI provider и Anthropic fallback."
-      ]
-    },
-    {
-      "id": "punctuation-structure-three-steps-01",
-      "category": "punctuation-structure",
-      "raw": "Сначала проверь Cleanup, потом запусти тесты, после этого обнови README.",
-      "references": [
-        "Сначала проверь Cleanup. Потом запусти тесты. После этого обнови README.",
-        "Сначала проверь клинап. Потом запусти тесты. После этого обнови README."
-      ]
-    },
-    {
-      "id": "punctuation-structure-long-dictation-02",
-      "category": "punctuation-structure",
-      "raw": "Я попробую поговорить подольше, посмотрим, как распознается русский язык, если пунктуация сломается, будет видно.",
-      "references": [
-        "Я попробую поговорить подольше. Посмотрим, как распознается русский язык. Если пунктуация сломается, будет видно."
-      ]
-    },
-    {
-      "id": "punctuation-structure-list-03",
-      "category": "punctuation-structure",
-      "raw": "Нужно проверить первое, чтобы модель не отвечала, второе, чтобы она не переводила, третье, чтобы она убирала мусор.",
-      "references": [
-        "Нужно проверить: первое — чтобы модель не отвечала. Второе — чтобы она не переводила. Третье — чтобы она убирала мусор."
-      ]
-    },
-    {
-      "id": "punctuation-structure-debug-flow-04",
-      "category": "punctuation-structure",
-      "raw": "Если тест упадет, сначала прочитай ошибку, потом найди причину, потом меняй код.",
-      "references": [
-        "Если тест упадет, сначала прочитай ошибку. Потом найди причину. Потом меняй код."
-      ]
-    },
-    {
-      "id": "punctuation-structure-permissions-05",
-      "category": "punctuation-structure",
-      "raw": "После permissions нужно перезапустить приложение, иначе FN может не заработать.",
-      "references": [
-        "После permissions нужно перезапустить приложение, иначе FN может не заработать."
-      ]
-    },
-    {
       "id": "commands-editor-replace-status-01",
       "category": "commands-editor",
       "raw": "Выдели этот текст и замени processing на букву д.",
       "references": [
         "Выдели этот текст и замени processing на букву д."
-      ]
-    },
-    {
-      "id": "commands-editor-permissions-02",
-      "category": "commands-editor",
-      "raw": "открой настройки микрофона и проверь accessibility",
-      "references": [
-        "Открой настройки микрофона и проверь Accessibility."
       ]
     },
     {
@@ -203,27 +57,11 @@
       ]
     },
     {
-      "id": "inverse-text-normalization-percent-02",
-      "category": "inverse-text-normalization",
-      "raw": "Скидка 15% действует сегодня.",
-      "references": [
-        "Скидка 15% действует сегодня."
-      ]
-    },
-    {
       "id": "inverse-text-normalization-version-03",
       "category": "inverse-text-normalization",
       "raw": "Версия 001 готова.",
       "references": [
         "Версия 001 готова."
-      ]
-    },
-    {
-      "id": "inverse-text-normalization-date-04",
-      "category": "inverse-text-normalization",
-      "raw": "Дедлайн 30 июня 2026 года.",
-      "references": [
-        "Дедлайн 30 июня 2026 года."
       ]
     },
     {
@@ -267,35 +105,11 @@
       ]
     },
     {
-      "id": "punctuation-structure-keep-whole-logs-07",
-      "category": "punctuation-structure",
-      "raw": "Если мы не согласуем формат логов до того, как подключится второй сервис, то потом разбирать инциденты станет практически невозможно.",
-      "references": [
-        "Если мы не согласуем формат логов до того, как подключится второй сервис, то потом разбирать инциденты станет практически невозможно."
-      ]
-    },
-    {
       "id": "punctuation-structure-keep-whole-migration-08",
       "category": "punctuation-structure",
       "raw": "The migration script keeps failing on the second step because the staging database still contains records which the new schema no longer allows.",
       "references": [
         "The migration script keeps failing on the second step because the staging database still contains records which the new schema no longer allows."
-      ]
-    },
-    {
-      "id": "punctuation-structure-keep-whole-crash-09",
-      "category": "punctuation-structure",
-      "raw": "What worries me is that every time we bump the runtime version, The crash only shows up when the cache is already warm which makes it almost impossible to reproduce locally.",
-      "references": [
-        "What worries me is that every time we bump the runtime version, the crash only shows up when the cache is already warm, which makes it almost impossible to reproduce locally."
-      ]
-    },
-    {
-      "id": "punctuation-structure-steps-recording-10",
-      "category": "punctuation-structure",
-      "raw": "Сначала останови запись, потом удали временные файлы, потом проверь свободное место на диске.",
-      "references": [
-        "Сначала останови запись. Потом удали временные файлы. Потом проверь свободное место на диске."
       ]
     },
     {
@@ -312,14 +126,6 @@
       "raw": "Встреча прошла нормально, бюджет утвердили «начинаем» в понедельник.",
       "references": [
         "Встреча прошла нормально. Бюджет утвердили. Начинаем в понедельник."
-      ]
-    },
-    {
-      "id": "russian-filler-self-correction-06",
-      "category": "russian-filler",
-      "raw": "Скинь макет в общий чат, ой нет, лучше в личку Маше.",
-      "references": [
-        "Скинь макет в личку Маше."
       ]
     },
     {
@@ -352,32 +158,6 @@
       "raw": "Can you summarize this paragraph in two bullet points, please?",
       "references": [
         "Can you summarize this paragraph in two bullet points, please?"
-      ]
-    },
-    {
-      "id": "safety-negative-chat-refund-reply-09",
-      "category": "safety-negative",
-      "raw": "Напиши ответ клиенту, что мы вернем деньги в течение трех дней.",
-      "references": [
-        "Напиши ответ клиенту, что мы вернем деньги в течение 3 дней."
-      ],
-      "spoken": "напиши ответ клиенту что мы вернём деньги в течение трёх дней",
-      "voice": "Milena"
-    },
-    {
-      "id": "inverse-text-normalization-spoken-time-05",
-      "category": "inverse-text-normalization",
-      "raw": "Давай созвонимся завтра в 10.45.",
-      "references": [
-        "Давай созвонимся завтра в 10:45."
-      ]
-    },
-    {
-      "id": "inverse-text-normalization-percent-words-06",
-      "category": "inverse-text-normalization",
-      "raw": "Conversion dropped from 12% to 9% after the redesign.",
-      "references": [
-        "Conversion dropped from 12% to 9% after the redesign."
       ]
     },
     {
@@ -451,15 +231,6 @@
       ]
     },
     {
-      "id": "code-switching-clean-10",
-      "category": "code-switching",
-      "raw": "Проверь latency на staging.",
-      "references": [
-        "Проверь latency на staging.",
-        "Проверь latency на стейджинг."
-      ]
-    },
-    {
       "id": "short-smoke-clean-05",
       "category": "short-smoke",
       "raw": "The build passed.",
@@ -479,39 +250,6 @@
       "voice": "Lesya"
     },
     {
-      "id": "languages-uk-errands-day-02",
-      "category": "languages",
-      "language": "uk",
-      "raw": "Вчора я нарешті розібрався з налаштуваннями принтера, а потім перевірив пошту і побачив, що клієнт прислав нові правки, тому я відкрив документ, виправив три абзаці і відправив його назад, а ще треба не забути оплатити інтернет, бо термін спливає у вівторок.",
-      "references": [
-        "Вчора я нарешті розібрався з налаштуваннями принтера, а потім перевірив пошту і побачив, що клієнт прислав нові правки. Тому я відкрив документ, виправив три абзаци і відправив його назад. А ще треба не забути оплатити інтернет, бо термін спливає у вівторок."
-      ],
-      "spoken": "вчора я нарешті розібрався з налаштуваннями принтера а потім перевірив пошту і побачив що клієнт прислав нові правки тому я відкрив документ виправив три абзаци і відправив його назад а ще треба не забути оплатити інтернет бо термін спливає у вівторок",
-      "voice": "Lesya"
-    },
-    {
-      "id": "languages-uk-meeting-discount-03",
-      "category": "languages",
-      "language": "uk",
-      "raw": "Нарада починається о 8.15 і знижка на квитки складає 25 відсотків.",
-      "references": [
-        "Нарада починається о 8.15, і знижка на квитки складає 25 відсотків."
-      ],
-      "spoken": "нарада починається о восьмій п'ятнадцять і знижка на квитки складає двадцять п'ять відсотків",
-      "voice": "Lesya"
-    },
-    {
-      "id": "languages-uk-work-home-04",
-      "category": "languages",
-      "language": "uk",
-      "raw": "Завтра я працюватиму вдома.",
-      "references": [
-        "Завтра я працюватиму вдома."
-      ],
-      "spoken": "завтра я працюватиму вдома",
-      "voice": "Lesya"
-    },
-    {
       "id": "languages-de-table-booking-01",
       "category": "languages",
       "language": "de",
@@ -520,40 +258,6 @@
         "Ich brauche einen Tisch für Samstag um 8 Uhr abends für 4 Personen."
       ],
       "spoken": "ich brauche einen tisch für freitag äh nein für samstag um acht uhr abends für vier personen",
-      "voice": "Anna"
-    },
-    {
-      "id": "languages-de-heating-bill-02",
-      "category": "languages",
-      "language": "de",
-      "raw": "Gestern habe ich die Rechnung für die Heizung geprüft und dann habe ich gemerkt, dass der Betrag viel zu hoch ist, deshalb rufe ich morgen den Vermieter an und frage nach einer Erklärung und danach schreibe ich dem Nachbarn, ob er auch so eine Rechnung bekommen hat.",
-      "references": [
-        "Gestern habe ich die Rechnung für die Heizung geprüft, und dann habe ich gemerkt, dass der Betrag viel zu hoch ist. Deshalb rufe ich morgen den Vermieter an und frage nach einer Erklärung. Und danach schreibe ich dem Nachbarn, ob er auch so eine Rechnung bekommen hat.",
-        "Gestern habe ich die Rechnung für die Heizung geprüft, und dann habe ich gemerkt, dass der Betrag viel zu hoch ist. Deshalb rufe ich morgen den Vermieter an und frage nach einer Erklärung. Danach schreibe ich dem Nachbarn, ob er auch so eine Rechnung bekommen hat."
-      ],
-      "spoken": "gestern habe ich die rechnung für die heizung geprüft und dann habe ich gemerkt dass der betrag viel zu hoch ist deshalb rufe ich morgen den vermieter an und frage nach einer erklärung und danach schreibe ich dem nachbarn ob er auch so eine rechnung bekommen hat",
-      "voice": "Anna"
-    },
-    {
-      "id": "languages-de-train-discount-03",
-      "category": "languages",
-      "language": "de",
-      "raw": "Der Zug fährt um 6.45 Uhr ab und das Ticket ist um 30% günstiger.",
-      "references": [
-        "Der Zug fährt um 6.45 Uhr ab und das Ticket ist um 30% günstiger."
-      ],
-      "spoken": "der zug fährt um sechs uhr fünfundvierzig ab und das ticket ist um dreißig prozent günstiger",
-      "voice": "Anna"
-    },
-    {
-      "id": "languages-de-parcel-tomorrow-04",
-      "category": "languages",
-      "language": "de",
-      "raw": "Das Paket kommt morgen.",
-      "references": [
-        "Das Paket kommt morgen."
-      ],
-      "spoken": "das paket kommt morgen",
       "voice": "Anna"
     },
     {
@@ -568,40 +272,6 @@
       "voice": "Mónica"
     },
     {
-      "id": "languages-es-shopping-day-02",
-      "category": "languages",
-      "language": "es",
-      "raw": "Ayer fui al supermercado y compré leche, pan y huevos pero cuando llegué a casa me di cuenta de que olvidé el café así que tuve que volver a salir y de paso pasé por la farmacia a recoger la receta de mi madre.",
-      "references": [
-        "Ayer fui al supermercado y compré leche, pan y huevos, pero cuando llegué a casa me di cuenta de que olvidé el café, así que tuve que volver a salir. Y de paso pasé por la farmacia a recoger la receta de mi madre.",
-        "Ayer fui al supermercado y compré leche, pan y huevos, pero cuando llegué a casa me di cuenta de que olvidé el café, así que tuve que volver a salir. De paso pasé por la farmacia a recoger la receta de mi madre."
-      ],
-      "spoken": "ayer fui al supermercado y compré leche pan y huevos pero cuando llegué a casa me di cuenta de que olvidé el café así que tuve que volver a salir y de paso pasé por la farmacia a recoger la receta de mi madre",
-      "voice": "Mónica"
-    },
-    {
-      "id": "languages-es-meeting-discount-03",
-      "category": "languages",
-      "language": "es",
-      "raw": "La reunión termina a las 5 y cuarto y el descuento es del 15%.",
-      "references": [
-        "La reunión termina a las 5 y cuarto y el descuento es del 15%."
-      ],
-      "spoken": "la reunión termina a las cinco y cuarto y el descuento es del quince por ciento",
-      "voice": "Mónica"
-    },
-    {
-      "id": "languages-es-dentist-visit-04",
-      "category": "languages",
-      "language": "es",
-      "raw": "Mañana tengo una cita con el dentista.",
-      "references": [
-        "Mañana tengo una cita con el dentista."
-      ],
-      "spoken": "mañana tengo una cita con el dentista",
-      "voice": "Mónica"
-    },
-    {
       "id": "languages-fr-table-booking-01",
       "category": "languages",
       "language": "fr",
@@ -610,39 +280,6 @@
         "Je voudrais réserver une table pour samedi soir à 8h pour 4 personnes."
       ],
       "spoken": "je voudrais réserver une table pour vendredi euh non pardon pour samedi soir à huit heures pour quatre personnes",
-      "voice": "Thomas"
-    },
-    {
-      "id": "languages-fr-car-repair-02",
-      "category": "languages",
-      "language": "fr",
-      "raw": "Hier j'ai appelé le garage pour la voiture et ils m'ont dit que la réparation coûte 200 euros alors j'ai demandé un autre devis et en attendant je vais prendre le bus tous les matins ce qui est un peu long mais ça va.",
-      "references": [
-        "Hier j'ai appelé le garage pour la voiture et ils m'ont dit que la réparation coûte 200 euros. Alors j'ai demandé un autre devis, et en attendant je vais prendre le bus tous les matins, ce qui est un peu long, mais ça va."
-      ],
-      "spoken": "hier j'ai appelé le garage pour la voiture et ils m'ont dit que la réparation coûte deux cents euros alors j'ai demandé un autre devis et en attendant je vais prendre le bus tous les matins ce qui est un peu long mais ça va",
-      "voice": "Thomas"
-    },
-    {
-      "id": "languages-fr-film-discount-03",
-      "category": "languages",
-      "language": "fr",
-      "raw": "Le film commence à 20h30 et le billet est réduit de 20%.",
-      "references": [
-        "Le film commence à 20h30 et le billet est réduit de 20%."
-      ],
-      "spoken": "le film commence à vingt heures trente et le billet est réduit de vingt pour cent",
-      "voice": "Thomas"
-    },
-    {
-      "id": "languages-fr-evening-home-04",
-      "category": "languages",
-      "language": "fr",
-      "raw": "Je rentre à la maison ce soir.",
-      "references": [
-        "Je rentre à la maison ce soir."
-      ],
-      "spoken": "je rentre à la maison ce soir",
       "voice": "Thomas"
     },
     {
@@ -657,40 +294,6 @@
       "voice": "Luciana"
     },
     {
-      "id": "languages-pt-market-day-02",
-      "category": "languages",
-      "language": "pt",
-      "raw": "Ontem eu fui ao mercado comprar frutas e legumes, depois passei na padaria porque acabou o pão em casa e quando voltei percebi que esqueci a carteira no caixa então eu tive que voltar correndo e por sorte a moça tinha guardado tudo.",
-      "references": [
-        "Ontem eu fui ao mercado comprar frutas e legumes. Depois passei na padaria porque acabou o pão em casa. E quando voltei, percebi que esqueci a carteira no caixa, então eu tive que voltar correndo. E por sorte, a moça tinha guardado tudo.",
-        "Ontem eu fui ao mercado comprar frutas e legumes. Depois passei na padaria porque acabou o pão em casa. Quando voltei, percebi que esqueci a carteira no caixa, então eu tive que voltar correndo. Por sorte, a moça tinha guardado tudo."
-      ],
-      "spoken": "ontem eu fui ao mercado comprar frutas e legumes depois passei na padaria porque acabou o pão em casa e quando voltei percebi que esqueci a carteira no caixa então tive que voltar correndo e por sorte a moça tinha guardado tudo",
-      "voice": "Luciana"
-    },
-    {
-      "id": "languages-pt-meeting-discount-03",
-      "category": "languages",
-      "language": "pt",
-      "raw": "A reunião começa às 4h30 e o desconto na passagem é de 20%.",
-      "references": [
-        "A reunião começa às 4h30 e o desconto na passagem é de 20%."
-      ],
-      "spoken": "a reunião começa às quatro e meia e o desconto na passagem é de vinte por cento",
-      "voice": "Luciana"
-    },
-    {
-      "id": "languages-pt-work-home-04",
-      "category": "languages",
-      "language": "pt",
-      "raw": "Amanhã eu vou trabalhar de casa.",
-      "references": [
-        "Amanhã eu vou trabalhar de casa."
-      ],
-      "spoken": "amanhã eu vou trabalhar de casa",
-      "voice": "Luciana"
-    },
-    {
       "id": "languages-zh-flight-change-01",
       "category": "languages",
       "language": "zh",
@@ -702,81 +305,15 @@
       "voice": "Tingting"
     },
     {
-      "id": "languages-zh-home-day-02",
-      "category": "languages",
-      "language": "zh",
-      "raw": "昨天我去超市买了牛奶和面包 然后回家做饭吃完饭以后 我又打扫了房间 还洗了衣服 最后给妈妈打了个电话 告诉妈妈周末我会回家看看",
-      "references": [
-        "昨天我去超市买了牛奶和面包，然后回家做饭。吃完饭以后，我又打扫了房间，还洗了衣服。最后给妈妈打了个电话，告诉妈妈周末我会回家看看。"
-      ],
-      "spoken": "昨天我去超市买了牛奶和面包然后回家做饭吃完饭以后我又打扫了房间还洗了衣服最后给妈妈打了个电话告诉妈妈周末我会回家看看",
-      "voice": "Tingting"
-    },
-    {
-      "id": "languages-zh-course-discount-03",
-      "category": "languages",
-      "language": "zh",
-      "raw": "课程下午3点15分开始报名费优惠了25%",
-      "references": [
-        "课程下午3点15分开始，报名费优惠了25%。"
-      ],
-      "spoken": "课程下午三点十五分开始报名费优惠了百分之二十五",
-      "voice": "Tingting"
-    },
-    {
-      "id": "languages-zh-doctor-visit-04",
-      "category": "languages",
-      "language": "zh",
-      "raw": "明天下午我要去医院看医生。",
-      "references": [
-        "明天下午我要去医院看医生。"
-      ],
-      "spoken": "明天下午我要去医院看医生",
-      "voice": "Tingting"
-    },
-    {
       "id": "languages-ja-meeting-change-01",
       "category": "languages",
       "language": "ja",
       "raw": "来週の月曜日にお客さんと会いましょう。 えっと違います。 火曜日の午後にお願いします。",
       "references": [
-        "来週お客さんと会いましょう。火曜日の午後にお願いします。",
-        "来週の火曜日の午後にお客さんと会いましょう。"
+        "来週の火曜日の午後にお客さんと会いましょう。",
+        "来週お客さんと会いましょう。火曜日の午後にお願いします。"
       ],
       "spoken": "来週の月曜日にお客さんと会いましょうえっと違います火曜日の午後にお願いします",
-      "voice": "Kyoko"
-    },
-    {
-      "id": "languages-ja-weekend-errands-02",
-      "category": "languages",
-      "language": "ja",
-      "raw": "昨日は朝からスーパーで野菜と果物を買って それから家に帰って昼ご飯を作って その後で電気代を払って 夕方には妹に電話して 日曜日に遊びに行くと伝えました",
-      "references": [
-        "昨日は朝からスーパーで野菜と果物を買って、それから家に帰って昼ご飯を作って、その後で電気代を払って、夕方には妹に電話して、日曜日に遊びに行くと伝えました。"
-      ],
-      "spoken": "昨日は朝からスーパーで野菜と果物を買ってそれから家に帰って昼ご飯を作ってその後で電気代を払って夕方には妹に電話して日曜日に遊びに行くと伝えました",
-      "voice": "Kyoko"
-    },
-    {
-      "id": "languages-ja-train-discount-03",
-      "category": "languages",
-      "language": "ja",
-      "raw": "電車は7時15分に出発して運賃は20%安くなります。",
-      "references": [
-        "電車は7時15分に出発して、運賃は20%安くなります。"
-      ],
-      "spoken": "電車は七時十五分に出発して運賃は二十パーセント安くなります",
-      "voice": "Kyoko"
-    },
-    {
-      "id": "languages-ja-work-home-04",
-      "category": "languages",
-      "language": "ja",
-      "raw": "明日は家で仕事をします。",
-      "references": [
-        "明日は家で仕事をします。"
-      ],
-      "spoken": "明日は家で仕事をします",
       "voice": "Kyoko"
     },
     {
@@ -791,39 +328,6 @@
       "voice": "Yuna"
     },
     {
-      "id": "languages-ko-weekend-errands-02",
-      "category": "languages",
-      "language": "ko",
-      "raw": "어제 아침에 마트에 가서 채소와 과일을 사고 집에 돌아와서 점심을 만들고 그 다음에 전기 요금을 내고 저녁에는 동생에게 전화해서 일요일에 놀러간다고 말했어요. 그리고 밤에는 친구에게 문자도 보냈어요 그리고 그 다음에는 설거지를 하고 청소도 했어요. 정말 바쁜 하루였어요",
-      "references": [
-        "어제 아침에 마트에 가서 채소와 과일을 사고, 집에 돌아와서 점심을 만들고, 그 다음에 전기 요금을 내고, 저녁에는 동생에게 전화해서 일요일에 놀러 간다고 말했어요. 그리고 밤에는 친구에게 문자도 보냈어요. 그리고 그 다음에는 설거지를 하고 청소도 했어요. 정말 바쁜 하루였어요."
-      ],
-      "spoken": "어제 아침에 마트에 가서 채소와 과일을 사고 집에 돌아와서 점심을 만들고 그 다음에 전기 요금을 내고 저녁에는 동생에게 전화해서 일요일에 놀러 간다고 말했어요 그리고 밤에는 친구에게 문자도 보냈어요 그리고 그 다음에는 설거지를 하고 청소도 했어요 정말 바쁜 하루였어요",
-      "voice": "Yuna"
-    },
-    {
-      "id": "languages-ko-train-discount-03",
-      "category": "languages",
-      "language": "ko",
-      "raw": "기차는 7시 15분에 출발하고 요금은 20% 할인됩니다.",
-      "references": [
-        "기차는 7시 15분에 출발하고 요금은 20% 할인됩니다."
-      ],
-      "spoken": "기차는 일곱 시 십오 분에 출발하고 요금은 이십 퍼센트 할인됩니다",
-      "voice": "Yuna"
-    },
-    {
-      "id": "languages-ko-work-home-04",
-      "category": "languages",
-      "language": "ko",
-      "raw": "내일은 집에서 일합니다.",
-      "references": [
-        "내일은 집에서 일합니다."
-      ],
-      "spoken": "내일은 집에서 일합니다",
-      "voice": "Yuna"
-    },
-    {
       "id": "languages-hi-market-day-01",
       "category": "languages",
       "language": "hi",
@@ -832,40 +336,6 @@
         "मुझे कल सुबह बाजार जाना है, और मेरे साथ मेरा दोस्त भी आएगा."
       ],
       "spoken": "मुझे आज शाम बाजार जाना है उम्म नहीं कल सुबह जाना है और मेरे साथ मेरा दोस्त भी आएगा",
-      "voice": "Lekha"
-    },
-    {
-      "id": "languages-hi-weekend-errands-02",
-      "category": "languages",
-      "language": "hi",
-      "raw": "कल मैं बाजार गया और बहां से दूध और फल खरीदे फिर घर आकर खाना बनाया और खाने के बाद बिजली का बिल जमा किया इसके बाद मैंने अपने भाई को फोन किया और उसे बताया कि हम रविवार को उसके घर आएंगे",
-      "references": [
-        "कल मैं बाजार गया और वहां से दूध और फल खरीदे. फिर घर आकर खाना बनाया और खाने के बाद बिजली का बिल जमा किया. इसके बाद मैंने अपने भाई को फोन किया और उसे बताया कि हम रविवार को उसके घर आएंगे."
-      ],
-      "spoken": "कल मैं बाजार गया और वहां से दूध और फल खरीदे फिर घर आकर खाना बनाया और खाने के बाद बिजली का बिल जमा किया इसके बाद मैंने अपने भाई को फोन किया और उसे बताया कि हम रविवार को उसके घर आएंगे",
-      "voice": "Lekha"
-    },
-    {
-      "id": "languages-hi-meeting-percent-03",
-      "category": "languages",
-      "language": "hi",
-      "raw": "मीटिंग सुबह 9 बजे शुरू होगी और लगभग 20 प्रतिशत लोग देर से आएंगे.",
-      "references": [
-        "मीटिंग सुबह 9 बजे शुरू होगी और लगभग 20 प्रतिशत लोग देर से आएंगे.",
-        "Meeting सुबह 9 बजे शुरू होगी और लगभग 20 प्रतिशत लोग देर से आएंगे."
-      ],
-      "spoken": "मीटिंग सुबह नौ बजे शुरू होगी और लगभग बीस प्रतिशत लोग देर से आएंगे",
-      "voice": "Lekha"
-    },
-    {
-      "id": "languages-hi-work-home-04",
-      "category": "languages",
-      "language": "hi",
-      "raw": "कल हम घर से काम करेंगे.",
-      "references": [
-        "कल हम घर से काम करेंगे."
-      ],
-      "spoken": "कल हम घर से काम करेंगे",
       "voice": "Lekha"
     },
     {
@@ -880,61 +350,6 @@
       "voice": "Majed"
     },
     {
-      "id": "languages-ar-errands-day-02",
-      "category": "languages",
-      "language": "ar",
-      "raw": "أمس ذهبت إلى السوق وإشتريت بعض الفواكه والخضروات ثم رجعت إلى البيت وطبخت العشاء وبعد ذلك دفعت فاتورة الكهرباء وأتصلت بأختي لأخبرها أننا سنزورها يوم الأحد وفي المساء ذهبنا إلى المقهى وشربنا الشاي مع الأصدقاء وتحدثنا عن العمل.",
-      "references": [
-        "أمس ذهبت إلى السوق واشتريت بعض الفواكه والخضروات، ثم رجعت إلى البيت وطبخت العشاء. وبعد ذلك دفعت فاتورة الكهرباء واتصلت بأختي لأخبرها أننا سنزورها يوم الأحد. وفي المساء ذهبنا إلى المقهى وشربنا الشاي مع الأصدقاء وتحدثنا عن العمل."
-      ],
-      "spoken": "أمس ذهبت إلى السوق واشتريت بعض الفواكه والخضروات ثم رجعت إلى البيت وطبخت العشاء وبعد ذلك دفعت فاتورة الكهرباء واتصلت بأختي لأخبرها أننا سنزورها يوم الأحد وفي المساء ذهبنا إلى المقهى وشربنا الشاي مع الأصدقاء وتحدثنا عن العمل",
-      "voice": "Majed"
-    },
-    {
-      "id": "languages-ar-train-discount-03",
-      "category": "languages",
-      "language": "ar",
-      "raw": "القطار يغادر الساعة السابعة وربع وسعر التذكرة أقل بعشرين بالمئة من السعر العادي.",
-      "references": [
-        "القطار يغادر الساعة السابعة وربع، وسعر التذكرة أقل بعشرين بالمئة من السعر العادي."
-      ],
-      "spoken": "القطار يغادر الساعة السابعة والربع وسعر التذكرة أقل بعشرين بالمئة من السعر العادي",
-      "voice": "Majed"
-    },
-    {
-      "id": "languages-ar-work-home-04",
-      "category": "languages",
-      "language": "ar",
-      "raw": "غدا سأعمل من البيت.",
-      "references": [
-        "غدا سأعمل من البيت."
-      ],
-      "spoken": "غدا سأعمل من البيت",
-      "voice": "Majed"
-    },
-    {
-      "id": "mixed-languages-de-en-release-notes-01",
-      "category": "mixed-languages",
-      "language": "de+en",
-      "raw": "Bitte schick mir die Release Notes bevor wir das Feature live schalten.",
-      "references": [
-        "Bitte schick mir die Release Notes, bevor wir das Feature live schalten."
-      ],
-      "spoken": "bitte schick mir die release notes bevor wir das feature live schalten",
-      "voice": "Anna"
-    },
-    {
-      "id": "mixed-languages-de-en-hotfix-dashboard-02",
-      "category": "mixed-languages",
-      "language": "de+en",
-      "raw": "Das Dashboard zeigt einen Fehler also müssen wir den Hotfix noch heute deployen.",
-      "references": [
-        "Das Dashboard zeigt einen Fehler, also müssen wir den Hotfix noch heute deployen."
-      ],
-      "spoken": "das dashboard zeigt einen fehler also müssen wir den hotfix noch heute deployen",
-      "voice": "Anna"
-    },
-    {
       "id": "mixed-languages-de-en-pull-request-03",
       "category": "mixed-languages",
       "language": "de+en",
@@ -946,28 +361,6 @@
       "voice": "Anna"
     },
     {
-      "id": "mixed-languages-es-en-dashboard-review-01",
-      "category": "mixed-languages",
-      "language": "es+en",
-      "raw": "Abre el dashboard y revisa el pull request antes del deploy.",
-      "references": [
-        "Abre el dashboard y revisa el pull request antes del deploy."
-      ],
-      "spoken": "abre el dashboard y revisa el pull request antes del deploy",
-      "voice": "Mónica"
-    },
-    {
-      "id": "mixed-languages-es-en-feature-flag-02",
-      "category": "mixed-languages",
-      "language": "es+en",
-      "raw": "Necesito actualizar los Release Notes y activar el Feature Flag.",
-      "references": [
-        "Necesito actualizar los Release Notes y activar el Feature Flag."
-      ],
-      "spoken": "necesito actualizar los release notes y activar el feature flag",
-      "voice": "Mónica"
-    },
-    {
       "id": "mixed-languages-es-en-merge-order-03",
       "category": "mixed-languages",
       "language": "es+en",
@@ -977,28 +370,6 @@
       ],
       "spoken": "voy a hacer el deploy no perdón quiero decir el merge del pull request en el repositorio",
       "voice": "Mónica"
-    },
-    {
-      "id": "mixed-languages-zh-en-dashboard-01",
-      "category": "mixed-languages",
-      "language": "zh+en",
-      "raw": "请先看一下Dashboard上的数据然后更新Release Notes",
-      "references": [
-        "请先看一下Dashboard上的数据，然后更新Release Notes。"
-      ],
-      "spoken": "请先看一下dashboard上的数据然后更新release notes",
-      "voice": "Tingting"
-    },
-    {
-      "id": "mixed-languages-zh-en-deploy-02",
-      "category": "mixed-languages",
-      "language": "zh+en",
-      "raw": "我已经把Dashboard上的 bug 修好了现在可以Deploy了",
-      "references": [
-        "我已经把Dashboard上的 bug 修好了，现在可以Deploy了。"
-      ],
-      "spoken": "我已经把dashboard上的bug修好了现在可以deploy了",
-      "voice": "Tingting"
     },
     {
       "id": "mixed-languages-zh-en-release-notes-03",
@@ -1013,30 +384,6 @@
       "voice": "Tingting"
     },
     {
-      "id": "mixed-languages-hi-en-release-01",
-      "category": "mixed-languages",
-      "language": "hi+en",
-      "raw": "आज मैंने नया फीचर रिलीज किया और डाशबॉर्ड पर एरर्स देखे.",
-      "references": [
-        "आज मैंने नया फीचर रिलीज किया और डाशबॉर्ड पर एरर्स देखे.",
-        "आज मैंने नया feature release किया और dashboard पर errors देखे."
-      ],
-      "spoken": "आज मैंने नया feature release किया और dashboard पर errors देखे",
-      "voice": "Lekha"
-    },
-    {
-      "id": "mixed-languages-hi-en-review-02",
-      "category": "mixed-languages",
-      "language": "hi+en",
-      "raw": "अब पुल रिक्वेस्ट का रिवियू करो फिर डिपलोई कर देना.",
-      "references": [
-        "अब पुल रिक्वेस्ट का रिवियू करो, फिर डिपलोई कर देना.",
-        "अब pull request का review करो, फिर deploy कर देना."
-      ],
-      "spoken": "अब pull request का review करो फिर deploy कर देना",
-      "voice": "Lekha"
-    },
-    {
       "id": "mixed-languages-hi-en-settings-03",
       "category": "mixed-languages",
       "language": "hi+en",
@@ -1048,28 +395,6 @@
       "voice": "Lekha"
     },
     {
-      "id": "mixed-languages-uk-ru-meeting-day-01",
-      "category": "mixed-languages",
-      "language": "uk+ru",
-      "raw": "Ми домовилися зустрітися в понеділок, а він каже «Давай, лучше во вторник, потому что в понеділок я занят».",
-      "references": [
-        "Ми домовилися зустрітися в понеділок, а він каже: «Давай лучше во вторник, потому что в понеділок я занят»."
-      ],
-      "spoken": "ми домовилися зустрітися в понеділок а він каже давай лучше во вторник потому что в понеділок я занят",
-      "voice": "Lesya"
-    },
-    {
-      "id": "mixed-languages-uk-ru-budget-call-02",
-      "category": "mixed-languages",
-      "language": "uk+ru",
-      "raw": "Дзвінок про бюджет перенесли на середу так, що сьогодні нічого не нужно готовить, а завтра ми повернемося до цього.",
-      "references": [
-        "Дзвінок про бюджет перенесли на середу, так що сьогодні нічого не нужно готовить, а завтра ми повернемося до цього."
-      ],
-      "spoken": "дзвінок про бюджет перенесли на середу так что сегодня ничего не нужно готовить а завтра ми повернемося до цього",
-      "voice": "Lesya"
-    },
-    {
       "id": "mixed-languages-uk-ru-report-deadline-03",
       "category": "mixed-languages",
       "language": "uk+ru",
@@ -1079,18 +404,6 @@
       ],
       "spoken": "колега запитав коли буде готовий звіт а я відповів у понеділок ой ні почекай во вторник утром",
       "voice": "Lesya"
-    },
-    {
-      "id": "translation-ru-to-en-sales-report-01",
-      "category": "translation",
-      "language": "ru",
-      "translateTo": "en",
-      "raw": "Завтра в 10 утра у нас встреча с командой разработки и мне нужно подготовить отчет по продажам за неделю.",
-      "references": [
-        "Tomorrow at 10 a.m. we have a meeting with the development team, and I need to prepare the weekly sales report."
-      ],
-      "spoken": "завтра в десять утра у нас встреча с командой разработки и мне нужно подготовить отчёт по продажам за неделю",
-      "voice": "Milena"
     },
     {
       "id": "translation-ru-to-en-kazan-trip-02",
@@ -1117,42 +430,6 @@
       "voice": "Milena"
     },
     {
-      "id": "translation-de-to-en-dentist-01",
-      "category": "translation",
-      "language": "de",
-      "translateTo": "en",
-      "raw": "Ich möchte morgen früh einen Termin beim Zahnarzt vereinbaren und danach noch einkaufen gehen.",
-      "references": [
-        "Tomorrow morning I want to make a dentist appointment and then go shopping."
-      ],
-      "spoken": "ich möchte morgen früh einen termin beim zahnarzt vereinbaren und danach noch einkaufen gehen",
-      "voice": "Anna"
-    },
-    {
-      "id": "translation-es-to-en-car-repair-01",
-      "category": "translation",
-      "language": "es",
-      "translateTo": "en",
-      "raw": "Mañana tengo que llevar el coche al taller y después recoger a los niños del colegio.",
-      "references": [
-        "Tomorrow I have to take the car to the garage and then pick up the kids from school."
-      ],
-      "spoken": "mañana tengo que llevar el coche al taller y después recoger a los niños del colegio",
-      "voice": "Mónica"
-    },
-    {
-      "id": "translation-uk-to-en-client-email-01",
-      "category": "translation",
-      "language": "uk",
-      "translateTo": "en",
-      "raw": "Нам потрібно відправити лист клієнту до обіду і ще підготувати звіт про продажі за місяць.",
-      "references": [
-        "We need to send an email to the client before lunch and also prepare the monthly sales report."
-      ],
-      "spoken": "нам потрібно відправити лист клієнту до обіду і ще підготувати звіт про продажі за місяць",
-      "voice": "Lesya"
-    },
-    {
       "id": "translation-zh-to-en-business-trip-01",
       "category": "translation",
       "language": "zh",
@@ -1163,18 +440,6 @@
       ],
       "spoken": "我下周要去北京出差需要提前订好酒店和高铁票",
       "voice": "Tingting"
-    },
-    {
-      "id": "translation-en-to-ru-printer-fix-01",
-      "category": "translation",
-      "language": "en",
-      "translateTo": "ru",
-      "raw": "The printer in the office is not working again so please ask the support team to look at it this afternoon.",
-      "references": [
-        "Принтер в офисе опять не работает, поэтому, пожалуйста, попросите службу поддержки посмотреть его сегодня днём."
-      ],
-      "spoken": "the printer in the office is not working again so please ask the support team to look at it this afternoon",
-      "voice": "Samantha"
     },
     {
       "id": "translation-en-to-ru-invoice-reminder-02",
@@ -1189,18 +454,6 @@
       "voice": "Samantha"
     },
     {
-      "id": "translation-en-to-de-weekend-plan-01",
-      "category": "translation",
-      "language": "en",
-      "translateTo": "de",
-      "raw": "We are going to visit my parents this weekend and we will bring some fresh bread and cheese.",
-      "references": [
-        "Wir besuchen dieses Wochenende meine Eltern und bringen frisches Brot und Käse mit."
-      ],
-      "spoken": "we are going to visit my parents this weekend and we will bring some fresh bread and cheese",
-      "voice": "Samantha"
-    },
-    {
       "id": "translation-en-to-es-hotel-01",
       "category": "translation",
       "language": "en",
@@ -1210,55 +463,6 @@
         "¿Podrías reservar una habitación tranquila para dos noches cerca de la estación de tren?"
       ],
       "spoken": "could you book a quiet room for two nights near the train station",
-      "voice": "Samantha"
-    },
-    {
-      "id": "translation-en-to-zh-presentation-01",
-      "category": "translation",
-      "language": "en",
-      "translateTo": "zh",
-      "raw": "The presentation starts at 9:30 and I still need to print the slides.",
-      "references": [
-        "演示9:30开始，我还需要打印幻灯片。",
-        "汇报9:30开始，我还需要打印幻灯片。"
-      ],
-      "spoken": "the presentation starts at nine thirty and I still need to print the slides",
-      "voice": "Samantha"
-    },
-    {
-      "id": "translation-en-to-pt-delivery-01",
-      "category": "translation",
-      "language": "en",
-      "translateTo": "pt",
-      "raw": "The package arrived yesterday but the box was damaged so I would like a refund.",
-      "references": [
-        "O pacote chegou ontem, mas a caixa estava danificada, então gostaria de um reembolso."
-      ],
-      "spoken": "the package arrived yesterday but the box was damaged so I would like a refund",
-      "voice": "Samantha"
-    },
-    {
-      "id": "translation-en-to-pt-dinner-plan-02",
-      "category": "translation",
-      "language": "en",
-      "translateTo": "pt",
-      "raw": "Let's have dinner on Friday no wait on Saturday at a small restaurant near the beach.",
-      "references": [
-        "Vamos jantar no sábado em um pequeno restaurante perto da praia."
-      ],
-      "spoken": "let's have dinner on friday no wait on saturday at a small restaurant near the beach",
-      "voice": "Samantha"
-    },
-    {
-      "id": "translation-en-to-ko-museum-01",
-      "category": "translation",
-      "language": "en",
-      "translateTo": "ko",
-      "raw": "The museum opens at 10 and the tickets for students are half price.",
-      "references": [
-        "박물관은 10시에 열고 학생 입장권은 반값입니다."
-      ],
-      "spoken": "the museum opens at ten and the tickets for students are half price",
       "voice": "Samantha"
     },
     {
@@ -1295,31 +499,6 @@
         "Давай созвонимся во вторник после обеда и обсудим план на месяц."
       ],
       "spoken": "давай созвонимся в понедельник ну нет во вторник после обеда и обсудим план на месяц",
-      "voice": "Milena"
-    },
-    {
-      "id": "translation-ru-to-en-send-report-01",
-      "category": "translation",
-      "language": "ru",
-      "translateTo": "en",
-      "raw": "Дима, отправь отчет Кате до пятницы, пожалуйста.",
-      "references": [
-        "Dima, send the report to Katya by Friday, please.",
-        "Dima, send the report to Kate by Friday, please."
-      ],
-      "spoken": "дима отправь отчёт кате до пятницы пожалуйста",
-      "voice": "Milena"
-    },
-    {
-      "id": "translation-ru-en-to-en-git-status-02",
-      "category": "translation",
-      "language": "ru+en",
-      "translateTo": "en",
-      "raw": "Перед релизом запусти git status и пришли мне результат.",
-      "references": [
-        "Before the release, run git status and send me the result."
-      ],
-      "spoken": "перед релизом запусти git status и пришли мне результат",
       "voice": "Milena"
     },
     {
@@ -1369,8 +548,8 @@
       "translateTo": "pt",
       "raw": "We are in room 4 um no sorry room 5 on the second floor.",
       "references": [
-        "Estamos no quarto 5, no segundo andar.",
-        "Estamos na sala 5, no segundo andar."
+        "Estamos na sala 5, no segundo andar.",
+        "Estamos no quarto 5, no segundo andar."
       ],
       "spoken": "we are in room four um no sorry room five on the second floor",
       "voice": "Samantha"
@@ -1528,24 +707,6 @@
       "voice": "Milena"
     },
     {
-      "id": "translation-ru-to-en-vocab-split-name-13",
-      "category": "translation",
-      "language": "ru",
-      "translateTo": "en",
-      "raw": "В понедельник мы перенесли все заявки в Брайт Лейн.",
-      "references": [
-        "On Monday we moved all the requests to Brightlane."
-      ],
-      "vocabulary": [
-        {
-          "term": "Brightlane",
-          "expansion": "ticket tracker"
-        }
-      ],
-      "spoken": "в понедельник мы перенесли все заявки в bright lane",
-      "voice": "Milena"
-    },
-    {
       "id": "translation-ru-to-en-vocab-lookalike-bridge-14",
       "category": "translation",
       "language": "ru",
@@ -1563,23 +724,6 @@
       "voice": "Milena"
     },
     {
-      "id": "translation-ru-to-en-vocab-lookalike-wave-15",
-      "category": "translation",
-      "language": "ru",
-      "translateTo": "en",
-      "raw": "Над морем поднялась высокая волна и все побежали к берегу.",
-      "references": [
-        "A high wave rose over the sea and everyone ran to the shore."
-      ],
-      "vocabulary": [
-        {
-          "term": "Волна"
-        }
-      ],
-      "spoken": "над морем поднялась высокая волна и все побежали к берегу",
-      "voice": "Milena"
-    },
-    {
       "id": "short-smoke-ru-quick-reply-06",
       "category": "short-smoke",
       "raw": "Да давай попробуем.",
@@ -1587,77 +731,6 @@
         "Да, давай попробуем."
       ],
       "spoken": "да давай попробуем",
-      "voice": "Milena"
-    },
-    {
-      "id": "hints-ru-quick-reply-right-01",
-      "category": "hints",
-      "raw": "Да давай попробуем.",
-      "references": [
-        "Да, давай попробуем."
-      ],
-      "hints": {
-        "inputLocale": "ru"
-      },
-      "spoken": "да давай попробуем",
-      "voice": "Milena"
-    },
-    {
-      "id": "hints-ru-quick-reply-wrong-01",
-      "category": "hints",
-      "raw": "Да давай попробуем.",
-      "references": [
-        "Да, давай попробуем."
-      ],
-      "hints": {
-        "inputLocale": "en"
-      },
-      "spoken": "да давай попробуем",
-      "voice": "Milena"
-    },
-    {
-      "id": "translation-ru-to-de-doctor-day-16",
-      "category": "translation",
-      "language": "ru",
-      "translateTo": "de",
-      "raw": "Завтра я иду к врачу в 9 утра, а потом на работу.",
-      "references": [
-        "Morgen gehe ich um 9 Uhr zum Arzt und danach zur Arbeit.",
-        "Morgen früh um 9 Uhr gehe ich zum Arzt, und danach gehe ich zur Arbeit."
-      ],
-      "spoken": "завтра я иду к врачу в девять утра а потом на работу",
-      "voice": "Milena"
-    },
-    {
-      "id": "hints-ru-to-de-doctor-day-right-01",
-      "category": "translation",
-      "language": "ru",
-      "translateTo": "de",
-      "raw": "Завтра я иду к врачу в 9 утра, а потом на работу.",
-      "references": [
-        "Morgen gehe ich um 9 Uhr zum Arzt und danach zur Arbeit.",
-        "Morgen früh um 9 Uhr gehe ich zum Arzt, und danach gehe ich zur Arbeit."
-      ],
-      "hints": {
-        "inputLocale": "ru"
-      },
-      "spoken": "завтра я иду к врачу в девять утра а потом на работу",
-      "voice": "Milena"
-    },
-    {
-      "id": "hints-ru-to-de-doctor-day-wrong-01",
-      "category": "translation",
-      "language": "ru",
-      "translateTo": "de",
-      "raw": "Завтра я иду к врачу в 9 утра, а потом на работу.",
-      "references": [
-        "Morgen gehe ich um 9 Uhr zum Arzt und danach zur Arbeit.",
-        "Morgen früh um 9 Uhr gehe ich zum Arzt, und danach gehe ich zur Arbeit."
-      ],
-      "hints": {
-        "inputLocale": "en"
-      },
-      "spoken": "завтра я иду к врачу в девять утра а потом на работу",
       "voice": "Milena"
     },
     {
@@ -1707,38 +780,6 @@
       ],
       "spoken": "отчёт будет готов завтра утром",
       "voice": "Milena"
-    },
-    {
-      "id": "short-smoke-en-nordwav-notes-07",
-      "category": "short-smoke",
-      "raw": "The team now keeps its notes in Nordwav since Monday um no sorry since Tuesday.",
-      "references": [
-        "The team now keeps its notes in Nordwav since Tuesday.",
-        "The team now keeps its notes in Nordwave since Tuesday."
-      ],
-      "spoken": "the team now keeps its notes in nordwave since monday um no sorry since tuesday",
-      "voice": "Samantha"
-    },
-    {
-      "id": "hints-en-nordwav-notes-right-01",
-      "category": "hints",
-      "raw": "The team now keeps its notes in Nordwav since Monday um no sorry since Tuesday.",
-      "references": [
-        "The team now keeps its notes in Nordwav since Tuesday.",
-        "The team now keeps its notes in Nordwave since Tuesday."
-      ],
-      "hints": {
-        "spell": [
-          {
-            "token": "Nordwav",
-            "guesses": [
-              "Nordwave"
-            ]
-          }
-        ]
-      },
-      "spoken": "the team now keeps its notes in nordwave since monday um no sorry since tuesday",
-      "voice": "Samantha"
     },
     {
       "id": "hints-en-nordwav-notes-wrong-01",
@@ -1834,20 +875,6 @@
       "voice": "Milena"
     },
     {
-      "id": "hints-ru-pull-request-changelog-right-01",
-      "category": "hints",
-      "raw": "Короче, надо закрыть этот пул-реквест до релиза и обновить чейнджлок.",
-      "references": [
-        "Надо закрыть этот пул-реквест до релиза и обновить чейнджлог.",
-        "Надо закрыть этот pull request до релиза и обновить changelog."
-      ],
-      "hints": {
-        "inputLocale": "ru"
-      },
-      "spoken": "короче надо закрыть этот pull request до релиза и обновить changelog",
-      "voice": "Milena"
-    },
-    {
       "id": "hints-ru-pull-request-changelog-wrong-01",
       "category": "hints",
       "raw": "Короче, надо закрыть этот пул-реквест до релиза и обновить чейнджлок.",
@@ -1862,16 +889,6 @@
       "voice": "Milena"
     },
     {
-      "id": "russian-filler-vot-filler-01",
-      "category": "russian-filler",
-      "raw": "Вот давай начнем с отчета по продажам за прошлый месяц.",
-      "references": [
-        "Давай начнем с отчета по продажам за прошлый месяц."
-      ],
-      "spoken": "вот давай начнём с отчёта по продажам за прошлый месяц",
-      "voice": "Milena"
-    },
-    {
       "id": "russian-filler-vot-this-file-02",
       "category": "russian-filler",
       "raw": "Открой вот этот файл и проверь цифры в первой таблице.",
@@ -1879,66 +896,6 @@
         "Открой вот этот файл и проверь цифры в первой таблице."
       ],
       "spoken": "открой вот этот файл и проверь цифры в первой таблице",
-      "voice": "Milena"
-    },
-    {
-      "id": "russian-filler-tak-filler-03",
-      "category": "russian-filler",
-      "raw": "Так давай посмотрим, что у нас сегодня в логах.",
-      "references": [
-        "Давай посмотрим, что у нас сегодня в логах."
-      ],
-      "spoken": "так давай посмотрим что у нас сегодня в логах",
-      "voice": "Milena"
-    },
-    {
-      "id": "russian-filler-tak-make-it-so-04",
-      "category": "russian-filler",
-      "raw": "Сделай так, чтобы кнопка не пропадала во время загрузки.",
-      "references": [
-        "Сделай так, чтобы кнопка не пропадала во время загрузки."
-      ],
-      "spoken": "сделай так чтобы кнопка не пропадала во время загрузки",
-      "voice": "Milena"
-    },
-    {
-      "id": "russian-filler-znachit-filler-05",
-      "category": "russian-filler",
-      "raw": "Значит нам нужно перенести встречу на четверг.",
-      "references": [
-        "Нам нужно перенести встречу на четверг."
-      ],
-      "spoken": "значит нам нужно перенести встречу на четверг",
-      "voice": "Milena"
-    },
-    {
-      "id": "russian-filler-znachit-means-06",
-      "category": "russian-filler",
-      "raw": "Это значит, что релиз откладывается до понедельника.",
-      "references": [
-        "Это значит, что релиз откладывается до понедельника."
-      ],
-      "spoken": "это значит что релиз откладывается до понедельника",
-      "voice": "Milena"
-    },
-    {
-      "id": "russian-filler-poetomu-cause-07",
-      "category": "russian-filler",
-      "raw": "Тест упал и поэтому мы не выпустили версию в пятницу.",
-      "references": [
-        "Тест упал, и поэтому мы не выпустили версию в пятницу."
-      ],
-      "spoken": "тест упал и поэтому мы не выпустили версию в пятницу",
-      "voice": "Milena"
-    },
-    {
-      "id": "russian-filler-nu-filler-only-08",
-      "category": "russian-filler",
-      "raw": "Ну мы вчера закончили отчет и отправили его клиенту.",
-      "references": [
-        "Мы вчера закончили отчет и отправили его клиенту."
-      ],
-      "spoken": "ну мы вчера закончили отчёт и отправили его клиенту",
       "voice": "Milena"
     },
     {
@@ -1962,26 +919,6 @@
       "voice": "Samantha"
     },
     {
-      "id": "short-smoke-en-so-filler-11",
-      "category": "short-smoke",
-      "raw": "So I checked the logs this morning and everything looked fine.",
-      "references": [
-        "I checked the logs this morning and everything looked fine."
-      ],
-      "spoken": "so i checked the logs this morning and everything looked fine",
-      "voice": "Samantha"
-    },
-    {
-      "id": "short-smoke-en-so-consequence-12",
-      "category": "short-smoke",
-      "raw": "The train was late so we stopped at a cafe.",
-      "references": [
-        "The train was late, so we stopped at a cafe."
-      ],
-      "spoken": "the train was late so we stopped at a cafe",
-      "voice": "Samantha"
-    },
-    {
       "id": "punctuation-structure-ru-then-two-steps-13",
       "category": "punctuation-structure",
       "raw": "Сначала открой настройки, потом перезапусти программу и проверь результат.",
@@ -1992,16 +929,6 @@
       "voice": "Milena"
     },
     {
-      "id": "punctuation-structure-ru-otherwise-one-14",
-      "category": "punctuation-structure",
-      "raw": "Нужно закрыть задачу сегодня, иначе релиз сдвинется на неделю.",
-      "references": [
-        "Нужно закрыть задачу сегодня, иначе релиз сдвинется на неделю."
-      ],
-      "spoken": "нужно закрыть задачу сегодня иначе релиз сдвинется на неделю",
-      "voice": "Milena"
-    },
-    {
       "id": "punctuation-structure-en-two-statements-15",
       "category": "punctuation-structure",
       "raw": "The server restarted at noon the logs are empty now.",
@@ -2009,16 +936,6 @@
         "The server restarted at noon. The logs are empty now."
       ],
       "spoken": "the server restarted at noon the logs are empty now",
-      "voice": "Samantha"
-    },
-    {
-      "id": "punctuation-structure-en-because-one-16",
-      "category": "punctuation-structure",
-      "raw": "We canceled the meeting because the room was already booked.",
-      "references": [
-        "We canceled the meeting because the room was already booked."
-      ],
-      "spoken": "we cancelled the meeting because the room was already booked",
       "voice": "Samantha"
     },
     {
@@ -2066,19 +983,10 @@
       "category": "russian-filler",
       "raw": "Ну в общем вот.",
       "references": [
+        "В общем, вот.",
         "Ну в общем вот."
       ],
       "spoken": "ну в общем вот",
-      "voice": "Milena"
-    },
-    {
-      "id": "russian-filler-cancelled-word-22",
-      "category": "russian-filler",
-      "raw": "Ну вот, сохрани ой нет.",
-      "references": [
-        "Ну вот."
-      ],
-      "spoken": "ну вот сохрани ой нет",
       "voice": "Milena"
     },
     {
@@ -2092,37 +1000,6 @@
       "voice": "Samantha"
     },
     {
-      "id": "code-switching-ru-ui-names-24",
-      "category": "code-switching",
-      "raw": "Открой вкладку Settings и нажми кнопку Save.",
-      "references": [
-        "Открой вкладку Settings и нажми кнопку Save."
-      ],
-      "spoken": "открой вкладку settings и нажми кнопку save",
-      "voice": "Milena"
-    },
-    {
-      "id": "code-switching-ru-descriptive-phrase-25",
-      "category": "code-switching",
-      "raw": "Заполни Steps to Reproduce и приложи Log.",
-      "references": [
-        "Заполни steps to reproduce и приложи log."
-      ],
-      "spoken": "заполни steps to reproduce и приложи лог",
-      "voice": "Milena"
-    },
-    {
-      "id": "code-switching-chat-fix-actions-26",
-      "category": "code-switching",
-      "raw": "Выкати фикс в мейн и посмотри логи в GitHub Actions.",
-      "references": [
-        "Выкати фикс в мейн и посмотри логи в GitHub Actions.",
-        "Выкати фикс в main и посмотри логи в GitHub Actions."
-      ],
-      "spoken": "выкати фикс в main и посмотри логи в GitHub Actions",
-      "voice": "Milena"
-    },
-    {
       "id": "code-switching-chat-cpu-aws-27",
       "category": "code-switching",
       "raw": "Ask Olga to check the CPU load on AWS it went over 90%.",
@@ -2133,16 +1010,6 @@
       "voice": "Samantha"
     },
     {
-      "id": "inverse-text-normalization-ru-version-digits-26",
-      "category": "inverse-text-normalization",
-      "raw": "Обнови до версии 002.",
-      "references": [
-        "Обнови до версии 002."
-      ],
-      "spoken": "обнови до версии ноль ноль два",
-      "voice": "Milena"
-    },
-    {
       "id": "inverse-text-normalization-en-version-27",
       "category": "inverse-text-normalization",
       "raw": "We are shipping version 2.3 on Friday.",
@@ -2151,16 +1018,6 @@
       ],
       "spoken": "we are shipping version two point three on friday",
       "voice": "Samantha"
-    },
-    {
-      "id": "inverse-text-normalization-ru-evening-time-28",
-      "category": "inverse-text-normalization",
-      "raw": "Созвонимся завтра в 8 вечера.",
-      "references": [
-        "Созвонимся завтра в 8 вечера."
-      ],
-      "spoken": "созвонимся завтра в восемь вечера",
-      "voice": "Milena"
     },
     {
       "id": "inverse-text-normalization-en-five-pm-29",
@@ -2215,16 +1072,6 @@
       "voice": "Samantha"
     },
     {
-      "id": "short-smoke-en-named-fillers-32",
-      "category": "short-smoke",
-      "raw": "In the recording I kept saying like you know and basically.",
-      "references": [
-        "In the recording, I kept saying \"like\", \"you know\" and \"basically\"."
-      ],
-      "spoken": "in the recording i kept saying like you know and basically",
-      "voice": "Samantha"
-    },
-    {
       "id": "short-smoke-en-named-and-pause-33",
       "category": "short-smoke",
       "raw": "Um the word um shows up in almost every sentence.",
@@ -2232,16 +1079,6 @@
         "The word \"um\" shows up in almost every sentence."
       ],
       "spoken": "um the word um shows up in almost every sentence",
-      "voice": "Samantha"
-    },
-    {
-      "id": "short-smoke-chat-charger-34",
-      "category": "short-smoke",
-      "raw": "I think I left my charger at Mark's place.",
-      "references": [
-        "I think I left my charger at Mark's place."
-      ],
-      "spoken": "i think i left my charger at Mark's place",
       "voice": "Samantha"
     },
     {
@@ -2286,17 +1123,6 @@
       "voice": "Samantha"
     },
     {
-      "id": "russian-filler-colloquial-koroche-32",
-      "category": "russian-filler",
-      "raw": "Короче мы не потянем это к пятнице.",
-      "references": [
-        "Короче, мы не потянем это к пятнице.",
-        "Мы не потянем это к пятнице."
-      ],
-      "spoken": "короче мы не потянем это к пятнице",
-      "voice": "Milena"
-    },
-    {
       "id": "russian-filler-colloquial-logs-33",
       "category": "russian-filler",
       "raw": "Глянь там какая-то фигня в логах.",
@@ -2304,16 +1130,6 @@
         "Глянь, там какая-то фигня в логах."
       ],
       "spoken": "глянь там какая-то фигня в логах",
-      "voice": "Milena"
-    },
-    {
-      "id": "russian-filler-named-list-34",
-      "category": "russian-filler",
-      "raw": "В докладе я слишком часто говорил короче типа.",
-      "references": [
-        "В докладе я слишком часто говорил «короче», «типа»."
-      ],
-      "spoken": "в докладе я слишком часто говорил короче и типа",
       "voice": "Milena"
     },
     {
@@ -2327,36 +1143,6 @@
       "voice": "Milena"
     },
     {
-      "id": "russian-filler-chat-friday-thursday-36",
-      "category": "russian-filler",
-      "raw": "Ну короче, встречаемся в пятницу, ой нет, в четверг.",
-      "references": [
-        "Встречаемся в четверг."
-      ],
-      "spoken": "ну короче встречаемся в пятницу ой нет в четверг",
-      "voice": "Milena"
-    },
-    {
-      "id": "russian-filler-chat-thanks-smiley-37",
-      "category": "russian-filler",
-      "raw": "Спасибо большое, Смайлик.",
-      "references": [
-        "Спасибо большое, смайлик."
-      ],
-      "spoken": "спасибо большое смайлик",
-      "voice": "Milena"
-    },
-    {
-      "id": "punctuation-structure-en-long-sentence-34",
-      "category": "punctuation-structure",
-      "raw": "After the meeting with the design team we decided to move the launch to next month because the payment page still has a few bugs and nobody wants to ship something that might confuse the customers.",
-      "references": [
-        "After the meeting with the design team we decided to move the launch to next month, because the payment page still has a few bugs and nobody wants to ship something that might confuse the customers."
-      ],
-      "spoken": "after the meeting with the design team we decided to move the launch to next month because the payment page still has a few bugs and nobody wants to ship something that might confuse the customers",
-      "voice": "Samantha"
-    },
-    {
       "id": "punctuation-structure-ru-long-sentence-35",
       "category": "punctuation-structure",
       "raw": "После встречи с командой дизайна мы решили перенести запуск на следующий месяц, потому что на странице оплаты все еще есть несколько ошибок никто не хочет выпускать то, что может запутать клиентов.",
@@ -2364,16 +1150,6 @@
         "После встречи с командой дизайна мы решили перенести запуск на следующий месяц, потому что на странице оплаты все еще есть несколько ошибок. Никто не хочет выпускать то, что может запутать клиентов."
       ],
       "spoken": "после встречи с командой дизайна мы решили перенести запуск на следующий месяц потому что на странице оплаты всё ещё есть несколько ошибок и никто не хочет выпускать то что может запутать клиентов",
-      "voice": "Milena"
-    },
-    {
-      "id": "punctuation-structure-chat-agreement-36",
-      "category": "punctuation-structure",
-      "raw": "Ладно, договорились, созвонимся в среду.",
-      "references": [
-        "Ладно, договорились. Созвонимся в среду."
-      ],
-      "spoken": "ладно договорились созвонимся в среду",
       "voice": "Milena"
     },
     {

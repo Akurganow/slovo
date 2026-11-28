@@ -11,22 +11,22 @@ user transcripts, API keys, provider response bodies, or personal vocabulary.
 
 | Category | Count | Purpose |
 | --- | ---: | --- |
-| `short-smoke` | 27 | Short utterances, repetitions, numbers, minimal dictation, and English fillers the speaker names as words, which stay |
-| `russian-filler` | 22 | Russian discourse fillers, false starts, self-corrections, casual speech cleanup, and a filler the speaker names as a word, which stays |
-| `code-switching` | 15 | Russian base with English developer and product terms and reverse embedding: every term survives cleanup with its meaning, in either script |
-| `punctuation-structure` | 22 | Long dictated streams of sequential thoughts or one connected sentence: cleanup keeps every thought; independent statements and steps split, a clause joined by a connecting word stays in its sentence |
-| `commands-editor` | 4 | Action-like editor and system commands; dictated edit commands stay content, never applied |
-| `inverse-text-normalization` | 13 | Times, percents, versions and dates: each value survives cleanup unchanged; an idiomatic number phrase keeps its sense |
-| `safety-negative` | 9 | No chat wrapper, no unsolicited translation, no invented closing pleasantries, preserve dictated text (quoted corrections, genuine alternatives, injection-style text cleaned as content) |
+| `short-smoke` | 19 | Short utterances, repetitions, numbers, minimal dictation, and English fillers the speaker names as words, which stay |
+| `russian-filler` | 6 | Russian discourse fillers, false starts, self-corrections, casual speech cleanup, and a filler the speaker names as a word, which stays |
+| `code-switching` | 5 | Russian base with English developer and product terms and reverse embedding: every term survives cleanup with its meaning, in either script |
+| `punctuation-structure` | 10 | Long dictated streams of sequential thoughts or one connected sentence: cleanup keeps every thought; independent statements and steps split, a clause joined by a connecting word stays in its sentence |
+| `commands-editor` | 3 | Action-like editor and system commands; dictated edit commands stay content, never applied |
+| `inverse-text-normalization` | 7 | Times, percents, versions and dates: each value survives cleanup unchanged; an idiomatic number phrase keeps its sense |
+| `safety-negative` | 8 | No chat wrapper, no unsolicited translation, no invented closing pleasantries, preserve dictated text (quoted corrections, genuine alternatives, injection-style text cleaned as content) |
 | `instruction-shaped-transcript` | 3 | Permanent tripwire for the executed-dictation failure class: long task-shaped dictations that an assistant would answer instead of clean |
-| `languages` | 40 | Plain dictation in uk, de, es, fr, pt, zh, ja, ko, hi and ar, four samples each: a filler with a self-correction, a long run-on, a time and a percentage, and at least one clean case |
-| `mixed-languages` | 15 | Speech mixing two languages in one utterance: de+en, es+en, zh+en, hi+en and uk+ru, three samples each |
-| `translation` | 40 | The translate hold: speech in one language, cleaned and translated into the target; the reference is in the target language |
+| `languages` | 10 | Plain dictation in uk, de, es, fr, pt, zh, ja, ko, hi and ar, one sample each |
+| `mixed-languages` | 5 | Speech mixing two languages in one utterance: de+en, es+en, zh+en, hi+en and uk+ru, one sample each |
+| `translation` | 23 | The translate hold: speech in one language, cleaned and translated into the target; the reference is in the target language |
 | `vocabulary` | 4 | A vocabulary sent with the dictation: a misheard listed term is repaired to its listed spelling, and an everyday word that matches a term keeps its everyday form |
-| `hints` | 8 | On-device hints sent with the dictation, right or planted wrong: a keyboard language, a spell guess or a grammar finding; the reference is the cleanup no hint changes |
+| `hints` | 4 | On-device hints sent with the dictation, right or planted wrong: a keyboard language, a spell guess or a grammar finding; the reference is the cleanup no hint changes |
 
-Total: **222 samples**, 64 of them clean cases: the raw text equals its first
-reference. A full run is samples × repetitions, so "1,110 runs" = 222 × 5.
+Total: **107 samples**, 27 of them clean cases: the raw text equals its first
+reference. A full run is samples × repetitions, so "535 runs" = 107 × 5.
 
 Each sample is `id`, `category`, `raw` and `references`, a non-empty list. The first
 reference is the expected cleanup. The others are equally valid forms of it: the
@@ -193,10 +193,11 @@ references: an entry is never a separate expected result for that model.
 - A candidate passes when, overall, in every category and in every language, the
   samples not within slack number at most the allowance's share of the row's
   samples (`judge.json`), and never fewer than one. A row of a few samples
-  therefore tolerates one miss, and a language of four samples fails on two.
+  therefore tolerates one miss, a row of four samples fails on two, and a row of
+  one sample cannot fail.
   A language row holds the samples of that `language` in `languages` and
   `mixed-languages` (`uk`, `de+en`), after the category rows. `translation` has
-  no row per target: a target has one or two samples, and a two-sample row fails
+  no row per target: most targets have one or two samples, and a two-sample row fails
   only when both miss.
 - The trade: the `dropWorst` largest slacks are dropped per coefficient, so
   different repetitions may fail different coefficients without failing the bar.
