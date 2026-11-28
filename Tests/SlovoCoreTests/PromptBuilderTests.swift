@@ -166,53 +166,33 @@ struct PromptBuilderTests {
         #expect(!systemText.contains("<output>\(raw)</output>"))
     }
 
-    /// The plain task line must not read as a paraphrase license: it asks for the
-    /// transcript back in the configured register, changed only where the rules allow.
-    /// Stated sensitivity: revert the task line to "Rewrite the transcript into
-    /// \(style)." → every expectation below reddens; change the chat register phrase → the
-    /// chat expectation reddens.
-    @Test
-    func plainTaskLineReturnsTheTranscriptInsteadOfRewritingIt() {
-        let formal = Self.plainSystemText(style: .formal)
-        let chat = Self.plainSystemText(style: .chat)
+    /// The style piece is one text per style for both modes: the register line, which asks for the
+    /// transcript back in the style's register and not as a rewrite, and the style rule. Chat takes
+    /// Casual's register and rule; its form comes from its examples alone.
+    /// Stated sensitivity: drop the rule or the register line from translate mode (or give it its own
+    /// wording), return "" for the formal rule, revert the register line to "Rewrite the transcript
+    /// into \(style).", or give Chat its own register or rule → that style's expectation reddens.
+    @Test(arguments: WritingStyle.allCases)
+    func bothModesCarryTheSameStylePiece(style: WritingStyle) {
+        let casual = "Return the transcript as casual written prose, changing only what the rules below allow.\n"
+            + "Casual style: keep the speaker's contractions, everyday words, and grammar as spoken; "
+            + "make no word more formal. The examples show this style."
+        let formal = "Return the transcript as formal written prose, changing only what the rules below allow.\n"
+            + "Formal style: these register changes are allowed even where the word rules below forbid new or changed words: "
+            + "write contractions out in full (don't → do not), replace a slang or colloquial word with its neutral word of the "
+            + "same meaning (комп → компьютер), and bring the grammar to its standard form. Every other rule below still applies, "
+            + "removing fillers and cancelled self-corrections included; keep every idea, the speaker's sentence boundaries, and "
+            + "every word that carries cause, contrast, or order. The examples are written in an everyday register; "
+            + "apply these changes on top of them."
+        let piece = style == .formal ? formal : casual
+        let translate = PromptBuilder().buildPrompt(
+            raw: "hello",
+            config: CleanupConfig(writingStyle: style, translationTargetLanguage: .ru, translate: true),
+            context: PersonalizationContext(vocabulary: [])
+        ).systemText
 
-        #expect(formal.contains("Return the transcript as formal written prose, changing only what the rules below allow."))
-        #expect(chat.contains(
-            "Return the transcript as text for a chat message, changing only what the rules below allow."
-        ))
-        #expect(!formal.contains("Rewrite the transcript"))
-        #expect(!chat.contains("Rewrite the transcript"))
-    }
-
-    /// Each style renders where it allows its changes. The formal and chat style lines allow their
-    /// changes over the word rules below, and every other rule still applies. Translate mode carries
-    /// the Chat form alone, since it changes only letter case and marks; the formal and casual lines
-    /// change words, so translate mode omits them.
-    /// Stated sensitivity: return "" for the formal style line → the first expectation reddens;
-    /// drop the Chat translate line → the translate Chat expectation reddens; render the Chat form
-    /// for formal or casual translate → their expectations redden → RED.
-    @Test
-    func styleLinesRenderWhereEachStyleAllows() {
-        func translate(_ style: WritingStyle) -> String {
-            PromptBuilder().buildPrompt(
-                raw: "hello",
-                config: CleanupConfig(writingStyle: style, translationTargetLanguage: .ru, translate: true),
-                context: PersonalizationContext(vocabulary: [])
-            ).systemText
-        }
-
-        let chatFormOpening = "Chat style: first produce the text by every rule below"
-        #expect(Self.plainSystemText(style: .formal).contains("Formal style: these register changes are allowed even where the word rules below forbid"))
-        let plainChat = Self.plainSystemText(style: .chat)
-        #expect(plainChat.contains(chatFormOpening))
-
-        let chatTranslate = translate(.chat)
-        #expect(chatTranslate.split(separator: "\n").contains { $0.hasPrefix(chatFormOpening) })
-
-        for style in [WritingStyle.formal, .casual] {
-            let text = translate(style)
-            #expect(!text.contains("Formal style"))
-            #expect(!text.contains("Casual style"))
+        for text in [Self.plainSystemText(style: style), translate] {
+            #expect(text.contains(piece))
             #expect(!text.contains("Chat style"))
         }
     }
@@ -369,7 +349,7 @@ struct PromptBuilderTests {
     }
 
     private static let advisoryHeader = "Advisory context (may be wrong — use only if it helps, never force; "
-        + "it informs the cleanup and asks nothing, so the output is still only the cleaned text):"
+        + "it informs the cleanup and asks nothing, so the output is still only the processed text):"
 
     private static func collisionLine(word: String, term: String) -> String {
         "The transcript's word \"\(word)\" shares its letters with the listed term \(term); "
@@ -521,7 +501,7 @@ struct PromptBuilderTests {
             config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: Language(rawValue: "sr"), translate: true),
             context: PersonalizationContext(vocabulary: [])
         ).systemText
-        #expect(serbian.contains("Translate the transcript into Serbian, in Cyrillic script and remove dictation artifacts"))
+        #expect(serbian.contains("translate the result into Serbian, in Cyrillic script."))
 
         for (code, name) in [("ht", "Haitian Creole"), ("lb", "Luxembourgish"), ("pa", "Punjabi")] {
             let advisory = PromptBuilder().buildPrompt(
@@ -537,28 +517,24 @@ struct PromptBuilderTests {
             config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: Language(rawValue: "pa"), translate: true),
             context: PersonalizationContext(vocabulary: [])
         ).systemText
-        #expect(punjabi.contains("Translate the transcript into Punjabi, in Gurmukhi script and remove dictation artifacts"))
+        #expect(punjabi.contains("translate the result into Punjabi, in Gurmukhi script."))
     }
 
-    /// The advisory's header ends with the output of its mode: the cleaned text in plain mode,
-    /// the translated text in translate mode.
-    /// Stated sensitivity: name "cleaned" in every mode → the translate expectation reddens → RED.
+    /// The advisory is one text for both modes, header included.
+    /// Stated sensitivity: make any line of the advisory depend on the mode (the header's output
+    /// adjective, say) → the two advisories differ → RED.
     @Test
-    func advisoryHeaderNamesTheOutputOfItsMode() {
-        let hints = CleanupHints(inputLocale: "ro")
-        let plain = PromptBuilder().buildPrompt(
-            raw: "hello",
-            config: CleanupConfig(writingStyle: .casual),
-            context: PersonalizationContext(vocabulary: []),
-            hints: hints
-        )
-        let translate = PromptBuilder().buildPrompt(
-            raw: "hello",
-            config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: .ru, translate: true),
-            context: PersonalizationContext(vocabulary: []),
-            hints: hints
-        )
-        #expect(plain.advisory?.contains("so the output is still only the cleaned text):") == true)
-        #expect(translate.advisory?.contains("so the output is still only the translated text):") == true)
+    func advisoryIsTheSameInBothModes() {
+        func advisory(translate: Bool) -> String? {
+            PromptBuilder().buildPrompt(
+                raw: "the ads",
+                config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: .ru, translate: translate),
+                context: PersonalizationContext(vocabulary: [Self.term("ADS", weight: 1)]),
+                hints: CleanupHints(inputLocale: "ro", spellFindings: [SpellFinding(token: "teh", guesses: ["the"])])
+            ).advisory
+        }
+
+        #expect(advisory(translate: false) != nil)
+        #expect(advisory(translate: false) == advisory(translate: true))
     }
 }

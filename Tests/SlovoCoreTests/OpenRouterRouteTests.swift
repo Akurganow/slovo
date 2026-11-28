@@ -85,7 +85,7 @@ struct OpenRouterRouteTests {
         let messages = try #require(json["messages"] as? [[String: String]])
         #expect(messages.allSatisfy { Set($0.keys) == ["role", "content"] })
         #expect(messages.map(\.["role"]) == ["system", "user"])
-        #expect(messages.first?["content"]?.contains("Return only the cleaned transcript") == true)
+        #expect(messages.first?["content"]?.contains("Return only the processed transcript") == true)
         #expect(messages.last?["content"] == "<transcript>raw transcript</transcript>")
     }
 

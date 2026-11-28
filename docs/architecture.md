@@ -170,7 +170,10 @@ everyday word "ads" against the term ADS), the advisory also names that text, so
 the model keeps it as transcribed unless the sentence uses it as the name. What
 the request carries is listed in [docs/privacy.md](privacy.md), "Data Paths".
 
-Both prompts (cleanup and translate) are built by `PromptBuilder` around a bundled
+Both prompts (cleanup and translate) are built by `PromptBuilder` as one
+concatenation: the cleanup rules both modes share, the style piece (the same
+text for a style in both modes), and exactly one language piece, either keep
+the language or translate into the target. Around them sits a bundled
 few-shot example catalog: `PromptExampleCatalog` loads the
 `Sources/SlovoCore/Resources/PromptExamples` folder (a SwiftPM resource of
 `SlovoCore`, one XML file per example) and selects exemplars for the active
