@@ -236,7 +236,7 @@ public struct CleanupBenchmarkCommandDriver: Sendable {
         try Self.refuseOutputsFileOverAnotherInput(options)
         let mergedEnvironment = try options.environment(processEnvironment: environment, readTextFile: readTextFile)
         let data = try options.samplesData(readDataFile: readDataFile)
-        let samples = try CleanupBenchmarkSampleLoader.decode(data)
+        let samples = try CleanupBenchmarkSampleLoader.decode(data, style: options.style)
         let specs = try CleanupBenchmarkProviderSpec.parseList(options.providers)
         let candidates = try makeCandidates(specs, mergedEnvironment)
 

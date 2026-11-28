@@ -7,8 +7,7 @@ import SlovoCore
 
 @Suite("Cleanup benchmark judge")
 struct CleanupBenchmarkJudgeTests {
-    /// Sample `russian-filler-check-01` of `Benchmarks/cleanup/slovo-cleanup-v1.json`; the
-    /// outputs the tests score against it are stand-ins.
+    /// The outputs the tests score against it are stand-ins.
     private static let sample = CleanupBenchmarkSample(
         id: "s", category: .russianFiller, raw: "Ну я сейчас проверяю, как работает диктовка.", references: ["Я сейчас проверяю, как работает диктовка."]
     )

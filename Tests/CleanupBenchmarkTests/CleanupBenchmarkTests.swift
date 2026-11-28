@@ -7,9 +7,6 @@ import SlovoCore
 
 @Suite("Cleanup benchmark harness")
 struct CleanupBenchmarkTests {
-    /// The raws are samples `code-switching-git-pr-01` and `code-switching-swift-tools-03` of
-    /// `Benchmarks/cleanup/slovo-cleanup-v1.json`.
-    ///
     /// Stated sensitivity: a runner that times only one provider, skips samples, or compares
     /// providers in candidate-major batches will miss the recorded interleaved call matrix.
     /// A runner that reuses the first candidate's output for every candidate → RED on the
@@ -180,9 +177,6 @@ struct CleanupBenchmarkTests {
         #expect(report.runs.map(\.durationNanoseconds) == [5])
     }
 
-    /// The raw is sample `russian-filler-clean-desktop-02` of
-    /// `Benchmarks/cleanup/slovo-cleanup-v1.json`.
-    ///
     /// Stated sensitivity: an option whose value is the next flag takes the flag as its
     /// value, so `--outputs-file --failure-breakdown` names a file `--failure-breakdown`
     /// and the flag is lost after paid runs; each value-taking option must refuse a flag,
@@ -315,7 +309,7 @@ struct CleanupBenchmarkTests {
 
         #expect(result.exitCode == 0)
         #expect(result.stdout.contains("candidate,runs,failed_runs,p50_ms,p95_ms,max_ms,fuzzy,embedding,jev"))
-        #expect(result.stdout.contains("passthrough:none,\(try CleanupBenchmarkDefaults.samples().count),0,"))
+        #expect(result.stdout.contains("passthrough:none,\(try CleanupBenchmarkDefaults.samples(style: .casual).count),0,"))
         #expect(!result.stdout.contains("verdict"))
         #expect(result.stderr.isEmpty)
     }
@@ -364,8 +358,6 @@ struct CleanupBenchmarkTests {
         #expect(result.stderr.isEmpty)
     }
 
-    /// The sample is `russian-filler-check-01` of `Benchmarks/cleanup/slovo-cleanup-v1.json`.
-    ///
     /// Stated sensitivity: trimming nothing before the emptiness check lets a
     /// whitespace-only answer through as an output; the fuzzy score of the empty
     /// text still comes out as 0.

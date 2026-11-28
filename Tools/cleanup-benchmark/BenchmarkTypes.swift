@@ -85,9 +85,12 @@ public struct CleanupBenchmarkTranslationTarget: Equatable, Sendable {
     }
 }
 
-/// One dictation and the cleanup it should produce. The references are what every output
-/// is scored against, never the dirty `raw` text. The first is the expected result; the
-/// others are equally valid forms of it (the other script of an English term).
+/// One dictation and the cleanup it should produce. The dataset file holds a list of
+/// references per writing style; the sample holds the list of the run's style, and every
+/// output is scored against it, never against the dirty `raw` text. The first reference is
+/// the expected result; the others are equally valid forms of it (the other script of an
+/// English term). A sample decodes only through `CleanupBenchmarkSampleLoader.decode(_:style:)`,
+/// which supplies the style.
 public struct CleanupBenchmarkSample: Decodable, Equatable, Sendable {
     public let id: String
     public let category: CleanupBenchmarkCategory
@@ -146,12 +149,24 @@ public struct CleanupBenchmarkSample: Decodable, Equatable, Sendable {
         case id, category, raw, references, language, translateTo, vocabulary, hints
     }
 
+    /// The `userInfo` key under which the loader hands the run's `WritingStyle` to the decoder.
+    static let styleKey = CodingUserInfoKey(rawValue: "cleanupBenchmarkStyle")!
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let references = try container.decode([String].self, forKey: .references)
-        guard !references.isEmpty else {
-            throw DecodingError.dataCorruptedError(forKey: .references, in: container, debugDescription: "a sample needs a reference")
+        guard let style = decoder.userInfo[Self.styleKey] as? WritingStyle else {
+            throw DecodingError.dataCorrupted(.init(
+                codingPath: decoder.codingPath,
+                debugDescription: "a sample decodes only through CleanupBenchmarkSampleLoader.decode(_:style:)"
+            ))
         }
+        let referencesByStyle = try container.decode([String: [String]].self, forKey: .references)
+        if let missing = WritingStyle.allCases.first(where: { referencesByStyle[$0.rawValue]?.isEmpty ?? true }) {
+            throw DecodingError.dataCorruptedError(
+                forKey: .references, in: container, debugDescription: "a sample needs a \(missing.rawValue) reference"
+            )
+        }
+        let references = referencesByStyle[style.rawValue] ?? []
         let category = try container.decodeIfPresent(CleanupBenchmarkCategory.self, forKey: .category) ?? .uncategorized
         let language = try container.decodeIfPresent(String.self, forKey: .language)
         let translateTo = try container.decodeIfPresent(String.self, forKey: .translateTo)

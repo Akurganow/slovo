@@ -15,7 +15,7 @@ cat > "$sample_file" <<'JSON'
   {
     "id": "smoke",
     "raw": "Hello.",
-    "references": ["Hello."]
+    "references": {"casual": ["Hello."], "formal": ["Hello."], "chat": ["hello"]}
   }
 ]
 JSON

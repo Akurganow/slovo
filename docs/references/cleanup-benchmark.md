@@ -50,8 +50,11 @@ the environment or `--env-file`.
 
 `--samples` accepts either a top-level JSON array or an object with a `samples`
 array. Each sample has an `id`, an optional `category`, the `raw` dictation and
-`references`, a non-empty list: the first is the expected cleanup, the others are
-equally valid forms of it. A sample may also carry `language`, a recognition
+`references`, an object with a non-empty list for each writing style (`casual`,
+`formal`, `chat`): the first element is the expected cleanup in that style, the
+others are equally valid forms of it. A sample that lacks a style or holds an empty
+list does not load. `--style` (default `casual`) chooses the list a run scores
+against. A sample may also carry `language`, a recognition
 code (or two joined by `+`), and `translateTo`, a recognition code that makes it run
 as a translate hold; the loader refuses a code the app's catalogue does not offer
 and a category that disagrees with these keys
@@ -67,7 +70,11 @@ after "Taxonomy"). Other keys are ignored.
       "id": "mixed-command",
       "category": "code-switching",
       "raw": "ну вот запушь pr в github пожалуйста",
-      "references": ["Запушь PR в GitHub, пожалуйста."]
+      "references": {
+        "casual": ["Запушь PR в GitHub, пожалуйста."],
+        "formal": ["Запушь PR в GitHub, пожалуйста."],
+        "chat": ["запушь PR в GitHub, пожалуйста"]
+      }
     }
   ]
 }
@@ -75,7 +82,7 @@ after "Taxonomy"). Other keys are ignored.
 
 ## Judge
 
-Each output is scored against the sample's references by three coefficients
+Each output is scored against the sample's references for the run's style by three coefficients
 (fuzzy, embedding, Jev). `Benchmarks/cleanup/README.md`, "What a pass means",
 holds the plain account, the bar and the flags; the settings live in
 `Benchmarks/cleanup/judge.json`. What the code adds to that:
