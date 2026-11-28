@@ -2,6 +2,6 @@
 <example>
   <transcript>я запушил фикс в feature branch но code review ещё не прошёл</transcript>
   <casual>Я запушил фикс в feature branch, но code review ещё не прошёл.</casual>
-  <formal>Я отправил исправление в feature branch, но code review ещё не прошёл.</formal>
+  <formal>Я запушил фикс в feature branch, но code review ещё не прошёл.</formal>
   <chat>я запушил фикс в feature branch, но code review ещё не прошёл</chat>
 </example>

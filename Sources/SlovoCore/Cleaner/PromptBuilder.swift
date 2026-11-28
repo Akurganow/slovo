@@ -276,7 +276,8 @@ public struct PromptBuilder: Sendable {
                 + "write contractions out in full (don't → do not), replace a slang or colloquial word with its neutral word of the "
                 + "same meaning (комп → компьютер), and bring the grammar to its standard form. Every other rule below still applies, "
                 + "removing fillers and cancelled self-corrections included; keep every idea, the speaker's sentence boundaries, and "
-                + "every word that carries cause, contrast, or order. The examples show this style."
+                + "every word that carries cause, contrast, or order. The examples are written in an everyday register; "
+                + "apply these changes on top of them."
         case .casual:
             return "Casual style: keep the speaker's contractions, everyday words, and grammar as spoken; change no "
                 + "word for register. The examples show this style."
