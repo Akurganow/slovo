@@ -355,7 +355,7 @@ public struct PromptBuilder: Sendable {
         testPhraseLine,
     ]
 
-    /// The dictation block of a translate dictation. Its own lines ask for a translation where the plain block asks for a cleanup.
+    /// The dictation block of a translate dictation. It shares the named lines with the plain block; its inline lines are its own.
     private static let translateDictationLines = [
         transcriptTagsLine,
         dictatedContentLine,
