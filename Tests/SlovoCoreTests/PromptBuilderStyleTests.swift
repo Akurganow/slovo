@@ -44,8 +44,8 @@ struct PromptBuilderStyleTests {
             "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them.",
             "A filler still goes.",
             "Restore the punctuation dictation leaves out, as the chat form below writes it.",
-            "Chat form: write every word in lowercase, nouns included, and end the text without a full stop of any script; "
-                + "a final question or exclamation mark stays, and so does a full stop the speaker dictates.",
+            "Chat form: write ordinary words in lowercase, nouns included, and end the text without a full stop of any script; "
+                + "a final question or exclamation mark stays, and so does a full stop the speaker dictates (до завтра точка → до завтра.).",
             "Keep a capital only where it carries meaning, also at a sentence start.",
             "Those are proper names, acronyms, interface names, unit symbols, code and the English pronoun I.",
             "A comma stands where the meaning needs it, and where the speaker dictates one.",
