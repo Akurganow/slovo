@@ -185,9 +185,8 @@ struct PromptBuilderTests {
     }
 
     /// Stated sensitivity: dropping the advisory append (so hints never reach the
-    /// prompt) makes the present-case assertions go red. Restoring the spell sentence
-    /// without its last clause ("a suggestion serves to fix a misspelled common word")
-    /// makes the clause expectation go red.
+    /// prompt) makes the present-case assertions go red. Restoring the old spell sentence
+    /// ("a suggestion serves to fix a misspelled common word") makes the clause expectation go red.
     @Test
     func advisoryBlockCarriesLocaleAndSpellFindings() {
         let hints = CleanupHints(
@@ -205,14 +204,14 @@ struct PromptBuilderTests {
         )
         let systemText = prompt.systemText
 
-        #expect(systemText.contains("Advisory context (may be wrong"))
+        #expect(systemText.contains("Advisory context: it may be wrong"))
         #expect(systemText.contains("Keyboard input language at dictation time: Russian (ru)."))
         #expect(systemText.contains("recieve → receive, relieve"))
         #expect(systemText.contains("teh → the"))
         #expect(systemText.contains("stays unchanged"))
-        #expect(systemText.contains("a suggestion serves to fix a misspelled common word"))
+        #expect(systemText.contains("Use a suggestion to fix a misspelled common word"))
         // The advisory is supplementary context, wrapped in its provenance tag.
-        #expect(prompt.advisory?.hasPrefix("<advisory>\nAdvisory context (may be wrong") == true)
+        #expect(prompt.advisory?.hasPrefix("<advisory>\nAdvisory context: it may be wrong") == true)
     }
 
     /// Stated sensitivity: appending the advisory block unconditionally makes this
@@ -270,12 +269,12 @@ struct PromptBuilderTests {
         )
         let systemText = prompt.systemText
 
-        #expect(systemText.contains("Advisory context (may be wrong"))
+        #expect(systemText.contains("Advisory context: it may be wrong"))
         #expect(systemText.contains("is: The word ‘is’ may not agree with the rest of the sentence."))
         #expect(systemText.contains("(suggested: am, are)"))
         // Grammar advice must stay as soft as the spelling advice: the checker
         // misfires on dictated speech and must never license a rewrite.
-        #expect(systemText.contains("a sentence the speaker clearly meant keeps its wording"))
+        #expect(systemText.contains("A sentence the speaker clearly meant keeps its wording"))
     }
 
     /// Stated sensitivity: a grammar finding whose fragment could not be resolved must
@@ -317,8 +316,13 @@ struct PromptBuilderTests {
         #expect(!systemText.contains("grammar checker"))
     }
 
-    private static let advisoryHeader = "Advisory context (may be wrong — use only if it helps, never force; "
-        + "it informs the cleanup and asks nothing, so the output is still only the processed text):"
+    private static let advisoryHeaderLines = [
+        "Advisory context: it may be wrong, so use it only if it helps, and never force it.",
+        "It informs the cleanup and asks nothing.",
+        "The output is still only the processed text.",
+    ]
+
+    private static let advisoryHeader = advisoryHeaderLines.joined(separator: "\n")
 
     private static func collisionLine(word: String, term: String) -> String {
         "The transcript's word \"\(word)\" shares its letters with the listed term \(term); "
@@ -419,7 +423,7 @@ struct PromptBuilderTests {
         let lines = (prompt.advisory ?? "").split(separator: "\n").map(String.init)
 
         #expect(lines.first == "<advisory>")
-        #expect(lines.dropFirst().first == Self.advisoryHeader)
+        #expect(Array(lines.dropFirst().prefix(Self.advisoryHeaderLines.count)) == Self.advisoryHeaderLines)
         #expect(lines.contains("Keyboard input language at dictation time: Russian (ru)."))
         #expect(lines.dropLast().last == Self.collisionLine(word: "ads", term: "ADS"))
         #expect(lines.last == "</advisory>")

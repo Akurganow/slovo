@@ -19,10 +19,10 @@ struct PromptBuilderStyleTests {
     @Test(arguments: WritingStyle.allCases)
     func bothModesCarryTheSameStylePiece(style: WritingStyle) {
         let casualLines = [
-            "Casual style: keep the speaker's own register in the output language, however formal or casual it is; "
-                + "make no word more formal.",
-            "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them; "
-                + "a filler still goes.",
+            "Casual style: keep the speaker's own register in the output language, however formal or casual it is.",
+            "Make no word more formal.",
+            "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them.",
+            "A filler still goes.",
             "Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one.",
         ]
         let formalLines = [
@@ -31,21 +31,23 @@ struct PromptBuilderStyleTests {
             "Write an informal contraction out in full, unless the language requires the contraction.",
             "Replace a slang or colloquial word with a neutral word of the same meaning; a technical term stays a technical term.",
             "Bring the grammar to its standard form.",
-            "A phrase the speaker quotes or discusses as text keeps its words; the register changes apply to the rest.",
+            "A phrase the speaker quotes or discusses as text keeps its words.",
+            "The register changes apply to the rest.",
             "A sentence that already meets this style keeps its wording.",
-            "Fillers and cancelled self-corrections still go; nothing else is dropped, merged or reordered for style.",
+            "Fillers and cancelled self-corrections still go.",
+            "The style rules drop, merge or reorder nothing else.",
             "Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one.",
         ]
         let chatLines = [
-            "Chat style: keep the speaker's own register in the output language, however formal or casual it is; "
-                + "make no word more formal.",
-            "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them; "
-                + "a filler still goes.",
+            "Chat style: keep the speaker's own register in the output language, however formal or casual it is.",
+            "Make no word more formal.",
+            "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them.",
+            "A filler still goes.",
             "Restore the punctuation dictation leaves out, as the chat form below writes it.",
             "Chat form: write every word in lowercase, nouns included, and end the text without a full stop of any script; "
                 + "a final question or exclamation mark stays, and so does a full stop the speaker dictates.",
-            "Keep a capital only where it carries meaning, also at a sentence start: names of people and places, acronyms, "
-                + "product and interface names, unit symbols, code and the English pronoun I.",
+            "Keep a capital only where it carries meaning, also at a sentence start.",
+            "Those are proper names, acronyms, interface names, unit symbols, code and the English pronoun I.",
             "A comma stands where the meaning needs it, and where the speaker dictates one.",
             "The chat form sets letter case and punctuation; the words are the ones the other rules give.",
         ]
