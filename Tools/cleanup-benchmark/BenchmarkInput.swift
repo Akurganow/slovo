@@ -12,7 +12,8 @@ public enum CleanupBenchmarkSampleLoader {
     /// error reaches the caller.
     public static func decode(_ data: Data, style: WritingStyle) throws -> [CleanupBenchmarkSample] {
         let decoder = JSONDecoder()
-        let firstByte = data.first { !" \t\r\n".utf8.contains($0) }
+        let body = data.starts(with: [0xEF, 0xBB, 0xBF]) ? data.dropFirst(3) : data
+        let firstByte = body.first { !" \t\r\n".utf8.contains($0) }
         let entries = firstByte == UInt8(ascii: "[")
             ? try decoder.decode([CleanupBenchmarkSampleEntry].self, from: data)
             : try decoder.decode(FileShape.self, from: data).samples

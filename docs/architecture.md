@@ -176,8 +176,8 @@ text for a style in both modes), and exactly one language piece, either keep
 the language or translate into the target. Around them sits a bundled
 few-shot example catalog: `PromptExampleCatalog` loads the
 `Sources/SlovoCore/Resources/PromptExamples` folder (a SwiftPM resource of
-`SlovoCore`, one XML file per example) and selects exemplars for the active
-writing style and language pair, including a shared language-neutral set that
+`SlovoCore`, one XML file per example) and selects exemplars by the active
+writing style, and in translation also by the target language, including a shared language-neutral set that
 teaches the model to write dictated math expressions in conventional notation.
 The files in the repository are the single source of truth for the examples,
 and `Lint/schemas/prompt-examples.xsd` fixes their format; no prompt text is

@@ -131,13 +131,20 @@ struct CleanupBenchmarkDatasetTests {
     /// list, in both file shapes. A decoder that defaults a missing style to Casual or accepts an
     /// empty list, and a loader that tries the array shape with `try?` and falls back to the
     /// object shape (the array case then reports a type mismatch of the whole file) → RED.
+    /// An array file that starts with a UTF-8 byte order mark is the array shape too; a shape
+    /// check that reads the mark as the first byte (the case then reports a type mismatch of the
+    /// whole file) → RED.
     /// Keys the old format carried, and keys of `references` that name no style, are ignored.
     @Test
     func sampleNeedsAReferenceListForEachStyleAndOldKeysAreIgnored() throws {
         let raw = "Ну я сейчас проверяю, как работает диктовка."
         let reference = "Я сейчас проверяю, как работает диктовка."
         func shapes(_ sample: String) -> [Data] {
-            [Data("[\(sample)]".utf8), Data(#"{"samples": [\#(sample)]}"#.utf8)]
+            [
+                Data("[\(sample)]".utf8),
+                Data([0xEF, 0xBB, 0xBF]) + Data("[\(sample)]".utf8),
+                Data(#"{"samples": [\#(sample)]}"#.utf8),
+            ]
         }
 
         let refusals: [(references: String, refusal: Refusal)] = [
