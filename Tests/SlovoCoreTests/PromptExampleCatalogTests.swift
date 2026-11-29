@@ -15,7 +15,7 @@ struct PromptExampleCatalogTests {
     @Test
     func cleanupSetCarriesTheVerifiedExamples() {
         let cleanup = PromptExampleCatalog.bundled.cleanup[.casual] ?? []
-        #expect(cleanup.count == 32)
+        #expect(cleanup.count == 33)
         #expect(cleanup.first?.transcript == "1, 2, 3, проверяем 1, 2, 3.")
         #expect(cleanup.contains(PromptExample(
             transcript: "Отправь отчёт в пятницу, нет, стой лучше в четверг.",
@@ -100,7 +100,7 @@ struct PromptExampleCatalogTests {
         #expect(catalog.translation["en"]?[.casual]?.count == 4,
                 "the primary en target carries the full behavioral set")
         for style in WritingStyle.allCases {
-            #expect(catalog.cleanup[style]?.count == 32, "\(style) cleanup set")
+            #expect(catalog.cleanup[style]?.count == 33, "\(style) cleanup set")
             #expect(codes(style) == codes(.casual), "\(style) target codes")
             for code in codes(.casual) {
                 #expect(catalog.translation[code]?[style]?.count == catalog.translation[code]?[.casual]?.count,
