@@ -13,7 +13,7 @@
       A shared file holds one transcript and one output. Every other file holds one
       transcript and one text per writing style, casual, formal and chat, in that order.
 
-      The file name is a zero-padded number and a short slug. Sorting by name gives the
+      The file name is a zero-padded number, an optional letter and a short slug. Sorting by name gives the
       order in the prompt. Inside a set the order is deliberate: canonical cases first,
       language coverage in the middle, the hardest traps last, because few-shot recency
       bias makes the tail examples the most influential. Shared examples render before

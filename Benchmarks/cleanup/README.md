@@ -176,9 +176,10 @@ rule below holds for every sample.
   changes, and with the polite form of address (the next bullet).
 - **Chat** holds the Casual list's words. Only letter case and marks differ, as
   the Chat example outputs under `Sources/SlovoCore/Resources/PromptExamples/`
-  show: every word is lowercase except the name of a person or place, an
-  acronym, a product or interface name, a unit symbol, code, and the English "I"
-  with its contractions; a full stop that ends
+  show: every word is lowercase except a proper name (a person, a place, a
+  brand, a product, a make or any other named thing, and in English a day,
+  month or language name), an acronym, an interface name, a unit symbol, code,
+  and the English "I" with its contractions; a full stop that ends
   the text is dropped unless the speaker dictated it («точка», "period"), and a
   final question or exclamation mark stays; a comma stands where the meaning needs
   it and where the speaker dictates one.

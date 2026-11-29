@@ -278,7 +278,8 @@ public struct PromptBuilder: Sendable {
 
     private static let informalYouLine = "An English you in the transcript, which has no form of address, takes the informal form."
 
-    private static let contractionsRules = [
+    private static let casualWordsRules = [
+        "Make no word more formal.",
         "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them.",
         "A filler still goes.",
     ]
@@ -288,15 +289,13 @@ public struct PromptBuilder: Sendable {
 
     private static let casualRules: [String] = [
         "Casual style: keep the speaker's own register in the output language, however formal or casual it is.",
-        "Make no word more formal.",
-    ] + contractionsRules + [
+    ] + casualWordsRules + [
         restorePunctuationRule,
     ]
 
     private static let chatRules: [String] = [
         "Chat style: keep the speaker's own register in the output language, however formal or casual it is.",
-        "Make no word more formal.",
-    ] + contractionsRules + [
+    ] + casualWordsRules + [
         "Restore the punctuation dictation leaves out, as the chat form below writes it.",
         "Chat form: write every word in lowercase, nouns included, and end the text without a full stop of any script; "
             + "a final question or exclamation mark stays, and so does a full stop the speaker dictates.",
@@ -445,9 +444,9 @@ public struct PromptBuilder: Sendable {
         ])
     }
 
-    /// The cleanup rules both modes share. The completeness lines state both failures of over-aggressive cleanup,
+    /// The cleanup rules both modes share. The completeness lines state both failures of over-aggressive cleanup:
     /// dropping dictated ideas and inventing details. Their carve-out, "except where a rule removes it", names the
-    /// rules rather than artifacts alone. So it cannot be read as outranking the filler and self-correction removals.
+    /// rules rather than artifacts alone. So the completeness lines cannot outrank the filler and self-correction removals.
     private static let outputRules = PromptSection(tag: "output_rules", lines: [
         "Return only the processed transcript text, with no preamble, labels, tags, quotes, markdown, "
             + "explanations, alternatives, or questions of your own; do not ask for more context.",
