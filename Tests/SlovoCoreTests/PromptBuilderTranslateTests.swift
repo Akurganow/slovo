@@ -2,7 +2,7 @@ import Testing
 
 import SlovoCore
 
-// Translate mode SWAPS the plain "never translate" contract for a translation
+// Translate mode SWAPS the plain keep-the-language contract for a translation
 // directive in the SAME single request. These substrings are the contract, authored
 // independently from the builder so they pin drift, not a tautology.
 @Suite("Cleanup prompt translate mode")
@@ -49,7 +49,7 @@ struct PromptBuilderTranslateTests {
 
     /// A prompt holds exactly one language piece: the keep-language rules of a plain dictation, or the
     /// translation rules of a translate one, whatever the style and target. The model never reads
-    /// "never translate" beside "Translate the transcript into X".
+    /// the plain language rules beside "Translate the transcript into X".
     /// Stated sensitivity: emit both pieces, or neither, or the wrong one for the mode → RED.
     @Test(arguments: WritingStyle.allCases)
     func promptHoldsExactlyOneLanguagePiece(style: WritingStyle) {
@@ -68,7 +68,6 @@ struct PromptBuilderTranslateTests {
             let translate = Self.translateSystemText(style: style, target: Language(rawValue: code))
             #expect(count("<translation_rules>", in: translate) == 1, "\(code)")
             #expect(count("<language_rules>", in: translate) == 0, "\(code)")
-            #expect(!translate.contains("Never translate."), "\(code)")
         }
     }
 

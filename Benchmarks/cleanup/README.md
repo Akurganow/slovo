@@ -173,20 +173,18 @@ rule below holds for every sample.
   changes. An everyday English word in Russian speech may become its standard Russian
   word (settings, настройки), so the Formal list holds both renderings. In a
   `translation` sample, the Formal list is the Casual translation with only those
-  changes, and with the polite form of address where the English transcript says
-  "you" (the next bullet).
+  changes, and with the polite form of address (the next bullet).
 - **Chat** holds the Casual list's words. Only letter case and marks differ, as
   the Chat example outputs under `Sources/SlovoCore/Resources/PromptExamples/`
   show: every word is lowercase except the name of a person or place, an
-  acronym, a product or interface name, a unit symbol, code, the German polite Sie,
-  Ihnen and Ihr, and the English "I" with its contractions; a full stop that ends
+  acronym, a product or interface name, a unit symbol, code, and the English "I"
+  with its contractions; a full stop that ends
   the text is dropped unless the speaker dictated it («точка», "period"), and a
-  final question or exclamation mark stays; a comma stays only in a list, after a
-  greeting, a reply word or an address, before a contrast word, and between two
-  independent clauses of one sentence.
-- **The form of address** is the same fact in every list. The shared output rule
-  of `Sources/SlovoCore/Cleaner/PromptBuilder.swift` keeps the speaker's
-  ты/вы, du/Sie and tu/vous, and the grammatical person, in a translation too.
+  final question or exclamation mark stays; a comma stands where the meaning needs
+  it and where the speaker dictates one.
+- **The form of address** follows the style (the style rules in
+  `Sources/SlovoCore/Cleaner/PromptBuilder.swift`): the Formal list uses the polite
+  form in every language, and the Casual and Chat lists keep the speaker's form.
   English "you" has no form of address, so the translate rules give it the style's
   form: informal in the Casual and Chat lists, polite in the Formal list.
 - **Alternates.** A new sample's Formal and Chat lists start as its Casual list in

@@ -186,7 +186,7 @@ struct PromptBuilderTests {
 
     /// Stated sensitivity: dropping the advisory append (so hints never reach the
     /// prompt) makes the present-case assertions go red. Restoring the spell sentence
-    /// without its last clause ("use a suggestion only to fix a misspelled common word")
+    /// without its last clause ("a suggestion serves to fix a misspelled common word")
     /// makes the clause expectation go red.
     @Test
     func advisoryBlockCarriesLocaleAndSpellFindings() {
@@ -209,8 +209,8 @@ struct PromptBuilderTests {
         #expect(systemText.contains("Keyboard input language at dictation time: Russian (ru)."))
         #expect(systemText.contains("recieve → receive, relieve"))
         #expect(systemText.contains("teh → the"))
-        #expect(systemText.contains("keep it unchanged"))
-        #expect(systemText.contains("use a suggestion only to fix a misspelled common word"))
+        #expect(systemText.contains("stays unchanged"))
+        #expect(systemText.contains("a suggestion serves to fix a misspelled common word"))
         // The advisory is supplementary context, wrapped in its provenance tag.
         #expect(prompt.advisory?.hasPrefix("<advisory>\nAdvisory context (may be wrong") == true)
     }
@@ -275,7 +275,7 @@ struct PromptBuilderTests {
         #expect(systemText.contains("(suggested: am, are)"))
         // Grammar advice must stay as soft as the spelling advice: the checker
         // misfires on dictated speech and must never license a rewrite.
-        #expect(systemText.contains("never let it reword a sentence the speaker clearly meant"))
+        #expect(systemText.contains("a sentence the speaker clearly meant keeps its wording"))
     }
 
     /// Stated sensitivity: a grammar finding whose fragment could not be resolved must

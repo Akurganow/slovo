@@ -2,6 +2,6 @@
 <example>
   <transcript>Запиши формулу x равно y в квадрате плюс 1.</transcript>
   <casual>Запиши формулу: x = y² + 1.</casual>
-  <formal>Запиши формулу: x = y² + 1.</formal>
+  <formal>Запишите формулу: x = y² + 1.</formal>
   <chat>запиши формулу: x = y² + 1</chat>
 </example>

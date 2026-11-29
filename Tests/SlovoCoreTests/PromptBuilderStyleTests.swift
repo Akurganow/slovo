@@ -12,13 +12,10 @@ struct PromptBuilderStyleTests {
         ).systemText
     }
 
-    /// The style piece is one text per style for both modes: its register, which each mode's directive
-    /// names (the transcript back in the style's register, not a rewrite), and its rule lines. Chat
-    /// repeats Casual's two register lines under its own label, then adds its form lines.
-    /// Stated sensitivity: drop the rules from translate mode (or give them their own wording), return
-    /// no lines for the formal style, drop the register from either directive, revert the plain directive
-    /// to "Rewrite the transcript into \(style).", change one word of a style's lines, or let Chat's
-    /// register lines differ from Casual's → that style's expectation reddens.
+    /// The style rules are one list per style, the same in both modes. Each mode's directive names the
+    /// style's register phrase, and Chat adds its form lines to its own list.
+    /// Stated sensitivity: drop the rules from translate mode, or drop the register from either directive → RED.
+    /// Return no lines for the formal style, change one word of a style's lines, or drop Chat's form line → RED.
     @Test(arguments: WritingStyle.allCases)
     func bothModesCarryTheSameStylePiece(style: WritingStyle) {
         let casualLines = [
@@ -27,19 +24,17 @@ struct PromptBuilderStyleTests {
             "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them; "
                 + "a filler still goes.",
             "Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one.",
-            "The examples show this style.",
         ]
         let formalLines = [
-            "Formal style: write in a neutral, standard written register.",
+            "Formal style: polite communication in a neutral, standard written register.",
+            "Use the polite form of address.",
             "Write an informal contraction out in full, unless the language requires the contraction.",
-            "Replace a slang or colloquial word with a neutral word of the same meaning.",
-            "A technical term is not slang, even when it sounds casual: keep it.",
+            "Replace a slang or colloquial word with a neutral word of the same meaning; a technical term stays a technical term.",
             "Bring the grammar to its standard form.",
             "A phrase the speaker quotes or discusses as text keeps its words; the register changes apply to the rest.",
-            "A sentence that is already neutral and standard gets no register change.",
+            "A sentence that already meets this style keeps its wording.",
             "Fillers and cancelled self-corrections still go; nothing else is dropped, merged or reordered for style.",
             "Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one.",
-            "The examples show this style.",
         ]
         let chatLines = [
             "Chat style: keep the speaker's own register in the output language, however formal or casual it is; "
@@ -50,12 +45,9 @@ struct PromptBuilderStyleTests {
             "Chat form: write every word in lowercase, nouns included, and end the text without a full stop of any script; "
                 + "a final question or exclamation mark stays, and so does a full stop the speaker dictates.",
             "Keep a capital only where it carries meaning, also at a sentence start: names of people and places, acronyms, "
-                + "product and interface names, unit symbols, code, the English pronoun I, "
-                + "and a pronoun whose capital marks politeness.",
-            "Keep a comma in a list, after a greeting, a reply word or an address, before a contrast word, "
-                + "and between two independent clauses of one sentence; drop every other comma, but keep one the speaker dictates.",
-            "The chat form changes only letter case and punctuation.",
-            "The examples show this style.",
+                + "product and interface names, unit symbols, code and the English pronoun I.",
+            "A comma stands where the meaning needs it, and where the speaker dictates one.",
+            "The chat form sets letter case and punctuation; the words are the ones the other rules give.",
         ]
         let (register, lines): (String, [String]) = switch style {
         case .casual: ("casual written prose", casualLines)
