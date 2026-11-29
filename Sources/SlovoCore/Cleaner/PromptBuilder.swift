@@ -250,12 +250,11 @@ public struct PromptBuilder: Sendable {
                 + "write contractions out in full (don't → do not), replace a slang or colloquial word with its neutral word of the "
                 + "same meaning (комп → компьютер), and bring the grammar to its standard form. Every other rule below still applies, "
                 + "removing fillers and cancelled self-corrections included; keep every idea, the speaker's sentence boundaries, and "
-                + "every word that carries cause, contrast, or order. The examples are written in an everyday register; "
-                + "apply these changes on top of them."
+                + "every word that carries cause, contrast, or order."
         case .casual, .chat:
             register = "casual written prose"
-            rule = "Casual style: keep the speaker's contractions, everyday words, and grammar as spoken; make no word "
-                + "more formal. The examples show this style."
+            rule = "Casual style: write in the speaker's everyday register: contractions, everyday words, and spoken grammar "
+                + "stay; make no word more formal. The examples show this style."
         }
         return ["Return the transcript as \(register), changing only what the rules below allow.", rule]
     }
@@ -357,8 +356,8 @@ public struct PromptBuilder: Sendable {
             "Clean the transcript by every rule above, then translate the result into \(target).",
             "Write the output entirely in \(target); the only exceptions are the names and protected terms kept verbatim "
                 + "by the other rules.",
-            "Produce a faithful \(target) rendering of what the speaker said — never a summary, expansion, or improvement of it.",
-            "Preserve meaning over literalness; the result must read naturally to a native \(target) speaker.",
+            "Produce a faithful rendering in \(target) of what the speaker said — never a summary, expansion, or improvement of it.",
+            "Preserve meaning over literalness; the result must read naturally to a native speaker of \(target).",
             "Fold code-switched input into \(target); keep names, literal code or command-line text, "
                 + "and protected vocabulary terms verbatim as given.",
             "A filler is dropped, never translated.",

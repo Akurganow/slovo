@@ -21,7 +21,7 @@ extension PromptBuilder {
 
     private static let scriptTargetNames: [String: String] = [
         "zh": "Simplified Chinese",
-        "sr": "Serbian, in Cyrillic script",
-        "pa": "Punjabi, in Gurmukhi script",
+        "sr": "Serbian (Cyrillic script)",
+        "pa": "Punjabi (Gurmukhi script)",
     ]
 }

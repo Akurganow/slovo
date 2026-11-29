@@ -175,15 +175,14 @@ struct PromptBuilderTests {
     @Test(arguments: WritingStyle.allCases)
     func bothModesCarryTheSameStylePiece(style: WritingStyle) {
         let casual = "Return the transcript as casual written prose, changing only what the rules below allow.\n"
-            + "Casual style: keep the speaker's contractions, everyday words, and grammar as spoken; "
+            + "Casual style: write in the speaker's everyday register: contractions, everyday words, and spoken grammar stay; "
             + "make no word more formal. The examples show this style."
         let formal = "Return the transcript as formal written prose, changing only what the rules below allow.\n"
             + "Formal style: these register changes are allowed even where the word rules below forbid new or changed words: "
             + "write contractions out in full (don't → do not), replace a slang or colloquial word with its neutral word of the "
             + "same meaning (комп → компьютер), and bring the grammar to its standard form. Every other rule below still applies, "
             + "removing fillers and cancelled self-corrections included; keep every idea, the speaker's sentence boundaries, and "
-            + "every word that carries cause, contrast, or order. The examples are written in an everyday register; "
-            + "apply these changes on top of them."
+            + "every word that carries cause, contrast, or order."
         let piece = style == .formal ? formal : casual
         let translate = PromptBuilder().buildPrompt(
             raw: "hello",
@@ -501,7 +500,7 @@ struct PromptBuilderTests {
             config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: Language(rawValue: "sr"), translate: true),
             context: PersonalizationContext(vocabulary: [])
         ).systemText
-        #expect(serbian.contains("translate the result into Serbian, in Cyrillic script."))
+        #expect(serbian.contains("translate the result into Serbian (Cyrillic script)."))
 
         for (code, name) in [("ht", "Haitian Creole"), ("lb", "Luxembourgish"), ("pa", "Punjabi")] {
             let advisory = PromptBuilder().buildPrompt(
@@ -517,6 +516,6 @@ struct PromptBuilderTests {
             config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: Language(rawValue: "pa"), translate: true),
             context: PersonalizationContext(vocabulary: [])
         ).systemText
-        #expect(punjabi.contains("translate the result into Punjabi, in Gurmukhi script."))
+        #expect(punjabi.contains("translate the result into Punjabi (Gurmukhi script)."))
     }
 }

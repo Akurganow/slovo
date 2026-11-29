@@ -44,7 +44,7 @@ struct PromptBuilderTranslateTests {
 
         // The intra-utterance code-switch fold guardrail.
         #expect(block.contains("Fold code-switched input into Russian"))
-        #expect(block.contains("read naturally to a native Russian speaker"))
+        #expect(block.contains("read naturally to a native speaker of Russian"))
     }
 
     /// A prompt holds exactly one language piece: the keep-language rules of a plain dictation, or the
@@ -108,7 +108,7 @@ struct PromptBuilderTranslateTests {
                 "the directive must translate into the configured target")
         #expect(!english.contains("translate the result into Russian"),
                 "an English target must not emit a Russian directive")
-        #expect(english.contains("read naturally to a native English speaker"),
+        #expect(english.contains("read naturally to a native speaker of English"),
                 "the naturalness thesis must name the configured target")
 
         // Cross-check the existing .ru target still issues the Russian directive, so
