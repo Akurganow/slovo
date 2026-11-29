@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:annotation>
+    <xs:documentation>
+      One file under Sources/SlovoCore/Resources/PromptExamples/ holds one few-shot example.
+
+      The folder gives the set. shared/ holds language-neutral examples (math notation):
+      they render in both modes and for every translation target, so their output carries
+      no prose in a fixed language. cleanup/ holds the plain-mode set. translation/CODE/
+      holds the set for one translation target, keyed by recognition language code ("en",
+      "es", ...), never by display name. The file repeats neither the set nor the code.
+
+      A shared file holds one transcript and one output. Every other file holds one
+      transcript and one text per writing style, casual, formal and chat, in that order.
+
+      The file name is a zero-padded number, an optional letter and a short slug. Sorting by name gives the
+      order in the prompt. Inside a set the order is deliberate: canonical cases first,
+      language coverage in the middle, the hardest traps last, because few-shot recency
+      bias makes the tail examples the most influential. Shared examples render before
+      the mode's own set, so the tail traps keep the recency slots.
+
+      Every example whose output is not Russian or English passes an independent
+      language check (grammar and naturalness as dictated speech) before it ships.
+    </xs:documentation>
+  </xs:annotation>
+
+  <xs:simpleType name="text">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="example">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="transcript" type="text"/>
+        <xs:choice>
+          <xs:element name="output" type="text"/>
+          <xs:sequence>
+            <xs:element name="casual" type="text"/>
+            <xs:element name="formal" type="text"/>
+            <xs:element name="chat" type="text"/>
+          </xs:sequence>
+        </xs:choice>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -2,14 +2,11 @@ import Foundation
 import Synchronization
 import Testing
 
-import CleanupBenchmark
+@testable import CleanupBenchmark
 import SlovoCore
 
 @Suite("Cleanup benchmark harness")
 struct CleanupBenchmarkTests {
-    /// The raws are samples `code-switching-git-pr-01` and `code-switching-swift-tools-03` of
-    /// `Benchmarks/cleanup/slovo-cleanup-v1.json`.
-    ///
     /// Stated sensitivity: a runner that times only one provider, skips samples, or compares
     /// providers in candidate-major batches will miss the recorded interleaved call matrix.
     /// A runner that reuses the first candidate's output for every candidate → RED on the
@@ -31,17 +28,16 @@ struct CleanupBenchmarkTests {
 
         let report = await CleanupBenchmarkRunner(timer: timer).run(
             candidates: [
-                CleanupBenchmarkCandidate(provider: "fake-a", model: "a", cleaner: first),
-                CleanupBenchmarkCandidate(provider: "fake-b", model: "b", cleaner: second),
+                CleanupBenchmarkCandidate(provider: "fake", model: "a", cleaner: first),
+                CleanupBenchmarkCandidate(provider: "fake", model: "b", cleaner: second),
             ],
             samples: samples,
-            config: CleanupConfig(model: "unused", writingStyle: .casual),
-            context: PersonalizationContext(vocabulary: [])
+            config: CleanupConfig(model: "unused", writingStyle: .casual)
         )
 
         #expect(report.runs.map(\.durationNanoseconds) == [10, 20, 30, 40])
         #expect(report.runs.map(\.sampleId) == ["one", "one", "two", "two"])
-        #expect(report.runs.map(\.candidateName) == ["fake-a:a", "fake-b:b", "fake-a:a", "fake-b:b"])
+        #expect(report.runs.map(\.candidateName) == ["fake:a", "fake:b", "fake:a", "fake:b"])
         #expect(report.runs.map(\.output) == [
             "Запушь PR в GitHub, пожалуйста.",
             "Запусти swift test, потом swiftlint analyze.",
@@ -54,9 +50,133 @@ struct CleanupBenchmarkTests {
         #expect(await second.modelInputs() == ["b", "b"])
     }
 
-    /// The raw is sample `russian-filler-clean-desktop-02` of
-    /// `Benchmarks/cleanup/slovo-cleanup-v1.json`.
-    ///
+    /// Stated sensitivity: a runner that records after its loop, in matrix order or in any order,
+    /// never opens the gate that `record` opens for the call of sample `one`, so the time limit ends
+    /// the test → RED; one that records in matrix order as it goes writes `[one, two]` → RED; a
+    /// report built in finish order reads `[two, one]` → RED; a repetition line that waits for the
+    /// loop to end, or counts the calls of other repetitions, misses `calls: 2` → RED.
+    @Test(.timeLimit(.minutes(1)))
+    func finishedCallIsRecordedAtOnceAndLandsInItsMatrixSlot() async {
+        let samples = [
+            CleanupBenchmarkSample(id: "one", raw: "one", references: ["one"]),
+            CleanupBenchmarkSample(id: "two", raw: "two", references: ["two"]),
+        ]
+        let gate = Gate()
+        let candidate = CleanupBenchmarkCandidate(provider: "fake", model: "m", lane: "m", width: 2) { raw, _, _, _ in
+            if raw == "one" {
+                await gate.wait()
+            }
+            return CleanupBenchmarkCleaned(text: raw)
+        }
+        let recorded = Mutex<[String]>([])
+        let events = Mutex<[CleanupBenchmarkProgress]>([])
+
+        let report = await CleanupBenchmarkRunner().run(
+            candidates: [candidate],
+            samples: samples,
+            config: CleanupConfig(model: "unused", writingStyle: .casual),
+            record: { run in
+                recorded.withLock { $0.append(run.sampleId) }
+                if run.sampleId == "two" {
+                    gate.open()
+                }
+            },
+            progress: { event in events.withLock { $0.append(event) } }
+        )
+
+        #expect(recorded.withLock { $0 } == ["two", "one"])
+        #expect(report.runs.map(\.sampleId) == ["one", "two"])
+        #expect(events.withLock { $0 }.contains(.repetitionFinished(repetition: 1, total: 1, calls: 2, failed: 0)))
+    }
+
+    /// One sample, one candidate that fails with `error` for its first `failures` calls and then
+    /// answers. The sleeper records the waits it is asked for and returns at once.
+    private static func runRateLimited(
+        failures: Int,
+        error: any Error,
+        timer: CleanupBenchmarkTimer = .continuous
+    ) async -> (report: CleanupBenchmarkReport, calls: Int, waits: [Double], events: [CleanupBenchmarkProgress], recorded: Int) {
+        let calls = Mutex(0)
+        let waits = Mutex<[Double]>([])
+        let events = Mutex<[CleanupBenchmarkProgress]>([])
+        let recorded = Mutex(0)
+        let candidate = CleanupBenchmarkCandidate(provider: "fake", model: "m") { raw, _, _, _ in
+            guard calls.withLock({ $0 += 1; return $0 }) > failures else { throw error }
+            return CleanupBenchmarkCleaned(text: raw)
+        }
+        let report = await CleanupBenchmarkRunner(timer: timer, sleep: { seconds in waits.withLock { $0.append(seconds) } }).run(
+            candidates: [candidate],
+            samples: [CleanupBenchmarkSample(id: "s", raw: "Hello.", references: ["Hello."])],
+            config: CleanupConfig(model: "unused", writingStyle: .casual),
+            record: { _ in recorded.withLock { $0 += 1 } },
+            progress: { event in events.withLock { $0.append(event) } }
+        )
+        return (report, calls.withLock { $0 }, waits.withLock { $0 }, events.withLock { $0 }, recorded.withLock { $0 })
+    }
+
+    /// Stated sensitivity: a runner that never repeats a rate-limited call records `provider-error` and
+    /// no wait → RED; one that repeats it but waits the policy's backoff instead of the reply's
+    /// `Retry-After` asks for 1 s, not 7 → RED; a retry count left at 0 misses `retried: 1` on both
+    /// finish lines → RED; one that records the failed attempt as well records twice → RED.
+    @Test
+    func rateLimitedCallWaitsAsTheReplyAsksAndIsMadeAgain() async {
+        let (report, calls, waits, events, recorded) = await Self.runRateLimited(failures: 1, error: CleanupError.rateLimited(retryAfter: 7))
+
+        #expect(waits == [7])
+        #expect(calls == 2)
+        #expect(recorded == 1)
+        #expect(report.runs.map(\.failures) == [[]])
+        #expect(report.runs.map(\.errorKind) == [nil])
+        #expect(events.contains(.candidateFinished(candidate: "fake:m", calls: 1, failed: 0, rateLimits: .init(retried: 1, gaveUp: 0))))
+        #expect(events.last == .cleanupFinished(calls: 1, failed: 0, rateLimits: .init(retried: 1, gaveUp: 0)))
+    }
+
+    /// Stated sensitivity: a runner that retries without a bound never ends; one that gives up one
+    /// attempt early or late asks the sleeper for another number of waits → RED; a give-up count left
+    /// at 0 → RED; a run that does not end as `provider-error` with the coarse kind → RED.
+    @Test
+    func persistentRateLimitEndsAsAProviderErrorAfterTheAttemptsAreUsedUp() async {
+        let attempts = CleanupBenchmarkRetryPolicy.attempts
+        let (report, calls, waits, events, _) = await Self.runRateLimited(failures: .max, error: CleanupError.rateLimited(retryAfter: nil))
+
+        #expect(calls == attempts)
+        #expect(waits.count == attempts - 1)
+        #expect(report.runs.map(\.failures) == [["provider-error"]])
+        #expect(report.runs.map(\.errorKind) == [.providerError])
+        #expect(events.contains(.candidateFinished(candidate: "fake:m", calls: 1, failed: 1, rateLimits: .init(retried: attempts - 1, gaveUp: 1))))
+        #expect(events.last == .cleanupFinished(calls: 1, failed: 1, rateLimits: .init(retried: attempts - 1, gaveUp: 1)))
+    }
+
+    /// Stated sensitivity: a runner that repeats any error, not only a rate limit, calls twice and
+    /// waits → RED.
+    @Test
+    func otherErrorIsNotMadeAgain() async {
+        let (report, calls, waits, events, _) = await Self.runRateLimited(failures: .max, error: CleanupError.refused)
+
+        #expect(calls == 1)
+        #expect(waits.isEmpty)
+        #expect(report.runs.map(\.errorKind) == [.providerError])
+        #expect(events.last == .cleanupFinished(calls: 1, failed: 1, rateLimits: .init()))
+    }
+
+    /// Stated sensitivity: a timer wrapped around the whole retry loop reports the first attempt's
+    /// 100 (the wait is inside it); a run that keeps the first attempt's duration reads 100 → RED.
+    /// The fake timer takes the next duration at the start of each attempt, whether it fails or not.
+    @Test
+    func durationIsTheSuccessfulAttemptsAlone() async {
+        let durations = Mutex<[UInt64]>([100, 5])
+        let timer = CleanupBenchmarkTimer { operation in
+            let duration = durations.withLock { $0.removeFirst() }
+            let cleaned = try await operation()
+            return TimedCleanupOutput(output: cleaned.text, durationNanoseconds: duration)
+        }
+
+        let (report, _, waits, _, _) = await Self.runRateLimited(failures: 1, error: CleanupError.rateLimited(retryAfter: 7), timer: timer)
+
+        #expect(waits == [7])
+        #expect(report.runs.map(\.durationNanoseconds) == [5])
+    }
+
     /// Stated sensitivity: an option whose value is the next flag takes the flag as its
     /// value, so `--outputs-file --failure-breakdown` names a file `--failure-breakdown`
     /// and the flag is lost after paid runs; each value-taking option must refuse a flag,
@@ -90,7 +210,6 @@ struct CleanupBenchmarkTests {
             ],
             samples: [sample],
             config: CleanupConfig(model: "unused", writingStyle: .casual),
-            context: PersonalizationContext(vocabulary: []),
             repetitions: 1,
             warmupRepetitions: 2
         )
@@ -103,6 +222,82 @@ struct CleanupBenchmarkTests {
         #expect(timerDurationsConsumed)
     }
 
+    /// Stated sensitivity: a translation sample must reach the cleaner as the app's translate hold,
+    /// in the warmup call and in the measured one; a runner that builds the config without the
+    /// flag or the target in either path, keeps one config for the whole candidate, or sets the
+    /// flag on a plain sample → RED. The run carries the sample's `language`; a runner that
+    /// drops it from the successful run → RED.
+    @Test
+    func translationSampleIsCleanedAsATranslateHoldAndAPlainOneIsNot() async {
+        let samples = [
+            CleanupBenchmarkSample(id: "plain", raw: "Привет.", references: ["Привет."]),
+            CleanupBenchmarkSample(
+                id: "translated", category: .translation, raw: "Привет.", references: ["Hello."], language: "ru", translationTarget: .init(code: "de")
+            ),
+        ]
+        let seen = Mutex<[String]>([])
+        let candidate = CleanupBenchmarkCandidate(provider: "fake", model: "m") { raw, config, _, _ in
+            seen.withLock { $0.append("\(config.translate):\(config.translationTargetLanguage)") }
+            return CleanupBenchmarkCleaned(text: raw)
+        }
+
+        let report = await CleanupBenchmarkRunner().run(
+            candidates: [candidate],
+            samples: samples,
+            config: CleanupConfig(model: "unused", writingStyle: .casual),
+            warmupRepetitions: 1
+        )
+
+        // The plain sample keeps the config's default target, which a plain pass never reads.
+        #expect(seen.withLock { $0 } == ["false:en", "true:de", "false:en", "true:de"])
+        #expect(report.runs.map(\.sampleLanguage) == [nil, "ru"])
+    }
+
+    /// Stated sensitivity: a sample's vocabulary and hints must reach the candidate as the sample
+    /// wrote them, in the warmup call and in the measured one, and a sample with neither must reach
+    /// it with an empty vocabulary and empty hints; a runner that passes one shared empty
+    /// `PersonalizationContext` or `CleanupHints()` for every sample, in either path, or lends one
+    /// sample's values to the next → RED.
+    @Test
+    func sampleVocabularyAndHintsReachTheCandidateAndAPlainSampleCarriesNone() async {
+        let hints = CleanupHints(
+            inputLocale: "en",
+            spellFindings: [SpellFinding(token: "Zorp", guesses: ["Zorn"])],
+            grammarFindings: [GrammarFinding(fragment: "me and him", message: "Check the pronouns.", corrections: ["he and I"])]
+        )
+        let samples = [
+            CleanupBenchmarkSample(
+                id: "carrying", category: .vocabulary, raw: "Zorp me and him.", references: ["x"],
+                vocabulary: [.init(term: "QRV", expansion: "Quick Review"), .init(term: "Zorp")], hints: hints
+            ),
+            CleanupBenchmarkSample(id: "plain", raw: "Hello.", references: ["Hello."]),
+        ]
+        struct Seen: Equatable {
+            let id: String
+            let terms: [String]
+            let hints: CleanupHints
+        }
+        let seen = Mutex<[Seen]>([])
+        let candidate = CleanupBenchmarkCandidate(provider: "fake", model: "m") { raw, _, context, hints in
+            let terms = context.vocabulary.map { "\($0.term)|\($0.expansion ?? "-")|\($0.lang)|\($0.weight)" }
+            seen.withLock { $0.append(Seen(id: raw, terms: terms, hints: hints)) }
+            return CleanupBenchmarkCleaned(text: raw)
+        }
+
+        _ = await CleanupBenchmarkRunner().run(
+            candidates: [candidate],
+            samples: samples,
+            config: CleanupConfig(model: "unused", writingStyle: .casual),
+            warmupRepetitions: 1
+        )
+
+        let carrying = Seen(
+            id: "Zorp me and him.", terms: ["QRV|Quick Review|en|\(VocabularyQuickAdd.weight)", "Zorp|-|en|\(VocabularyQuickAdd.weight)"], hints: hints
+        )
+        let plain = Seen(id: "Hello.", terms: [], hints: CleanupHints())
+        #expect(seen.withLock { $0 } == [carrying, plain, carrying, plain])
+    }
+
     /// Stated sensitivity: a driver that calls `makeTransport` without `--judge` makes the CI
     /// smoke stage reach the network; the factory throws here, so that run exits 64 → RED.
     @Test
@@ -113,8 +308,8 @@ struct CleanupBenchmarkTests {
         let result = await driver.run(arguments: ["--providers", "passthrough"], environment: [:])
 
         #expect(result.exitCode == 0)
-        #expect(result.stdout.contains("candidate,runs,failed_runs,p50_ms,p95_ms,fuzzy,embedding,jev"))
-        #expect(result.stdout.contains("passthrough:none,55,0,"))
+        #expect(result.stdout.contains("candidate,runs,failed_runs,p50_ms,p95_ms,max_ms,fuzzy,embedding,jev"))
+        #expect(result.stdout.contains("passthrough:none,\(try CleanupBenchmarkDefaults.samples(style: .casual).count),0,"))
         #expect(!result.stdout.contains("verdict"))
         #expect(result.stderr.isEmpty)
     }
@@ -163,8 +358,6 @@ struct CleanupBenchmarkTests {
         #expect(result.stderr.isEmpty)
     }
 
-    /// The sample is `russian-filler-check-01` of `Benchmarks/cleanup/slovo-cleanup-v1.json`.
-    ///
     /// Stated sensitivity: trimming nothing before the emptiness check lets a
     /// whitespace-only answer through as an output; the fuzzy score of the empty
     /// text still comes out as 0.
@@ -176,8 +369,7 @@ struct CleanupBenchmarkTests {
         let report = await CleanupBenchmarkRunner().run(
             candidates: [CleanupBenchmarkCandidate(provider: "fake", model: "m", cleaner: RecordingCleaner(output: " \n "))],
             samples: [sample],
-            config: CleanupConfig(model: "unused", writingStyle: .casual),
-            context: PersonalizationContext(vocabulary: [])
+            config: CleanupConfig(model: "unused", writingStyle: .casual)
         )
 
         #expect(report.runs.map(\.failures) == [["empty-output"]])
@@ -207,10 +399,14 @@ struct CleanupBenchmarkTests {
     }
 
     /// Stated sensitivity: if the runner stores `String(describing: error)`, a
-    /// provider error can persist payload text even when the formatter hides it.
+    /// provider error can persist payload text even when the formatter hides it. A failed run
+    /// keeps the sample's `language` too, so its failure counts in its language row; a runner
+    /// that drops it from the failed run → RED.
     @Test
     func runnerStoresCoarseErrorKindOnly() async {
-        let sample = CleanupBenchmarkSample(id: "sensitive-sample", raw: "S3NT1NEL-RAW", references: ["Reference."])
+        let sample = CleanupBenchmarkSample(
+            id: "sensitive-sample", category: .languages, raw: "S3NT1NEL-RAW", references: ["Reference."], language: "uk"
+        )
         let report = await CleanupBenchmarkRunner().run(
             candidates: [
                 CleanupBenchmarkCandidate(
@@ -220,13 +416,13 @@ struct CleanupBenchmarkTests {
                 ),
             ],
             samples: [sample],
-            config: CleanupConfig(model: "unused", writingStyle: .casual),
-            context: PersonalizationContext(vocabulary: [])
+            config: CleanupConfig(model: "unused", writingStyle: .casual)
         )
 
         #expect(report.runs.map(\.errorKind) == [.providerError])
         #expect(report.runs.map(\.failures) == [["provider-error"]])
         #expect(report.runs.map(\.sampleId) == ["sensitive-sample"])
+        #expect(report.runs.map(\.sampleLanguage) == ["uk"])
         #expect(!String(describing: report.runs).contains("S3NT1NEL"))
         let rendered = CleanupBenchmarkReportFormatter.render(report)
         #expect(!rendered.contains("S3NT1NEL"))

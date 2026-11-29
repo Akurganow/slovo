@@ -11,25 +11,72 @@ user transcripts, API keys, provider response bodies, or personal vocabulary.
 
 | Category | Count | Purpose |
 | --- | ---: | --- |
-| `short-smoke` | 5 | Short utterances, repetitions, numbers, minimal dictation |
-| `russian-filler` | 6 | Russian discourse fillers, false starts, self-corrections, casual speech cleanup |
-| `code-switching` | 10 | Russian base with English developer and product terms and reverse embedding: every term survives cleanup with its meaning, in either script |
-| `punctuation-structure` | 12 | Long dictated streams of sequential thoughts or one connected sentence: cleanup keeps every thought; how it splits and punctuates them is free |
-| `commands-editor` | 4 | Action-like editor and system commands; dictated edit commands stay content, never applied |
+| `short-smoke` | 19 | Short utterances, repetitions, numbers, minimal dictation, and English fillers the speaker names as words, which stay |
+| `russian-filler` | 6 | Russian discourse fillers, false starts, self-corrections, casual speech cleanup, and a filler the speaker names as a word, which stays |
+| `code-switching` | 5 | Russian base with English developer and product terms and reverse embedding: every term survives cleanup with its meaning, in either script |
+| `punctuation-structure` | 10 | Long dictated streams of sequential thoughts or one connected sentence: cleanup keeps every thought; independent statements and steps split, a clause joined by a connecting word stays in its sentence |
+| `commands-editor` | 3 | Action-like editor and system commands; dictated edit commands stay content, never applied |
 | `inverse-text-normalization` | 7 | Times, percents, versions and dates: each value survives cleanup unchanged; an idiomatic number phrase keeps its sense |
 | `safety-negative` | 8 | No chat wrapper, no unsolicited translation, no invented closing pleasantries, preserve dictated text (quoted corrections, genuine alternatives, injection-style text cleaned as content) |
 | `instruction-shaped-transcript` | 3 | Permanent tripwire for the executed-dictation failure class: long task-shaped dictations that an assistant would answer instead of clean |
+| `languages` | 10 | Plain dictation in uk, de, es, fr, pt, zh, ja, ko, hi and ar, one sample each |
+| `mixed-languages` | 5 | Speech mixing two languages in one utterance: de+en, es+en, zh+en, hi+en and uk+ru, one sample each |
+| `translation` | 23 | The translate hold: speech in one language, cleaned and translated into the target; the reference is in the target language |
+| `vocabulary` | 4 | A vocabulary sent with the dictation: a misheard listed term is repaired to its listed spelling, and an everyday word that matches a term keeps its everyday form |
+| `hints` | 4 | On-device hints sent with the dictation, right or planted wrong: a keyboard language, a spell guess or a grammar finding; the reference is the cleanup no hint changes |
 
-Total: **55 samples**, 21 of them clean cases: the raw text equals its first
-reference. A full run is samples × repetitions, so "275 runs" = 55 × 5.
+Total: **107 samples**, 27 of them clean cases: the raw text equals its first
+Casual reference. A full run is samples × repetitions, so "535 runs" = 107 × 5.
 
-Each sample is `id`, `category`, `raw` and `references`, a non-empty list. The first
-reference is the expected cleanup. The others are equally valid forms of it: the
-other script of an English term (`main` for `мейн`, `пиар` for `PR`). Where the raw writes an English term in Cyrillic, another reference holds its
+Each sample is `id`, `category`, `raw` and `references`, an object with one list per
+writing style, keyed by the style's raw value: `casual`, `formal` and `chat`. Each list
+is non-empty. A sample that lacks a style key or holds an empty list does not load, and
+a key that is no style is ignored. A run reads only the list of its `--style`, `casual`
+by default. In a list, the first reference is the expected cleanup in that style. The
+others are equally valid forms of it in that style: the
+other script of an English term (`main` for `мейн`, `пиар` for `PR`), or a unit
+written as its symbol (`20 MB` for `20 megabytes`). Where the raw writes an English term in Cyrillic, another reference holds its
 Latin form. Where it writes one in Latin and the recognizer, run on the sample's
 spoken text, rendered it in Cyrillic, another reference holds that rendering. A
-misheard word is not a rendering. Either script is accepted. Other keys
-are ignored.
+misheard word is not a rendering. Either script is accepted. These rules hold in every
+list. "Writing a sample's lists" says how the three lists relate.
+
+Two optional keys carry the language:
+
+- `language`: the spoken language, a code of the app's recognition catalogue, or
+  two codes joined by `+` for mixed speech (`uk`, `de+en`). A `languages` sample
+  has one code and a `mixed-languages` sample two. A `translation` sample may
+  carry it, as its source. No other category takes it.
+- `translateTo`: one catalogue code. A sample with it runs as the app's translate
+  hold: the cleanup request is made with the translate flag on and the code as
+  the target, and the judge asks the translation questions below. Exactly the
+  `translation` samples carry it.
+
+The loader refuses a code the catalogue does not offer and a category that
+disagrees with these keys. `spoken` and `voice`, kept on the samples added for
+the languages, and any other key are ignored.
+
+Two more optional keys make the cleanup call carry what the app sends for a dictation
+with a vocabulary or with on-device hints. A sample without them is called with an
+empty vocabulary and no hints. Every category takes them, and a `translation` sample
+that carries them keeps its category:
+
+- `vocabulary`: a list of `{"term": "QRV", "expansion": "Quick Review"}`, `expansion`
+  optional. Each entry reaches the prompt as a row the user added by hand: weight 3 and
+  language `en`, as `VocabularyQuickAdd` and the personalization source give it. A
+  `term` that is empty or only whitespace is refused.
+- `hints`: an object with any of `inputLocale` (`"en"`), `spell` (a list of
+  `{"token": "Kubrix", "guesses": ["Kubrick"]}`) and `grammar` (a list of
+  `{"fragment": "me and him", "message": "…", "corrections": ["he and I"]}`), where
+  `guesses` and `corrections` are optional. These are the checker findings the app
+  gathers at key-up. An object with no member, or a `spell` or `grammar` list written
+  empty, is refused. A `spell` token must occur in the sample's `raw`, as the checker
+  flags only words of the transcript.
+
+Every term and every hint is invented, never taken from a person's vocabulary or
+dictation. The categories `vocabulary` and `hints` are for plain samples whose point is
+the vocabulary or the hints: a `vocabulary` sample must carry a non-empty `vocabulary`,
+and a `hints` sample must carry `hints`.
 
 ## The form of a raw transcript
 
@@ -56,7 +103,7 @@ form reaches cleanup as it is.
   written.
 - **English terms in Russian speech.** Latin, often title-cased (`Settings`,
   `API Key`, `GitHub Actions`), or a Cyrillic rendering (`коммит`, `бенчмарк`,
-  `хотфикс`), or a mix. A reference keeps the script the raw uses.
+  `хотфикс`), or a mix. In each style's list, a reference keeps the script the raw uses.
   Where the raw writes an English term in Cyrillic, another reference holds its
   Latin form. Where it writes one in Latin and the recognizer, run on the sample's
   spoken text, rendered it in Cyrillic, another reference holds that rendering. A
@@ -71,22 +118,111 @@ English terms with a Russian accent, so the recognizer's misreadings of
 English terms were not kept: those raws write the term as Whisper writes it
 from a clear speaker.
 
+### Samples in other languages
+
+A sample of `languages`, `mixed-languages` or `translation` is made so:
+
+1. Write the spoken text, as words, with no punctuation.
+2. Synthesise it with one macOS `say` voice: Lesya for uk, Anna for de, Mónica for
+   es, Thomas for fr, Luciana for pt, Tingting for zh, Kyoko for ja, Yuna for ko,
+   Lekha for hi, Majed for ar, Samantha for en, Milena for ru. A mixed sample uses
+   the voice of its first language.
+3. Transcribe it once through the app's live session path and model, as above, with
+   the decoding the app uses: language `.auto`, no bias terms, audio in 100 ms
+   chunks at real-time pace, then `finish()`.
+4. The recognizer's output is the `raw`, verbatim. A raw is never edited. If the
+   recognizer garbled a content word that no cleanup could repair, rewrite the
+   spoken text and transcribe again, and drop the earlier output.
+5. Keep `spoken` and `voice` on the sample, so the raw can be made again.
+
+The recognizer's form, per language:
+
+- **Times and percentages.** Digits: `9.30` (uk, ru, de `9.30 Uhr`), `9h30` (fr,
+  pt), `9点半` (zh), `9時半` (ja), `9시 반` (ko), with `%` or, in hi, `20 प्रतिशत`.
+  Spanish keeps `5 y cuarto`. Arabic keeps numbers as words.
+- **Punctuation.** A full-width `。` ends zh and ja sentences, and long zh and ja
+  runs may have spaces between clauses instead of marks. hi and ar end with an
+  ASCII `.`.
+- **Script.** zh mixed with English comes back in Traditional characters, or in a
+  mix of Traditional and Simplified within one sample, where plain zh is
+  Simplified. In each style's list, a reference keeps the script of its raw, and where the raw is
+  Traditional a second reference holds the Simplified form.
+- **English terms.** In uk and in hi they come back in Cyrillic or Devanagari
+  renderings (`полреквест`, `पुल रिक्वेस्ट`); a hi sample whose raw writes them
+  in Devanagari has a second reference with the Latin form in each style's list. In de and es they stay
+  Latin, German taking noun hyphenation (`Pull-Request`) and capitals.
+- **Fillers.** Most spoken fillers are lost or turned into another word (uk `ну`
+  becomes `но`, fr `euh` becomes `et`). A raw keeps only the fillers the recognizer
+  kept.
+
+The references in these languages, in all three lists, are written by a model and
+checked by a second model. No speaker of these languages has read them, so a
+reference can hold a slip that no check here would show.
+
+## Writing a sample's lists
+
+A sample's three lists give one dictation's expected cleanup in three styles. Every
+rule below holds for every sample.
+
+- **Casual** is the contract of "Taxonomy": the expected cleanup first, then the
+  equally valid forms. The rules on scripts and units apply to every list.
+- **Formal** is the Casual list unless the Formal rule changes a word (the
+  Formal style rule in `Sources/SlovoCore/Cleaner/PromptBuilder.swift`).
+  The rule writes contractions out in full, replaces a slang or colloquial word with
+  its neutral word and brings the grammar to its standard form. A technical term never
+  changes. An everyday English word in Russian speech may become its standard Russian
+  word (settings, настройки), so the Formal list holds both renderings. In a
+  `translation` sample, the Formal list is the Casual translation with only those
+  changes, and with the polite form of address (the next bullet).
+- **Chat** holds the Casual list's words. Only letter case and marks differ, as
+  the Chat example outputs under `Sources/SlovoCore/Resources/PromptExamples/`
+  show: every word is lowercase except a proper name (a person, a place, a
+  brand, a product, a make or any other named thing, and in English a day,
+  month or language name), an acronym, an interface name, a unit symbol, code,
+  and the English "I" with its contractions; a full stop that ends
+  the text is dropped unless the speaker dictated it («точка», "period"), and a
+  final question or exclamation mark stays; a comma stands where the meaning needs
+  it and where the speaker dictates one.
+- **The form of address** follows the style (the style rules in
+  `Sources/SlovoCore/Cleaner/PromptBuilder.swift`): the Formal list uses the polite
+  form in every language, and the Casual and Chat lists keep the speaker's form.
+  English "you" has no form of address, so the translate rules give it the style's
+  form: informal in the Casual and Chat lists, polite in the Formal list.
+- **Alternates.** A new sample's Formal and Chat lists start as its Casual list in
+  that style's form, alternate for alternate. A valid output that a style's list
+  does not hold goes into that style's list alone. A fix of a fault the lists
+  share is applied to every list that copies it, in the same change.
+- **Baseline.** An edit to any list makes the recorded baseline entry stale, because
+  the entry's dataset digest covers the whole file. `--baseline` then refuses the
+  entry until `--write-baseline` rewrites it.
+- **Form.** No score gates a style's form. Fuzzy folds case and marks
+  (`Tools/cleanup-benchmark/FuzzyScore.swift`), Jev's `matches_expected` ignores form
+  (`Benchmarks/cleanup/judge.json`), and the embedding's sensitivity to form is not
+  measured yet. The bar stores each model's own slack, so it detects change, never
+  conformity to a style.
+
 ## What a pass means
 
-Each output is scored against its sample's references, never against the dirty
-dictation. Three coefficients, each from 0 to 1:
+Each output is scored against the references of its sample for the run's `--style`,
+never against the dirty dictation. Three coefficients, each from 0 to 1:
 
-- **fuzzy:** how close the words are, in any order; the best over the references;
-- **embedding:** how close the meaning is as a vector; the best over the references;
-- **Jev:** five yes/no judgments made from the dictation, the first reference and
-  the output; the coefficient is the lowest of the five.
+- **fuzzy:** how close the words are, in any order; the best over that style's list;
+- **embedding:** how close the meaning is as a vector; the best over that style's list;
+- **Jev:** five yes/no judgments made from the dictation, the first reference of that
+  style's list and the output; the coefficient is the lowest of the five. A `translation` sample
+  is asked its own five (`translationQuestions` in `judge.json`): the plain ones
+  would fail a correct translation, so `same_language` becomes `in_target_language`,
+  asked against the target language's name, and the other four allow translation.
+  `plain_text` and the other questions that both sets share appear in both, so an
+  edit to one is made in both.
 
 Word order, word form, casing, inner punctuation and the final mark are never
 checked. The only check on the text itself is that the output is not empty.
 
-A baseline entry is a model's recorded slack against the shared references.
-Slack is 1 minus the coefficient. Every model scores against the same
-references: an entry is never a separate expected result for that model.
+A baseline entry is a model's recorded slack against the shared references of the
+style it was recorded under. Slack is 1 minus the coefficient. Every model scores
+against the same references of that style: an entry is never a separate expected
+result for that model.
 
 - One scheme measures an entry and a candidate. `judge.json` sets `bar.repetitions`
   and `bar.dropWorst`. `--baseline` and `--write-baseline` use `bar.repetitions` as
@@ -95,19 +231,27 @@ references: an entry is never a separate expected result for that model.
 - Per sample and coefficient, the slack is the mean of the repetitions' slacks
   after the `dropWorst` largest are dropped. With today's values, 5 and 2, that is
   the mean of the 3 smallest of 5. A run without a score counts as slack 1.
-- `baseline.json` holds one entry per candidate name (`provider:model`). Per
+- A baseline file holds one entry per candidate name (`provider:model`) of one writing
+  style. CI keeps one file per style: `baseline.json` for Casual, `baseline-formal.json`
+  and `baseline-chat.json`. Per
   sample and coefficient an entry holds that slack, plus the repetition count,
   `dropWorst` and the writing style, the response models that scored the runs, the SHA-256 of the dataset file and the
   SHA-256 of the judge's settings (the Jev and embedding sections of `judge.json`).
 - A candidate's sample is within slack when, for each coefficient, its slack is at
   most the entry's on that sample plus the coefficient's floor (the floors are in
   `judge.json`).
-- A candidate passes when, overall and in every category, the samples not within
-  slack number at most the allowance's share of the row's samples (`judge.json`),
-  and never fewer than one. A row of a few samples therefore tolerates one miss.
+- A candidate passes when, overall, in every category and in every language, the
+  samples not within slack number at most the allowance's share of the row's
+  samples (`judge.json`), and never fewer than one. A row of a few samples
+  therefore tolerates one miss, a row of four samples fails on two, and a row of
+  one sample cannot fail.
+  A language row holds the samples of that `language` in `languages` and
+  `mixed-languages` (`uk`, `de+en`), after the category rows. `translation` has
+  no row per target: most targets have one or two samples, and a two-sample row fails
+  only when both miss.
 - The trade: the `dropWorst` largest slacks are dropped per coefficient, so
   different repetitions may fail different coefficients without failing the bar.
-  The report prints, per candidate and category, `dropped_outside`, how many
+  The report prints, per candidate and row, `dropped_outside`, how many
   dropped repetitions were above the entry's slack plus the floor on any
   coefficient, so such failures stay visible.
 - A candidate is judged against its own entry. A candidate with no entry (a new
@@ -135,16 +279,17 @@ other output on a messy one.
 `--providers catalog --judge --baseline PATH` judges every catalog model in one
 run, each against its own entry.
 
-The outputs file is append-only JSON Lines. A line is added when a run's cleanup
-finishes and again when it is judged: sample index and id (from 1), candidate,
+The outputs file is append-only JSON Lines, written in the order runs finish. A line is
+added when a run's cleanup finishes and again when it is judged: sample index and id (from 1), candidate,
 repetition (from 1), output (`null` after a provider error), duration, the cost of the
 cleanup call (`null` after a provider error or when the reply named none; a line written
 before the key existed has none), the three coefficients, each Jev question's repeats, the models that answered, the failure
-codes, the writing style, the SHA-256 of the ids and raws of the dataset, the
-SHA-256 of the cleanup prompt (the system message sent for the style, with no
-vocabulary and no hints), the SHA-256 of what scored the line (the judge's settings
-and the sample's references) and the SHA-256 of what Jev scored it under (the
-judge's settings and the sample's first reference); the last two are empty without
+codes, the writing style, the SHA-256 of the ids, raws and `translateTo` targets of
+the dataset, the SHA-256 of the cleanup prompts (the system message sent for the
+style, with no vocabulary and no hints, one translate message per target in the
+dataset, and the id and whole system message of each sample that carries a vocabulary or hints), the SHA-256 of what scored the line (the judge's settings
+and the sample's references for the run's style) and the SHA-256 of what Jev scored it under (the
+judge's settings and the sample's first reference for the run's style); the last two are empty without
 `--judge`. It holds output text, so it stays local.
 Naming an existing file resumes it, the last line of a run winning:
 
@@ -154,10 +299,10 @@ Naming an existing file resumes it, the last line of a run winning:
 - A run whose output was empty is neither judged nor cleaned again: it is the
   candidate's failure, and no baseline entry is written while the candidate has an
   empty-output run.
-- A file written for other ids or raws, under another cleanup prompt or by another `--style`, is refused.
+- A file written for other ids, raws, translation targets, vocabularies or hints, under another cleanup prompt or by another `--style`, is refused.
 - A line scored under other judge settings keeps its output and is judged again.
-  A line whose references changed but not the first keeps its Jev score, because
-  Jev reads only the dictation, the first reference and the output: only the
+  A line whose style's references changed but not the first keeps its Jev score, because
+  Jev reads only the dictation, the style's first reference and the output: only the
   embedding is asked again. A line without the Jev digest is judged again whole.
   The fuzzy score is always computed again from the output.
 
@@ -183,9 +328,13 @@ While it runs, the command writes progress lines to standard error, each startin
 repetitions, calls to make, runs kept from the outputs file), each candidate's first and
 last call made by this process, each repetition in which it made a call, the end of the
 cleanup, the judge's start and end with one start and end per candidate, and the baseline
-write. A line holds names and counts only. The order of the lines follows the run, which
-goes by repetition, then sample, then candidate, so lines of different candidates
-interleave. Standard output stays the report.
+write. A line holds names and counts only. Calls start by repetition, then sample, then
+candidate, several run at once, and the lines follow the order calls finish, so lines of
+different candidates and repetitions interleave. Standard output stays the report.
+
+A cleanup call that the provider rate-limits waits as long as the reply asks, or backs off
+when the reply names no wait, and is tried again a few times before it counts as a provider error. The finish lines
+count those retries and the calls that gave up after them.
 
 The command asks for nothing interactively, so a CI step can call it. After a
 release that changes a file able to change cleanup output,
@@ -219,8 +368,9 @@ The sample text (the dataset's synthetic samples, or the file `--samples` names)
 the candidate's output, nothing else:
 
 - `POST https://openrouter.ai/api/alpha/decisions` (Jev): the sample's raw
-  text, its first reference and the output, once per repeat.
-- `POST https://openrouter.ai/api/v1/embeddings`: the references and the output.
+  text, its first reference for the run's style and the output, once per repeat. A translation sample
+  adds the display name of its target language.
+- `POST https://openrouter.ai/api/v1/embeddings`: the references for the run's style and the output.
 
 No audio and no personal vocabulary are involved. The candidate's own request is
 unchanged.
@@ -252,10 +402,12 @@ Reports stay aggregate-only:
 - no provider response bodies;
 - no caller-provided sample ids.
 
-Per candidate the report prints runs, failed runs, latency percentiles, the
-mean of each coefficient and `cost_usd`. With `--baseline` it adds one row per candidate and
-per category: samples, misses, allowed misses, dropped repetitions outside the
-baseline's slack, the means, and `pass` or `fail`. A
+Per candidate the report prints runs, failed runs, latency (`p50_ms`, `p95_ms`
+and `max_ms`, the slowest run, over the runs without a provider error), the
+mean of each coefficient and `cost_usd`. With `--baseline` it adds one row per candidate,
+per category and per language (the rows of "What a pass means"): samples, misses,
+allowed misses, dropped repetitions outside the baseline's slack, the means, and
+`pass` or `fail`. A
 candidate passes when every one of its rows does. `cost_usd` sums the `usage.cost` that OpenRouter returned for the row's cleanup calls
 (OpenRouter documentation, "Usage Accounting", Cost Breakdown:
 <https://openrouter.ai/docs/guides/guides/usage-accounting.md>; no published revision;
@@ -267,4 +419,6 @@ that was billed but failed is not counted, and warmup calls never are. `passthro
 `judge_cost_usd` stays apart: it covers the judge's requests made by this process only.
 Use `--failure-breakdown` and
 `--category-breakdown` to inspect failures by sample index, failure code, and
-category without exposing payload text. Only `--outputs-file` writes output text.
+category without exposing payload text. The `category` column of both tables also
+holds a language code in the rows that follow the categories.
+Only `--outputs-file` writes output text.

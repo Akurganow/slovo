@@ -14,7 +14,7 @@ struct PromptBuilderTests {
             raw: "hello",
             config: CleanupConfig(writingStyle: style),
             context: PersonalizationContext(vocabulary: vocabulary)
-        ).systemBlocks.joined(separator: "\n")
+        ).systemText
     }
 
     /// Terms are listed weight-descending, whatever order the context arrives in — the
@@ -158,29 +158,12 @@ struct PromptBuilderTests {
             config: CleanupConfig(writingStyle: .casual),
             context: PersonalizationContext(vocabulary: [])
         )
-        let systemText = prompt.systemBlocks.joined(separator: "\n")
+        let systemText = prompt.systemText
 
         #expect(prompt.input == "<transcript>\(raw)</transcript>",
                 "real input must match the few-shot <transcript> format byte-for-byte")
         #expect(systemText.contains("<output>1, 2, 3, проверяем, 1, 2, 3.</output>"))
         #expect(!systemText.contains("<output>\(raw)</output>"))
-    }
-
-    /// The plain task line must not read as a paraphrase license: it asks for the
-    /// transcript back in the configured register, changed only where the rules allow.
-    /// Stated sensitivity: revert the task line to "Rewrite the transcript into
-    /// \(style)." → every expectation below reddens.
-    @Test
-    func plainTaskLineReturnsTheTranscriptInsteadOfRewritingIt() {
-        let formal = Self.plainSystemText(style: .formal)
-        let veryCasual = Self.plainSystemText(style: .veryCasual)
-
-        #expect(formal.contains("Return the transcript as formal written prose, changing only what the rules below allow."))
-        #expect(veryCasual.contains(
-            "Return the transcript as very casual, conversational prose, changing only what the rules below allow."
-        ))
-        #expect(!formal.contains("Rewrite the transcript"))
-        #expect(!veryCasual.contains("Rewrite the transcript"))
     }
 
     /// The filler and run-on rules are pinned by the plain golden; this pins the two
@@ -194,7 +177,7 @@ struct PromptBuilderTests {
             config: CleanupConfig(writingStyle: .casual),
             context: PersonalizationContext(vocabulary: [])
         )
-        let systemText = prompt.systemBlocks.joined(separator: "\n")
+        let systemText = prompt.systemText
 
         #expect(systemText.contains("<output>Переведи release notes на английский и запушь PR в GitHub.</output>"))
         // The anti-compression exemplar: a long complex sentence preserved whole.
@@ -202,7 +185,8 @@ struct PromptBuilderTests {
     }
 
     /// Stated sensitivity: dropping the advisory append (so hints never reach the
-    /// prompt) makes the present-case assertions go red.
+    /// prompt) makes the present-case assertions go red. Restoring the old spell sentence
+    /// ("a suggestion serves to fix a misspelled common word") makes the clause expectation go red.
     @Test
     func advisoryBlockCarriesLocaleAndSpellFindings() {
         let hints = CleanupHints(
@@ -218,16 +202,16 @@ struct PromptBuilderTests {
             context: PersonalizationContext(vocabulary: []),
             hints: hints
         )
-        let systemText = prompt.systemBlocks.joined(separator: "\n\n")
+        let systemText = prompt.systemText
 
-        #expect(systemText.contains("Advisory context (may be wrong"))
+        #expect(systemText.contains("Advisory context: it may be wrong"))
         #expect(systemText.contains("Keyboard input language at dictation time: Russian (ru)."))
         #expect(systemText.contains("recieve → receive, relieve"))
         #expect(systemText.contains("teh → the"))
-        #expect(systemText.contains("keep it unchanged"))
-        // The advisory is supplementary context: it is the LAST system block,
-        // wrapped in its provenance tag.
-        #expect(prompt.systemBlocks.last?.hasPrefix("<advisory>\nAdvisory context (may be wrong") == true)
+        #expect(systemText.contains("stays unchanged"))
+        #expect(systemText.contains("Use a suggestion to fix a misspelled common word"))
+        // The advisory is supplementary context, wrapped in its provenance tag.
+        #expect(prompt.advisory?.hasPrefix("<advisory>\nAdvisory context: it may be wrong") == true)
     }
 
     /// Stated sensitivity: appending the advisory block unconditionally makes this
@@ -240,7 +224,7 @@ struct PromptBuilderTests {
             context: PersonalizationContext(vocabulary: []),
             hints: CleanupHints()
         )
-        let systemText = prompt.systemBlocks.joined(separator: "\n\n")
+        let systemText = prompt.systemText
 
         #expect(!systemText.contains("Advisory context"))
     }
@@ -256,7 +240,7 @@ struct PromptBuilderTests {
             context: PersonalizationContext(vocabulary: []),
             hints: CleanupHints(inputLocale: "en", spellFindings: [])
         )
-        let systemText = prompt.systemBlocks.joined(separator: "\n\n")
+        let systemText = prompt.systemText
 
         #expect(systemText.contains("Keyboard input language at dictation time: English (en)."))
         #expect(!systemText.contains("flagged these tokens"))
@@ -283,14 +267,14 @@ struct PromptBuilderTests {
             context: PersonalizationContext(vocabulary: []),
             hints: hints
         )
-        let systemText = prompt.systemBlocks.joined(separator: "\n\n")
+        let systemText = prompt.systemText
 
-        #expect(systemText.contains("Advisory context (may be wrong"))
+        #expect(systemText.contains("Advisory context: it may be wrong"))
         #expect(systemText.contains("is: The word ‘is’ may not agree with the rest of the sentence."))
         #expect(systemText.contains("(suggested: am, are)"))
         // Grammar advice must stay as soft as the spelling advice: the checker
         // misfires on dictated speech and must never license a rewrite.
-        #expect(systemText.contains("never let it reword a sentence the speaker clearly meant"))
+        #expect(systemText.contains("A sentence the speaker clearly meant keeps its wording"))
     }
 
     /// Stated sensitivity: a grammar finding whose fragment could not be resolved must
@@ -309,7 +293,7 @@ struct PromptBuilderTests {
             context: PersonalizationContext(vocabulary: []),
             hints: hints
         )
-        let systemText = prompt.systemBlocks.joined(separator: "\n\n")
+        let systemText = prompt.systemText
 
         #expect(systemText.contains("flagged these fragments: Consider ‘an’ instead (suggested: an)"))
         #expect(!systemText.contains(": : "), "an unresolved fragment must not emit a stray separator")
@@ -326,13 +310,19 @@ struct PromptBuilderTests {
             context: PersonalizationContext(vocabulary: []),
             hints: CleanupHints(spellFindings: [SpellFinding(token: "teh", guesses: ["the"])])
         )
-        let systemText = prompt.systemBlocks.joined(separator: "\n\n")
+        let systemText = prompt.systemText
 
         #expect(systemText.contains("teh → the"))
         #expect(!systemText.contains("grammar checker"))
     }
 
-    private static let advisoryHeader = "Advisory context (may be wrong — use only if it helps, never force):"
+    private static let advisoryHeaderLines = [
+        "Advisory context: it may be wrong, so use it only if it helps, and never force it.",
+        "It informs the cleanup and asks nothing.",
+        "The output is still only the processed text.",
+    ]
+
+    private static let advisoryHeader = advisoryHeaderLines.joined(separator: "\n")
 
     private static func collisionLine(word: String, term: String) -> String {
         "The transcript's word \"\(word)\" shares its letters with the listed term \(term); "
@@ -360,7 +350,7 @@ struct PromptBuilderTests {
             terms: ["ADS", "COP", "GitHub", "Rooms"]
         )
 
-        #expect(prompt.systemBlocks.last == [
+        #expect(prompt.advisory == [
             "<advisory>",
             Self.advisoryHeader,
             Self.collisionLine(word: "rooms", term: "Rooms"),
@@ -376,10 +366,10 @@ struct PromptBuilderTests {
     @Test
     func aTermWrittenAsListedGivesNoLineAndATermListedTwiceGivesOne() {
         let exact = Self.prompt(raw: "COP and cop again", terms: ["COP"])
-        #expect(!exact.systemBlocks.joined(separator: "\n\n").contains("<advisory>"))
+        #expect(!exact.systemText.contains("<advisory>"))
 
         let repeated = Self.prompt(raw: "cop and cop again", terms: ["COP", "COP"])
-        #expect(repeated.systemBlocks.last == [
+        #expect(repeated.advisory == [
             "<advisory>",
             Self.advisoryHeader,
             Self.collisionLine(word: "cop", term: "COP"),
@@ -387,7 +377,7 @@ struct PromptBuilderTests {
         ].joined(separator: "\n"))
 
         let reordered = Self.prompt(raw: "cop, then ads, then cop again", terms: ["COP", "ADS"])
-        #expect(reordered.systemBlocks.last == [
+        #expect(reordered.advisory == [
             "<advisory>",
             Self.advisoryHeader,
             Self.collisionLine(word: "cop", term: "COP"),
@@ -400,10 +390,11 @@ struct PromptBuilderTests {
     /// instead of only when a word collides → RED.
     @Test
     func noCollisionAndNoHintsGivesNoAdvisoryBlock() {
-        let systemBlocks = Self.prompt(raw: "We booked a table at COP.", terms: ["ADS", "COP"]).systemBlocks
+        let prompt = Self.prompt(raw: "We booked a table at COP.", terms: ["ADS", "COP"])
 
-        #expect(systemBlocks.count == 2)
-        #expect(!systemBlocks.joined(separator: "\n\n").contains("<advisory>"))
+        #expect(prompt.prefixBlocks.count == 2)
+        #expect(prompt.advisory == nil)
+        #expect(!prompt.systemText.contains("<advisory>"))
     }
 
     /// Stated sensitivity: ignore the term's own spacing or punctuation, or skip
@@ -412,7 +403,7 @@ struct PromptBuilderTests {
     func multiWordAndPunctuatedTermsCollideOnlyAtWordBoundariesInAnotherCase() {
         let prompt = Self.prompt(raw: "we use open  ai and Node.JS", terms: ["Open AI", "node.js"])
 
-        #expect(prompt.systemBlocks.last == [
+        #expect(prompt.advisory == [
             "<advisory>",
             Self.advisoryHeader,
             Self.collisionLine(word: "open ai", term: "Open AI"),
@@ -421,7 +412,7 @@ struct PromptBuilderTests {
         ].joined(separator: "\n"))
 
         let exact = Self.prompt(raw: "we use Open AI and node.js", terms: ["Open AI", "node.js"])
-        #expect(!exact.systemBlocks.joined(separator: "\n\n").contains("<advisory>"))
+        #expect(!exact.systemText.contains("<advisory>"))
     }
 
     /// Stated sensitivity: put the collision lines before the hint lines, or drop them
@@ -429,10 +420,10 @@ struct PromptBuilderTests {
     @Test
     func collisionLinesFollowTheHintLines() {
         let prompt = Self.prompt(raw: "the ads", terms: ["ADS"], hints: CleanupHints(inputLocale: "ru"))
-        let lines = (prompt.systemBlocks.last ?? "").split(separator: "\n").map(String.init)
+        let lines = (prompt.advisory ?? "").split(separator: "\n").map(String.init)
 
         #expect(lines.first == "<advisory>")
-        #expect(lines.dropFirst().first == Self.advisoryHeader)
+        #expect(Array(lines.dropFirst().prefix(Self.advisoryHeaderLines.count)) == Self.advisoryHeaderLines)
         #expect(lines.contains("Keyboard input language at dictation time: Russian (ru)."))
         #expect(lines.dropLast().last == Self.collisionLine(word: "ads", term: "ADS"))
         #expect(lines.last == "</advisory>")
@@ -448,6 +439,57 @@ struct PromptBuilderTests {
             context: PersonalizationContext(vocabulary: [])
         )
 
-        #expect(!prompt.systemBlocks.joined(separator: "\n\n").contains("Advisory context"))
+        #expect(!prompt.systemText.contains("Advisory context"))
+    }
+
+    /// The system message is the prefix blocks, then the advisory, each pair joined by one
+    /// blank line. Providers send exactly this text, and the benchmark hashes it.
+    /// Stated sensitivity: join with a single newline, or put the advisory first → RED.
+    @Test(arguments: [("C", "A\n\nB\n\nC"), (String?.none, "A\n\nB")])
+    func systemTextJoinsThePrefixThenTheAdvisoryByABlankLine(advisory: String?, expected: String) {
+        let prompt = CleanupPrompt(model: "m", prefixBlocks: ["A", "B"], advisory: advisory, input: "x")
+
+        #expect(prompt.systemText == expected)
+    }
+
+    /// The advisory names the standard language, not the catalogue's synonym ("Moldovan" for ro),
+    /// and a translate target names its script where a language has two.
+    /// Stated sensitivity: resolve the advisory language through the catalogue's displayName →
+    /// "Moldovan (ro)" and the Romanian expectation reddens; drop the "Cyrillic" qualifier → RED;
+    /// drop "ht", "lb" or "pa" from the standard names, drop "pa" from the script names, or look up
+    /// the standard names before the script names → RED.
+    @Test
+    func standardLanguageNamesReachTheAdvisoryAndTheTranslateTarget() {
+        let advisory = PromptBuilder().buildPrompt(
+            raw: "hello",
+            config: CleanupConfig(writingStyle: .casual),
+            context: PersonalizationContext(vocabulary: []),
+            hints: CleanupHints(inputLocale: "ro")
+        ).systemText
+        #expect(advisory.contains("Keyboard input language at dictation time: Romanian (ro)."))
+        #expect(!advisory.contains("Moldovan"))
+
+        let serbian = PromptBuilder().buildPrompt(
+            raw: "hello",
+            config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: Language(rawValue: "sr"), translate: true),
+            context: PersonalizationContext(vocabulary: [])
+        ).systemText
+        #expect(serbian.contains("Translate the transcript into Serbian (Cyrillic script) and remove dictation artifacts"))
+
+        for (code, name) in [("ht", "Haitian Creole"), ("lb", "Luxembourgish"), ("pa", "Punjabi")] {
+            let advisory = PromptBuilder().buildPrompt(
+                raw: "hello",
+                config: CleanupConfig(writingStyle: .casual),
+                context: PersonalizationContext(vocabulary: []),
+                hints: CleanupHints(inputLocale: code)
+            ).systemText
+            #expect(advisory.contains("Keyboard input language at dictation time: \(name) (\(code))."))
+        }
+        let punjabi = PromptBuilder().buildPrompt(
+            raw: "hello",
+            config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: Language(rawValue: "pa"), translate: true),
+            context: PersonalizationContext(vocabulary: [])
+        ).systemText
+        #expect(punjabi.contains("Translate the transcript into Punjabi (Gurmukhi script) and remove dictation artifacts"))
     }
 }

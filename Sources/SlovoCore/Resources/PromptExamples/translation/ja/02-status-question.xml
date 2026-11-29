@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<example>
+  <transcript>Какой статус по багу с авторизацией? Можешь глянуть логи?</transcript>
+  <casual>認証バグの状況はどうですか？ログを確認してもらえますか？</casual>
+  <formal>認証バグの状況はどうですか？ログを確認してもらえますか？</formal>
+  <chat>認証バグの状況はどうですか？ログを確認してもらえますか？</chat>
+</example>

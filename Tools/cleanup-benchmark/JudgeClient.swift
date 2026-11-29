@@ -92,8 +92,11 @@ public struct CleanupBenchmarkJudgeClient: Sendable {
         )
     }
 
-    /// The five questions about one output, answered once.
-    public func decide(dictation: String, reference: String, output: String) async throws -> CleanupBenchmarkJevDecision {
+    /// The questions about one output, answered once: the plain set, or the translation set
+    /// with `target_language` in the state when the sample translates into `translationTarget`.
+    public func decide(
+        dictation: String, reference: String, output: String, translationTarget: CleanupBenchmarkTranslationTarget?
+    ) async throws -> CleanupBenchmarkJevDecision {
         struct Request: Encodable {
             let model: String
             let state: [String: String]
@@ -112,14 +115,15 @@ public struct CleanupBenchmarkJudgeClient: Sendable {
             let usage: Usage?
         }
         let jev = settings.jev
-        let body = try Self.encode(Request(
-            model: jev.model,
-            state: ["dictation": dictation, "reference_cleanup": reference, "cleaned_text": output],
-            questions: jev.questions
-        ))
+        var state = ["dictation": dictation, "reference_cleanup": reference, "cleaned_text": output]
+        if let translationTarget {
+            state["target_language"] = translationTarget.name
+        }
+        let questions = translationTarget == nil ? jev.questions : jev.translationQuestions
+        let body = try Self.encode(Request(model: jev.model, state: state, questions: questions))
         let response = try Self.decode(Response.self, from: try await transport.post(path: jev.path, body: body))
         var answers: [String: CleanupBenchmarkJevAnswer] = [:]
-        for key in jev.questions.keys {
+        for key in questions.keys {
             guard let answer = response.answers[key] else {
                 throw CleanupBenchmarkJudgeError.missingAnswer(key)
             }
@@ -146,38 +150,6 @@ public struct CleanupBenchmarkJudgeClient: Sendable {
         } catch {
             throw CleanupBenchmarkJudgeError.malformedResponse
         }
-    }
-}
-
-/// When to try a failed request again. Network errors and the statuses OpenRouter
-/// documents as transient are retried; a 400 or a 401 never is.
-enum CleanupBenchmarkRetryPolicy {
-    enum Failure: Equatable {
-        case status(Int, retryAfter: Double?)
-        case network
-    }
-
-    static let attempts = 4
-    private static let longestWait = 30.0
-
-    /// Seconds to wait before the next attempt, or nil when the failure is final or
-    /// the attempts (counted from 0) are used up.
-    static func delay(after failure: Failure, attempt: Int) -> Double? {
-        guard attempt + 1 < attempts else { return nil }
-        switch failure {
-        case .network:
-            return backoff(attempt, retryAfter: nil)
-        case .status(let status, let retryAfter):
-            // OpenRouter's limits page names a transient 402 (`openrouter_in_flight_budget`)
-            // that is retried after `Retry-After`: https://openrouter.ai/docs/api/reference/limits.md
-            // (documentation, no published revision)
-            guard [402, 429].contains(status) || status >= 500 else { return nil }
-            return backoff(attempt, retryAfter: retryAfter)
-        }
-    }
-
-    private static func backoff(_ attempt: Int, retryAfter: Double?) -> Double {
-        min(retryAfter ?? Double(1 << attempt), longestWait)
     }
 }
 

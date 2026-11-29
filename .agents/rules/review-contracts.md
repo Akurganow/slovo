@@ -308,9 +308,9 @@ is a file's content, the entry names the file.
   `Scripts/app-bundle.sh`, the platform badge in `README.md`, and the
   requirements lines of `README.md`, `CONTRIBUTING.md` and `docs/development.md`.
 - `slovo.entitlements` allows audio input and sets no app sandbox.
-- `Scripts/build_and_run.sh` under verify checks that the staged app holds the
-  prompt examples file, since a missing bundle would ship a cleanup prompt
-  without examples.
+- `Scripts/build_and_run.sh` under verify checks that the staged app's prompt
+  examples folder equals the source folder, since a missing or partial folder
+  would ship a cleanup prompt without its examples.
 - `Scripts/sign-and-notarize.sh` signs with the hardened runtime and
   `slovo.entitlements`, and it notarizes through the notary tool. It passes the
   cache, config and security paths and `--disable-automatic-resolution` to Swift.
@@ -349,10 +349,13 @@ is a file's content, the entry names the file.
   key holds no deploy key and no write token. Only the `record` job names the
   `release-push` environment and holds `contents: write` and `pull-requests: write`.
 - A degradation or a stale baseline ends the `benchmark` job green with its
-  `outcome` set. A real error, a refused push or a refused pull-request
-  creation turns the run red. No step of the
+  `outcome` set in the style's `outcome.txt`, which its artifact carries. A real
+  error, a refused push or a refused pull-request creation turns the run red. No step of the
   workflow sets `continue-on-error`. The record commit is made only while `main`'s
   tip is the commit the run started from.
+- The `benchmark` matrix sets `fail-fast: false`, so a failed style cancels no
+  other style's paid run. `record` reads every style of the matrix and fails when a
+  style's outcome file is missing, so no style is committed alone.
 - The headers `chore(benchmark): record the cleanup baseline for …`,
   `chore(benchmark): re-record the cleanup baseline for …` and
   `chore(benchmark): accept the degraded cleanup baseline for …` are

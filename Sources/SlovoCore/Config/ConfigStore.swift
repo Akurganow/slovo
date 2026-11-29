@@ -170,13 +170,15 @@ public enum ConfigStore {
             // Cleanup sends text off the machine, so a provider this build does not
             // know and a switch it cannot read both leave it off; the stored model id
             // still belongs to the user. A missing switch is the default, on.
-            let providerIsOpenRouter = cleanup.value(
-                "provider", String.self, default: true, whenUnreadable: false
+            // The value is itself optional, so `convert` returns a doubly optional:
+            // an unknown tag must be `nil` there, or it would pass as read and go unrecorded.
+            let storedProvider: CleanupProviderID? = cleanup.value(
+                "provider", String.self, default: CleanupProviderID.openRouter, whenUnreadable: .some(nil)
             ) {
-                $0 == "openrouter" ? true : nil
+                CleanupProviderID(rawValue: $0).map(Optional.some)
             }
             let cleanupEnabled = cleanup.value("enabled", default: defaults.cleanupEnabled, whenUnreadable: false)
-                && providerIsOpenRouter
+                && storedProvider != nil
 
             config = Config(
                 language: top.value("language", Language.self, default: defaults.language) {
@@ -189,6 +191,7 @@ public enum ConfigStore {
                 ),
                 asrModel: usesDefaultModel ? defaults.asrModel : storedModel,
                 usesVocabularyBias: asr.value("vocabularyBias", default: defaults.usesVocabularyBias),
+                cleanupProvider: storedProvider ?? .openRouter,
                 openRouterModel: ConfigStore.migratedOpenRouterModel(
                     cleanup.value(
                         "openRouterModel", String.self, default: defaults.openRouterModel,
@@ -196,7 +199,9 @@ public enum ConfigStore {
                     )
                 ),
                 cleanupEnabled: cleanupEnabled,
-                writingStyle: cleanup.value("writingStyle", default: defaults.writingStyle),
+                writingStyle: cleanup.value("writingStyle", String.self, default: defaults.writingStyle) {
+                    $0 == ConfigStore.legacyVeryCasualStyle ? .chat : WritingStyle(rawValue: $0)
+                },
                 useSpellCheckHints: cleanup.value("useSpellCheckHints", default: defaults.useSpellCheckHints),
                 mutesSystemAudioWhileDictating: top.value(
                     "mutesSystemAudioWhileDictating", default: defaults.mutesSystemAudioWhileDictating
@@ -309,6 +314,9 @@ public enum ConfigStore {
     /// as raw strings and mapped forward, never held as live backend cases.
     private static let legacyAppleSpeechBackend = "speechtranscriber"
     private static let legacyAppleSpeechModel = "system-dictation"
+
+    /// The stored value of the style Chat replaced: read as Chat, never written.
+    private static let legacyVeryCasualStyle = "very-casual"
 
     private static let retiredOpenRouterModels: Set<String> = ["google/gemini-2.5-flash-lite"]
     static let openRouterModelSuccessors: [String: String] = [

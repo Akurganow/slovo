@@ -9,8 +9,6 @@ struct FuzzyScoreTests {
     /// are caught by `lastLetterOfTenCharactersCostsOneCharacter`.
     @Test
     func swappedWordsScoreOne() {
-        // The first text is the raw of sample `code-switching-clean-10` of
-        // `Benchmarks/cleanup/slovo-cleanup-v1.json`; the second reorders its words.
         #expect(FuzzyScore.tokenSort("Проверь latency на staging.", "staging на проверь latency") == 1)
         #expect(FuzzyScore.tokenSort("a b", "b a") == 1)
     }

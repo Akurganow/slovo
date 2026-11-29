@@ -183,6 +183,33 @@ struct ConfigStoreTests {
         #expect(config.asrModel == "large-v3-v20240930_turbo_632MB")
     }
 
+    /// A stored "very-casual" is the style Chat replaced: it loads as Chat, and a save
+    /// writes "chat", which loads back as Chat with nothing reported as damaged.
+    /// Stated sensitivity: delete the mapping (plain raw-value read) → the stored style is
+    /// reported unreadable and loads as Casual → step 2 RED. Give `chat` the raw value
+    /// "very-casual" → the save writes "very-casual" → step 3 RED. Map only "very-casual"
+    /// and return nil otherwise → the saved "chat" is unreadable on reload → step 4 RED.
+    @Test
+    func veryCasualStyleLoadsAsChat() throws {
+        let defaults = FakeUserDefaults(dataByKey: [
+            ConfigStore.defaultKey: try ConfigFixtures.configData(writingStyle: "very-casual"),
+        ])
+
+        let loaded = ConfigStore.loadRecovering(from: defaults)
+        #expect(loaded.config.writingStyle == .chat)
+        #expect(loaded.recoveredKeys.isEmpty)
+
+        let saved = FakeUserDefaults()
+        try ConfigStore.save(loaded.config, to: saved)
+        let raw = try #require(saved.data(forKey: ConfigStore.defaultKey))
+        let object = try #require(JSONSerialization.jsonObject(with: raw) as? [String: Any])
+        #expect((object["cleanup"] as? [String: Any])?["writingStyle"] as? String == "chat")
+
+        let reloaded = ConfigStore.loadRecovering(from: saved)
+        #expect(reloaded.config.writingStyle == .chat)
+        #expect(reloaded.recoveredKeys.isEmpty)
+    }
+
     /// `ConfigStore.validated` accepts a config with a non-empty model, so such a
     /// config survives a save→load cycle unchanged.
     /// Stated sensitivity: reject the config at validation, or drop the model on

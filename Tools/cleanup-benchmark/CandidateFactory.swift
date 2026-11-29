@@ -11,14 +11,23 @@ public enum CleanupBenchmarkCandidateFactory {
             let keyProvider = StaticCleanupKeyProvider(
                 key: try key("OPENROUTER_API_KEY", in: environment)
             )
-            let cleaner = OpenRouterCleaner(keyProvider: keyProvider, promptBuilder: PromptBuilder())
-            return CleanupBenchmarkCandidate(provider: spec.provider.rawValue, model: spec.model) { raw, config, context in
-                let cleaned = try await cleaner.cleanReportingCost(raw, config: config, context: context, hints: CleanupHints())
+            let cleaner = CleanupRoute(
+                providers: CleanupProviders(openRouterKeys: keyProvider),
+                promptBuilder: PromptBuilder()
+            )
+            return CleanupBenchmarkCandidate(
+                provider: spec.provider.rawValue, model: spec.model, lane: spec.lane, width: spec.width
+            ) { raw, config, context, hints in
+                var config = config
+                config.provider = .openRouter
+                let cleaned = try await cleaner.cleanReportingCost(raw, config: config, context: context, hints: hints)
                 return CleanupBenchmarkCleaned(text: cleaned.text, costUSD: cleaned.costUSD)
             }
         case .passThrough:
             // No request is made, so the cost is known: nothing.
-            return CleanupBenchmarkCandidate(provider: spec.provider.rawValue, model: spec.model) { raw, config, context in
+            return CleanupBenchmarkCandidate(
+                provider: spec.provider.rawValue, model: spec.model, lane: spec.lane, width: spec.width
+            ) { raw, config, context, _ in
                 CleanupBenchmarkCleaned(text: try await PassThrough().clean(raw, config: config, context: context), costUSD: 0)
             }
         }

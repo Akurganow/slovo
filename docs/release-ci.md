@@ -287,10 +287,13 @@ last tag.
 ## Cleanup benchmark
 
 [cleanup-benchmark.yml](../.github/workflows/cleanup-benchmark.yml) runs the cleanup
-benchmark over every catalogue model, with the judge, against the entries in
-[`Benchmarks/cleanup/baseline.json`](../Benchmarks/cleanup/baseline.json). Every run
-makes paid requests for every model. It is a workflow of its own: the Release run
-neither waits for it nor depends on it.
+benchmark over every catalogue model, with the judge, once for each writing style
+(`casual`, `formal`, `chat`), each against the entries of that style's baseline:
+[`Benchmarks/cleanup/baseline.json`](../Benchmarks/cleanup/baseline.json) for Casual,
+`Benchmarks/cleanup/baseline-formal.json` and `Benchmarks/cleanup/baseline-chat.json`.
+Every run makes paid requests for every model in every style, so it costs about three
+times one style's run. It is a workflow of its own: the Release run neither waits for
+it nor depends on it.
 
 **When it runs.**
 
@@ -314,22 +317,44 @@ tokens", and that the trigger needs the workflow file on the default branch
 re-run" (same page), so a re-run of a Release run that already published fires
 `completed` again and pays again.
 
-**The jobs.** `changes` holds nothing and decides whether to run. `benchmark` runs on
-macOS, holds the OpenRouter key and nothing else, and uploads the artifact. `record`
-runs in the `release-push` environment with the deploy key and a token with
+**The jobs.** `changes` holds nothing and decides whether to run. `benchmark` is a
+matrix of three legs, one per style, with `fail-fast: false` so a failed leg cancels no
+other paid leg. Each leg runs on macOS, holds the OpenRouter key and nothing else, and
+uploads its artifact. `record` runs once, after the legs, in the
+`release-push` environment with the deploy key and a token with
 `contents: write` and `pull-requests: write`. The two keys never share a job.
 
-**The artifact.** `cleanup-baseline` holds `baseline.json`, the baseline with fresh
-entries, `report.csv`, the aggregate report, and `failed-rows.tsv`, the verdict rows
-that failed. It is kept for seven days and is uploaded even after a red step. The job
-log shows the tool's progress lines while it runs, and the report, with each candidate's
-cleanup cost, when it ends.
+**The artifacts.** Each leg uploads `cleanup-baseline-<style>`. It holds
+`baseline.json`, the style's baseline with fresh entries, `report.csv`, the aggregate
+report, `failed-rows.tsv`, the verdict rows that failed, and `outcome.txt`, the leg's
+style and outcome (`record`, `degraded` or `stale`). A job output of one name keeps the
+value of the last matrix leg that set it (github/docs `6abed3d`,
+`data/reusables/actions/jobs/section-defining-outputs-for-jobs.md`), so the outcome
+travels in the artifact. `record` downloads all three, one directory per artifact name
+(`actions/download-artifact` `9000827`, `src/download-artifact.ts`: without `name` and
+`merge-multiple`, each artifact goes into a directory of its name). A leg writes its
+outcome file only when it ends green, and `record` fails when any style's outcome file
+is missing. The verdict rows are one per
+model overall, one per category and one per language, a language row carrying its code
+in the `category` column. The artifacts are kept for seven days and are uploaded even
+after a red step. The job log of each leg shows the tool's progress lines while it
+runs, and the report, with each candidate's cleanup cost, when it ends.
 
-**What a run does.** The tool's exit code decides.
+**What a run does.** For each style, the tool's exit code decides that leg's outcome.
+A style whose baseline file does not exist yet, as on the first run, has nothing to
+compare: its leg takes the stale path below and records the file. `record` then
+combines the three outcomes. It copies each style's recorded `baseline.json` over its
+repository file and keeps the files whose content changed (a file that does not exist
+yet counts as changed). When every style recorded, it makes one commit. When any style
+degraded or was stale, it opens one pull request that holds every changed file. A
+degradation in any style makes the pull request a degradation pull request, and
+otherwise it is a stale-baseline pull request.
 
-- **No degradation.** `record` commits the artifact's `baseline.json` to `main` as
-  `github-actions[bot]`, headed `chore(benchmark): record the cleanup baseline for
-  v<version>` (a dispatch names the short commit id). The push uses the deploy
+- **No degradation.** When every style passed, `record` commits the changed baseline
+  files to `main` as `github-actions[bot]`, in one commit headed
+  `chore(benchmark): record the cleanup baseline for
+  v<version>` (a dispatch names the short commit id), or nothing when no file changed.
+  The push uses the deploy
   key that `publish` uses. The header is not releasable and carries no skip token, so the push
   runs trunk verification and releases nothing, and its own `workflow_run` finds no
   release and stops. A model with no entry of its own is judged against
@@ -341,26 +366,32 @@ cleanup cost, when it ends.
   the baseline. A push to `main` while a newer Release run is still packaging makes
   that run's bump push non-fast-forward, so its publish is refused. A moved `main` is
   when such a run can exist.
-- **A degradation.** A model failed the bar against its own entry. Nothing is
-  committed to `main`. The job pushes the run's fresh entries on a branch named as
+- **A degradation.** A model failed the bar against its own entry in at least one
+  style. Nothing is committed to `main`. The job pushes the changed files, with the
+  run's fresh entries, on a branch named as
   for a stale baseline below, and opens a pull request into `main` headed
   `chore(benchmark): accept the degraded cleanup baseline for <release or short
-  commit id>`. Its body names each failed model and category with its misses against
-  the allowed misses. Merging it accepts the degradation, and closing it declines.
-  Merging replaces the entry of every model in that run, not only the listed ones, and
-  drops the entry of a model that left the cleanup list.
+  commit id>`. Its body names the outcome of each style, and each failed model and
+  category with its style and its misses against the allowed misses. Merging it
+  accepts the degradation, and closing it declines.
+  Merging replaces the entry of every model in each changed style, not only the listed
+  ones, and drops the entry of a model that left the cleanup list.
   With several baseline pull requests open, merge only the newest and close the
   older ones.
   The release note gains a section, "Cleanup benchmark: degradation", with the same
-  list, that links the pull request. A dispatch has no release, so the same text goes
+  lists, that links the pull request. A dispatch has no release, so the same text goes
   to the run summary.
-- **A stale baseline.** An entry was recorded on another dataset file, judge
-  settings, bar scheme or style. The tool refuses before any request. The job runs
-  it again without a baseline to record new entries, pushes them on a branch
+- **A stale baseline.** In at least one style, an entry was recorded on another
+  dataset file, judge settings, bar scheme or style, or the style's baseline file does
+  not exist yet. The tool refuses before any request, and a missing file never reaches
+  it. The leg runs
+  the tool again without a baseline to record new entries. When no style degraded,
+  `record` pushes the changed files on a branch
   `benchmark/baseline-<release or short commit id>-<run id>-<run attempt>`, and opens
   a pull request into `main` headed `chore(benchmark): re-record the cleanup baseline for
   <release or short commit id>`. The release note gains a section, "Cleanup
-  benchmark: stale baseline", that links the pull request.
+  benchmark: stale baseline", that lists the outcome of each style and links the pull
+  request.
 
 The baseline pull requests, for a stale baseline and for a degradation, need two acts
 by a person with admin or write access, and no workflow does either:
@@ -386,17 +417,18 @@ only provider errors and missing runs and keeps every finished one
 so a few transient provider errors cost only their own calls. An exit 2 that survives
 both resumes is a real error.
 
-**Red and green.** A real error turns the run red, and so does a failed push, a
-refused pull-request creation or a failed release-note edit. The release note is
+**Red and green.** A real error in any style turns the run red. That leg writes no
+outcome file, so `record` commits no style. A failed push, a
+refused pull-request creation or a failed release-note edit turns it red too. The release note is
 still written after a refused pull-request creation, and says so. The exit codes in
 [`Benchmarks/cleanup/README.md`](../Benchmarks/cleanup/README.md) say which exits are
-errors. A degradation or a stale baseline ends the `benchmark` job green, with a
+errors. A degradation or a stale baseline ends the leg green, with a
 warning in the release notes. A red run leaves the release as it shipped, and the gate is still the
 `test` job of the Release run.
 
 **Re-running.** "Re-run" on a run of this workflow is a paid run of the whole
-catalogue. The artifact upload sets `overwrite`, so the second run replaces the first
-run's artifact (see [When `publish` fails](#when-publish-fails) for why the default
+catalogue in every style. The artifact upload sets `overwrite`, so the second run
+replaces the first run's artifacts (see [When `publish` fails](#when-publish-fails) for why the default
 fails). A re-run replaces any earlier `## Cleanup benchmark:` section of the release note
 with its own, so the release keeps one section with the latest outcome and link and
 the rest of the text as it was. A passing re-run (`record`) writes no section, so it

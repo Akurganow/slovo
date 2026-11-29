@@ -112,10 +112,10 @@ open_app() {
 verify_app() {
   local core_resources
   core_resources="$(bundle_resource_dir "$APP_CONTENTS/Resources/slovo_SlovoCore.bundle")"
-  # A missing resource bundle degrades every prompt to example-free at runtime
-  # (PromptExampleCatalog logs but keeps working), so staging is asserted here.
-  if [[ ! -f "$core_resources/PromptExamples.xml" ]]; then
-    echo "prompt examples resource bundle is not staged in $APP_CONTENTS/Resources" >&2
+  # A missing or partial example folder degrades prompts to fewer examples at runtime
+  # (PromptExampleCatalog logs but keeps working), so the whole folder is compared here.
+  if ! diff -r "$ROOT/Sources/SlovoCore/Resources/PromptExamples" "$core_resources/PromptExamples" >/dev/null; then
+    echo "prompt examples are not staged as in the source in $APP_CONTENTS/Resources" >&2
     return 1
   fi
   local cue_resource

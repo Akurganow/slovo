@@ -103,7 +103,7 @@ tuned.
   after a launch.
   - **General**: hotkeys, language, microphone, mute, cues, bias, login, updates.
   - **Cleanup**: the switch, model, **Writing Style** (**Formal**, **Casual** or
-    **Very Casual**; Casual by default), target, key, hints.
+    **Chat**; Casual by default), target, key, hints.
   - **Vocabulary**: your terms.
   - **About**: the quick guide and version, described below.
 - **Vocabulary Bias (Experimental)**, off by default, also passes the

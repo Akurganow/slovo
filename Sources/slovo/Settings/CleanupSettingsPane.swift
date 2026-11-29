@@ -121,7 +121,7 @@ struct CleanupSettingsPane: View {
         Picker("Writing Style", selection: store.binding(\.writingStyle)) {
             Text("Formal").tag(WritingStyle.formal)
             Text("Casual").tag(WritingStyle.casual)
-            Text("Very Casual").tag(WritingStyle.veryCasual)
+            Text("Chat").tag(WritingStyle.chat)
         }
     }
 

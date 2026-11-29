@@ -50,7 +50,7 @@ let package = Package(
             // Product-owned resources travel in the SlovoCore bundle: the prompt
             // examples plus the user-approved dictation cue triplet.
             resources: [
-                .copy("Resources/PromptExamples.xml"),
+                .copy("Resources/PromptExamples"),
                 .copy("Resources/AudioCues"),
             ],
             swiftSettings: strictSwiftSettings

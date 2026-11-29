@@ -33,8 +33,8 @@ struct ContractsTests {
 
         // CleanupConfig: `writingStyle` is assignable (`var`).
         var config = CleanupConfig(writingStyle: .formal)
-        config.writingStyle = .veryCasual
-        #expect(config.writingStyle == .veryCasual)
+        config.writingStyle = .chat
+        #expect(config.writingStyle == .chat)
 
         // PersonalizationContext: vocabulary: [Term].
         let context = PersonalizationContext(vocabulary: [term])
@@ -46,16 +46,16 @@ struct ContractsTests {
     /// pin member addition — so the pin is on the raw values stored configs
     /// persist. WritingStyle case membership is pinned by the default-less
     /// switch below, exactly like the error enums; WritingStyle's raw values
-    /// are not asserted here (`veryCasual`'s raw value is "very-casual").
+    /// are not asserted here.
     /// Stated sensitivity: change a member's wire code (e.g. `.ru` →
     /// "russian") → the raw-value pin → RED; add or drop a WritingStyle case →
     /// the switch stops compiling → RED.
     @Test
     func enumCasesMatchSpec() {
         #expect([Language.auto, .ru, .en].map(\.rawValue) == ["auto", "ru", "en"])
-        for style in [WritingStyle.formal, .casual, .veryCasual] {
+        for style in [WritingStyle.formal, .casual, .chat] {
             switch style {
-            case .formal, .casual, .veryCasual: break
+            case .formal, .casual, .chat: break
             }
         }
     }
@@ -63,8 +63,8 @@ struct ContractsTests {
     /// Each error case (incl. associated values + labels) is constructible
     /// with the exact labels, and each error enum is switched over EVERY case
     /// with NO `default`.
-    /// Stated sensitivity: change a label (`apiError(status:)` →
-    /// `apiError(code:)`), or add or drop a case → won't compile → RED.
+    /// Stated sensitivity: change a label (`rateLimited(retryAfter:)` →
+    /// `rateLimited(after:)`), or add or drop a case → won't compile → RED.
     @Test
     func errorCasesHaveExactAssociatedValues() {
         let t: [TranscriptionError] = [
@@ -73,11 +73,17 @@ struct ContractsTests {
             .engineFailure(underlying: CleanupError.transport),
         ]
         let c: [CleanupError] = [
-            .transport,
             .missingKey,
+            .timedOut,
+            .offline,
+            .tls,
+            .transport,
+            .badResponse,
             .rateLimited(retryAfter: 1.5),
             .rateLimited(retryAfter: nil),
-            .apiError(status: 503),
+            .modelUnavailable,
+            .refused,
+            .noText,
         ]
         let i: [InjectionError] = [.accessibilityDenied, .secureInputActive, .pasteFailed]
         for e in t {
@@ -87,7 +93,8 @@ struct ContractsTests {
         }
         for e in c {
             switch e {
-            case .transport, .missingKey, .rateLimited, .apiError: break
+            case .missingKey, .timedOut, .offline, .tls, .transport, .badResponse,
+                 .rateLimited, .modelUnavailable, .refused, .noText: break
             }
         }
         for e in i {

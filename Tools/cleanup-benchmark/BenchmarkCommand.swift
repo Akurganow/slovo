@@ -19,7 +19,6 @@ public struct CleanupBenchmarkRunPlan: Sendable {
     public let candidates: [CleanupBenchmarkCandidate]
     public let samples: [CleanupBenchmarkSample]
     public let config: CleanupConfig
-    public let context: PersonalizationContext
     public let repetitions: Int
     public let warmupRepetitions: Int
     public let previous: [CleanupBenchmarkRunKey: CleanupBenchmarkRun]
@@ -50,7 +49,6 @@ public struct CleanupBenchmarkCommandDriver: Sendable {
                 candidates: plan.candidates,
                 samples: plan.samples,
                 config: plan.config,
-                context: plan.context,
                 repetitions: plan.repetitions,
                 warmupRepetitions: plan.warmupRepetitions,
                 previous: plan.previous,
@@ -102,7 +100,6 @@ public struct CleanupBenchmarkCommandDriver: Sendable {
             candidates: setup.candidates,
             samples: setup.samples,
             config: CleanupConfig(model: "selected-per-candidate", writingStyle: setup.options.style),
-            context: PersonalizationContext(vocabulary: []),
             repetitions: setup.repetitions,
             warmupRepetitions: setup.options.warmupRepetitions,
             previous: setup.previous,
@@ -239,7 +236,7 @@ public struct CleanupBenchmarkCommandDriver: Sendable {
         try Self.refuseOutputsFileOverAnotherInput(options)
         let mergedEnvironment = try options.environment(processEnvironment: environment, readTextFile: readTextFile)
         let data = try options.samplesData(readDataFile: readDataFile)
-        let samples = try CleanupBenchmarkSampleLoader.decode(data)
+        let samples = try CleanupBenchmarkSampleLoader.decode(data, style: options.style)
         let specs = try CleanupBenchmarkProviderSpec.parseList(options.providers)
         let candidates = try makeCandidates(specs, mergedEnvironment)
 
@@ -392,7 +389,7 @@ public struct CleanupBenchmarkCommandDriver: Sendable {
         [--samples samples.json]
         [--repetitions N]
         [--warmup-repetitions N]
-        [--style casual|formal|very-casual]
+        [--style casual|formal|chat]
         [--judge]
         [--baseline Benchmarks/cleanup/baseline.json]
         [--baseline-candidate PROVIDER:MODEL]
@@ -421,7 +418,7 @@ public struct CleanupBenchmarkCommandDriver: Sendable {
       --outputs-file is append-only JSON Lines, local, with the candidates' output text. A line is added when a run's cleanup
       finishes and again when it is judged. Naming an existing file resumes it: complete runs are not repeated, a run with an
       output but no full score is judged again, a provider error is run again, an empty output is neither. A file written for other
-      sample ids or raws, under another cleanup prompt or by another --style, is refused; a run scored under other judge settings
+      sample ids, raws or translation targets, under another cleanup prompt or by another --style, is refused; a run scored under other judge settings
       keeps its output and is judged again, and one whose references changed but not the first keeps its Jev score and is only
       embedded again.
       Exit code: 0 when no run failed, no file error occurred, and no candidate failed the bar against its own baseline entry

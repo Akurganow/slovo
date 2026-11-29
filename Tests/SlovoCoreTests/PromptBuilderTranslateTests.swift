@@ -2,7 +2,7 @@ import Testing
 
 import SlovoCore
 
-// Translate mode SWAPS the plain "never translate" contract for a translation
+// Translate mode SWAPS the plain keep-the-language contract for a translation
 // directive in the SAME single request. These substrings are the contract, authored
 // independently from the builder so they pin drift, not a tautology.
 @Suite("Cleanup prompt translate mode")
@@ -20,7 +20,7 @@ struct PromptBuilderTranslateTests {
                 translate: true
             ),
             context: PersonalizationContext(vocabulary: vocabulary)
-        ).systemBlocks.joined(separator: "\n")
+        ).systemText
     }
 
     /// The Russian-target directive and code-switch fold, and the absence of the
@@ -44,7 +44,31 @@ struct PromptBuilderTranslateTests {
 
         // The intra-utterance code-switch fold guardrail.
         #expect(block.contains("Fold code-switched input into Russian"))
-        #expect(block.contains("read naturally to a native Russian speaker"))
+        #expect(block.contains("read naturally to a native speaker of Russian"))
+    }
+
+    /// A prompt holds exactly one language piece: the keep-language rules of a plain dictation, or the
+    /// translation rules of a translate one, whatever the style and target. The model never reads
+    /// the plain language rules beside "Translate the transcript into X".
+    /// Stated sensitivity: emit both pieces, or neither, or the wrong one for the mode → RED.
+    @Test(arguments: WritingStyle.allCases)
+    func promptHoldsExactlyOneLanguagePiece(style: WritingStyle) {
+        func count(_ needle: String, in text: String) -> Int {
+            text.components(separatedBy: needle).count - 1
+        }
+        let plain = PromptBuilder().buildPrompt(
+            raw: "hello",
+            config: CleanupConfig(writingStyle: style),
+            context: PersonalizationContext(vocabulary: [])
+        ).systemText
+        #expect(count("<language_rules>", in: plain) == 1)
+        #expect(count("<translation_rules>", in: plain) == 0)
+
+        for code in ["en", "ru", "sw"] {
+            let translate = Self.translateSystemText(style: style, target: Language(rawValue: code))
+            #expect(count("<translation_rules>", in: translate) == 1, "\(code)")
+            #expect(count("<language_rules>", in: translate) == 0, "\(code)")
+        }
     }
 
     /// The vocabulary block is mode-independent: a translated dictation must correct a
@@ -68,27 +92,6 @@ struct PromptBuilderTranslateTests {
         #expect(block.contains("Never introduce a term from this list that the speaker did not say."))
     }
 
-    /// The WritingStyle governs the translation register too: the style word must
-    /// appear and must differ across styles.
-    /// Stated sensitivity: if translate ignores WritingStyle (hardcodes one register
-    /// word), the formal block would still contain "casual" (or omit "formal") → RED.
-    /// The `Translate the transcript into Russian` anchor confirms these are genuine
-    /// translate blocks (the plain baseline block never contains it).
-    @Test
-    func translateRegisterFollowsWritingStyle() {
-        let formal = Self.translateSystemText(style: .formal)
-        let casual = Self.translateSystemText(style: .casual)
-
-        // Anchor: both are genuine translate blocks, absent in the baseline.
-        #expect(formal.contains("Translate the transcript into Russian"))
-        #expect(casual.contains("Translate the transcript into Russian"))
-
-        // The register word tracks the configured style and differs across styles.
-        #expect(formal.contains("formal"), "a formal translate block must carry the formal register")
-        #expect(!formal.contains("casual"), "a formal translate block must not carry the casual register")
-        #expect(casual.contains("casual"), "a casual translate block must carry the casual register")
-    }
-
     /// F4 — the target language is rendered FROM config, not hardcoded: a second
     /// target (.en) proves the directive tracks the configured language. A hardcode of
     /// the target to a literal (e.g. "Russian") survives the `.ru`-only case but
@@ -103,7 +106,7 @@ struct PromptBuilderTranslateTests {
                 "the directive must translate into the configured target")
         #expect(!english.contains("Translate the transcript into Russian"),
                 "an English target must not emit a Russian directive")
-        #expect(english.contains("read naturally to a native English speaker"),
+        #expect(english.contains("read naturally to a native speaker of English"),
                 "the naturalness thesis must name the configured target")
 
         // Cross-check the existing .ru target still issues the Russian directive, so
@@ -111,6 +114,22 @@ struct PromptBuilderTranslateTests {
         let russian = Self.translateSystemText(style: .casual, target: .ru)
         #expect(russian.contains("Translate the transcript into Russian"))
         #expect(!russian.contains("Translate the transcript into English"))
+    }
+
+    /// The catalogue's shortest synonym is not the name a model should see: "Moldovan" for
+    /// Romanian, and "Chinese" for Simplified Chinese. Stated sensitivity: return the catalogue's
+    /// `displayName` for every code → the Romanian and Simplified Chinese directives redden → RED.
+    @Test
+    func translateTargetUsesThePromptNameWhereTheCatalogueNameIsWrong() {
+        let romanian = Self.translateSystemText(style: .casual, target: Language(rawValue: "ro"))
+        #expect(romanian.contains("Translate the transcript into Romanian"))
+        #expect(!romanian.contains("Moldovan"), "the catalogue synonym must not reach the prompt")
+
+        let chinese = Self.translateSystemText(style: .casual, target: Language(rawValue: "zh"))
+        #expect(chinese.contains("Translate the transcript into Simplified Chinese"))
+
+        let spanish = Self.translateSystemText(style: .casual, target: Language(rawValue: "es"))
+        #expect(spanish.contains("Translate the transcript into Spanish"))
     }
 
     /// Per-target example gating: a verified core target (en) carries its own

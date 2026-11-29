@@ -21,19 +21,20 @@ The report is CSV-like aggregate output. Without `--judge` it holds the fuzzy
 coefficient only and no verdict:
 
 ```text
-candidate,runs,failed_runs,p50_ms,p95_ms,fuzzy,embedding,jev,cost_usd
-openrouter:<model>,275,0,<p50>,<p95>,<mean>,,,<cost>
+candidate,runs,failed_runs,p50_ms,p95_ms,max_ms,fuzzy,embedding,jev,cost_usd
+openrouter:<model>,640,0,<p50>,<p95>,<max>,<mean>,,,<cost>
 ```
 
 With `--judge` the embedding and Jev means fill in, and a line names the judge's
 response models and its cost. With `--baseline` the report adds one row per
-candidate and per category: samples, misses, allowed misses, dropped repetitions
+candidate and per row (overall, each category, each language): samples, misses, allowed misses, dropped repetitions
 above the entry's slack plus the floor on any coefficient, the three means, and
 `pass` or `fail`.
 
 With `--failure-breakdown`, the command appends aggregate failure-code counts
 (`provider-error`, `empty-output`, `embedding-failed`, `jev-refusal`, `jev-request-failed`) by sample index. With
-`--category-breakdown`, it also appends category-level rows.
+`--category-breakdown`, it also appends category-level rows, then a row per language
+of the `languages` and `mixed-languages` samples, its code in the `category` column.
 
 Reports intentionally do not print raw transcripts, cleaned text, references,
 prompts, API keys, response bodies, or caller-provided sample ids. The opt-in
@@ -49,8 +50,18 @@ the environment or `--env-file`.
 
 `--samples` accepts either a top-level JSON array or an object with a `samples`
 array. Each sample has an `id`, an optional `category`, the `raw` dictation and
-`references`, a non-empty list: the first is the expected cleanup, the others are
-equally valid forms of it. Other keys are ignored.
+`references`, an object with a non-empty list for each writing style (`casual`,
+`formal`, `chat`): the first element is the expected cleanup in that style, the
+others are equally valid forms of it. A sample that lacks a style or holds an empty
+list does not load. `--style` (default `casual`) chooses the list a run scores
+against. A sample may also carry `language`, a recognition
+code (or two joined by `+`), and `translateTo`, a recognition code that makes it run
+as a translate hold; the loader refuses a code the app's catalogue does not offer
+and a category that disagrees with these keys
+(`Benchmarks/cleanup/README.md`, "Taxonomy"). It may carry `vocabulary` and `hints` too,
+which the cleanup call sends as the app does, and the categories `vocabulary` and `hints`
+name samples whose point is one of them (`Benchmarks/cleanup/README.md`, the sample keys
+after "Taxonomy"). Other keys are ignored.
 
 ```json
 {
@@ -59,7 +70,11 @@ equally valid forms of it. Other keys are ignored.
       "id": "mixed-command",
       "category": "code-switching",
       "raw": "ну вот запушь pr в github пожалуйста",
-      "references": ["Запушь PR в GitHub, пожалуйста."]
+      "references": {
+        "casual": ["Запушь PR в GitHub, пожалуйста."],
+        "formal": ["Запушь PR в GitHub, пожалуйста."],
+        "chat": ["запушь PR в GitHub, пожалуйста"]
+      }
     }
   ]
 }
@@ -67,7 +82,7 @@ equally valid forms of it. Other keys are ignored.
 
 ## Judge
 
-Each output is scored against the sample's references by three coefficients
+Each output is scored against the sample's references for the run's style by three coefficients
 (fuzzy, embedding, Jev). `Benchmarks/cleanup/README.md`, "What a pass means",
 holds the plain account, the bar and the flags; the settings live in
 `Benchmarks/cleanup/judge.json`. What the code adds to that:
@@ -80,24 +95,32 @@ holds the plain account, the bar and the flags; the settings live in
   so a letter with its combining marks counts once. The library is vendored in
   `Tools/cleanup-benchmark-fuzz` (rapidfuzz-cpp, MIT; release, commit and
   SHA-256 in `VENDORED.txt` beside it) because upstream ships no `Package.swift`.
+- A sample with `translateTo` is asked `translationQuestions` instead of `questions`,
+  and its Jev state gains `target_language`, the catalogue's display name of the
+  target. The coefficient stays the lowest question mean.
 - A refused Jev question is a judge error for that output, never a score. The
   failure codes in `--failure-breakdown` are `provider-error`, `empty-output`,
   `embedding-failed`, `jev-refusal` and `jev-request-failed`.
 - The only lexical check left is `empty-output`.
 
 The default suite is pinned at `Benchmarks/cleanup/slovo-cleanup-v1.json`. It has
-55 synthetic/public-style samples, grouped as:
+107 synthetic/public-style samples, grouped as:
 
 | Category | Count |
 | --- | ---: |
-| `short-smoke` | 5 |
+| `short-smoke` | 19 |
 | `russian-filler` | 6 |
-| `code-switching` | 10 |
-| `punctuation-structure` | 12 |
-| `commands-editor` | 4 |
+| `code-switching` | 5 |
+| `punctuation-structure` | 10 |
+| `commands-editor` | 3 |
 | `inverse-text-normalization` | 7 |
 | `safety-negative` | 8 |
 | `instruction-shaped-transcript` | 3 |
+| `languages` | 10 |
+| `mixed-languages` | 5 |
+| `translation` | 23 |
+| `vocabulary` | 4 |
+| `hints` | 4 |
 
 The `instruction-shaped-transcript` category is the permanent tripwire for the
 executed-dictation failure class: long task-shaped dictations (the flagship is a
@@ -137,10 +160,13 @@ short probe prompt). Every catalog model answered a probe with
 ## Results
 
 This document keeps no results. Each catalogue model's recorded slack per sample
-is in `Benchmarks/cleanup/baseline.json`, which the cleanup benchmark workflow
-writes (`docs/release-ci.md`, "Cleanup benchmark"). Latency, failed calls, the
+is in the baseline file of its writing style: `Benchmarks/cleanup/baseline.json` for
+Casual, `Benchmarks/cleanup/baseline-formal.json` and
+`Benchmarks/cleanup/baseline-chat.json`. The cleanup benchmark workflow writes them
+(`docs/release-ci.md`, "Cleanup benchmark"). Latency, failed calls, the
 means, the cleanup and judge cost and the verdicts are in the run's report: its
-job log, and `report.csv` in its `cleanup-baseline` artifact, kept for seven days.
+job log, and `report.csv` in the `cleanup-baseline-<style>` artifact of the style,
+kept for seven days.
 The earlier result tables, scored by the removed lexical gate, are in this file's
 version-control history.
 

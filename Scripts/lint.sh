@@ -182,6 +182,14 @@ done
 
 run_stage "plist-lint" plutil -lint Resources/Info.plist slovo.entitlements
 
+# An example file missing a style or holding an empty text would silently render no example for that style.
+prompt_examples_schema() {
+    find Sources/SlovoCore/Resources/PromptExamples -name '*.xml' | sort \
+        | xargs xmllint --noout --schema Lint/schemas/prompt-examples.xsd
+}
+
+run_stage "prompt-examples-schema" prompt_examples_schema
+
 run_stage "ast-grep-scan" ast_grep_scan
 
 run_stage "swiftlint-strict" swift_package_plugin swiftlint
