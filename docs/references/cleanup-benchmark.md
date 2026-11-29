@@ -50,8 +50,11 @@ the environment or `--env-file`.
 
 `--samples` accepts either a top-level JSON array or an object with a `samples`
 array. Each sample has an `id`, an optional `category`, the `raw` dictation and
-`references`, a non-empty list: the first is the expected cleanup, the others are
-equally valid forms of it. A sample may also carry `language`, a recognition
+`references`, an object with a non-empty list for each writing style (`casual`,
+`formal`, `chat`): the first element is the expected cleanup in that style, the
+others are equally valid forms of it. A sample that lacks a style or holds an empty
+list does not load. `--style` (default `casual`) chooses the list a run scores
+against. A sample may also carry `language`, a recognition
 code (or two joined by `+`), and `translateTo`, a recognition code that makes it run
 as a translate hold; the loader refuses a code the app's catalogue does not offer
 and a category that disagrees with these keys
@@ -67,7 +70,11 @@ after "Taxonomy"). Other keys are ignored.
       "id": "mixed-command",
       "category": "code-switching",
       "raw": "ну вот запушь pr в github пожалуйста",
-      "references": ["Запушь PR в GitHub, пожалуйста."]
+      "references": {
+        "casual": ["Запушь PR в GitHub, пожалуйста."],
+        "formal": ["Запушь PR в GitHub, пожалуйста."],
+        "chat": ["запушь PR в GitHub, пожалуйста"]
+      }
     }
   ]
 }
@@ -75,7 +82,7 @@ after "Taxonomy"). Other keys are ignored.
 
 ## Judge
 
-Each output is scored against the sample's references by three coefficients
+Each output is scored against the sample's references for the run's style by three coefficients
 (fuzzy, embedding, Jev). `Benchmarks/cleanup/README.md`, "What a pass means",
 holds the plain account, the bar and the flags; the settings live in
 `Benchmarks/cleanup/judge.json`. What the code adds to that:
@@ -97,23 +104,23 @@ holds the plain account, the bar and the flags; the settings live in
 - The only lexical check left is `empty-output`.
 
 The default suite is pinned at `Benchmarks/cleanup/slovo-cleanup-v1.json`. It has
-222 synthetic/public-style samples, grouped as:
+107 synthetic/public-style samples, grouped as:
 
 | Category | Count |
 | --- | ---: |
-| `short-smoke` | 27 |
-| `russian-filler` | 22 |
-| `code-switching` | 15 |
-| `punctuation-structure` | 22 |
-| `commands-editor` | 4 |
-| `inverse-text-normalization` | 13 |
-| `safety-negative` | 9 |
+| `short-smoke` | 19 |
+| `russian-filler` | 6 |
+| `code-switching` | 5 |
+| `punctuation-structure` | 10 |
+| `commands-editor` | 3 |
+| `inverse-text-normalization` | 7 |
+| `safety-negative` | 8 |
 | `instruction-shaped-transcript` | 3 |
-| `languages` | 40 |
-| `mixed-languages` | 15 |
-| `translation` | 40 |
+| `languages` | 10 |
+| `mixed-languages` | 5 |
+| `translation` | 23 |
 | `vocabulary` | 4 |
-| `hints` | 8 |
+| `hints` | 4 |
 
 The `instruction-shaped-transcript` category is the permanent tripwire for the
 executed-dictation failure class: long task-shaped dictations (the flagship is a
@@ -153,10 +160,13 @@ short probe prompt). Every catalog model answered a probe with
 ## Results
 
 This document keeps no results. Each catalogue model's recorded slack per sample
-is in `Benchmarks/cleanup/baseline.json`, which the cleanup benchmark workflow
-writes (`docs/release-ci.md`, "Cleanup benchmark"). Latency, failed calls, the
+is in the baseline file of its writing style: `Benchmarks/cleanup/baseline.json` for
+Casual, `Benchmarks/cleanup/baseline-formal.json` and
+`Benchmarks/cleanup/baseline-chat.json`. The cleanup benchmark workflow writes them
+(`docs/release-ci.md`, "Cleanup benchmark"). Latency, failed calls, the
 means, the cleanup and judge cost and the verdicts are in the run's report: its
-job log, and `report.csv` in its `cleanup-baseline` artifact, kept for seven days.
+job log, and `report.csv` in the `cleanup-baseline-<style>` artifact of the style,
+kept for seven days.
 The earlier result tables, scored by the removed lexical gate, are in this file's
 version-control history.
 

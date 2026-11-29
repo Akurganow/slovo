@@ -170,11 +170,15 @@ everyday word "ads" against the term ADS), the advisory also names that text, so
 the model keeps it as transcribed unless the sentence uses it as the name. What
 the request carries is listed in [docs/privacy.md](privacy.md), "Data Paths".
 
-Both prompts (cleanup and translate) are built by `PromptBuilder` around a bundled
+Both prompts (cleanup and translate) are built by `PromptBuilder` as one
+concatenation: the shared dictation block, the shared cleanup rules, the style
+piece (its rules the same in both modes, plus the English-you line a translation
+inserts), and exactly one language piece, either keep the language or translate
+into the target. Around them sits a bundled
 few-shot example catalog: `PromptExampleCatalog` loads the
 `Sources/SlovoCore/Resources/PromptExamples` folder (a SwiftPM resource of
-`SlovoCore`, one XML file per example) and selects exemplars for the active
-writing style and language pair, including a shared language-neutral set that
+`SlovoCore`, one XML file per example) and selects exemplars by the active
+writing style, and in translation also by the target language, including a shared language-neutral set that
 teaches the model to write dictated math expressions in conventional notation.
 The files in the repository are the single source of truth for the examples,
 and `Lint/schemas/prompt-examples.xsd` fixes their format; no prompt text is

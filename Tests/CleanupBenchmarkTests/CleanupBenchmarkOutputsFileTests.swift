@@ -198,7 +198,7 @@ struct CleanupBenchmarkOutputsFileTests {
         let decisionsBefore = fixture.transport.requestCount(path: "/api/alpha/decisions")
         fixture.files.withLock { files in
             let edited = String(decoding: files["samples.json"] ?? Data(), as: UTF8.self)
-                .replacingOccurrences(of: #""references": ["Hello there."]"#, with: #""references": ["Hi there."]"#)
+                .replacingOccurrences(of: #""casual": ["Hello there."]"#, with: #""casual": ["Hi there."]"#)
             files["samples.json"] = Data(edited.utf8)
         }
 
@@ -213,6 +213,29 @@ struct CleanupBenchmarkOutputsFileTests {
         #expect((object["fuzzy"] as? Double ?? 1) < 1)
     }
 
+    /// Stated sensitivity: a run is scored against the references of its own `--style`; a command
+    /// that loads the samples under Casual whatever the style scores the Formal run against the
+    /// Casual list, so its fuzzy score is 1.0 instead of below 1 → RED.
+    @Test
+    func aRunScoresAgainstItsStylesReferences() async throws {
+        let fixture = try DriverFixture()
+        let references = referencesJSON(["Hello there."], formal: ["Greetings there."])
+        fixture.files.withLock {
+            $0["samples.json"] = Data(#"{"samples": [{"id": "one", "raw": "Hello.", "references": \#(references)}]}"#.utf8)
+        }
+        func fuzzy(style: String) async throws -> Double {
+            let path = "\(style).jsonl"
+            _ = await fixture.run(["--providers", "openrouter:good", "--style", style, "--outputs-file", path])
+            let file = try #require(fixture.file(path))
+            let last = try #require(String(decoding: file, as: UTF8.self).split(separator: "\n").last)
+            let object = try #require(JSONSerialization.jsonObject(with: Data(last.utf8)) as? [String: Any])
+            return try #require(object["fuzzy"] as? Double)
+        }
+
+        #expect(try await fuzzy(style: "casual") == 1)
+        #expect(try await fuzzy(style: "formal") < 1)
+    }
+
     /// Stated sensitivity: a resume that judges again every run whose references changed asks
     /// Jev again though Jev reads only the dictation, the first reference and the output, and
     /// pays for 3 decisions per run; one that keeps nothing of a changed line does the same.
@@ -224,7 +247,7 @@ struct CleanupBenchmarkOutputsFileTests {
         func setAlternative(_ text: String) {
             fixture.files.withLock { files in
                 let edited = String(decoding: files["samples.json"] ?? Data(), as: UTF8.self)
-                    .replacingOccurrences(of: #""references": ["Hello there."]"#, with: #""references": ["Hello there.", "\#(text)"]"#)
+                    .replacingOccurrences(of: #""casual": ["Hello there."]"#, with: #""casual": ["Hello there.", "\#(text)"]"#)
                 files["samples.json"] = Data(edited.utf8)
             }
         }

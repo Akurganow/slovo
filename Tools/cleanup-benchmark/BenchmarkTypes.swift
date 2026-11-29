@@ -85,14 +85,15 @@ public struct CleanupBenchmarkTranslationTarget: Equatable, Sendable {
     }
 }
 
-/// One dictation and the cleanup it should produce. The references are what every output
-/// is scored against, never the dirty `raw` text. The first is the expected result; the
-/// others are equally valid forms of it (the other script of an English term).
-public struct CleanupBenchmarkSample: Decodable, Equatable, Sendable {
+/// One dictation and the cleanup it should produce. It holds the reference list of the run's
+/// writing style, and every output is scored against it, never against the dirty `raw` text.
+/// The first reference is the expected result; the others are equally valid forms of it (the
+/// other script of an English term).
+public struct CleanupBenchmarkSample: Equatable, Sendable {
     public let id: String
     public let category: CleanupBenchmarkCategory
     public let raw: String
-    public let references: [String]
+    public internal(set) var references: [String]
     /// The spoken language: one recognition code, or two joined by `+` for mixed speech.
     public let language: String?
     /// The sample runs as a translate hold into it.
@@ -141,16 +142,35 @@ public struct CleanupBenchmarkSample: Decodable, Equatable, Sendable {
         }
         return config
     }
+}
+
+/// One entry of the dataset file: the sample and a reference list per writing style (the keys of
+/// `references` that name a style). `CleanupBenchmarkSampleLoader` projects it onto the run's style.
+struct CleanupBenchmarkSampleEntry: Sendable {
+    let sample: CleanupBenchmarkSample
+    let references: [WritingStyle: [String]]
+
+    /// The decoder refuses an entry that lacks a style's list, so the lookup always finds one.
+    func sample(style: WritingStyle) -> CleanupBenchmarkSample {
+        var projected = sample
+        projected.references = references[style]!
+        return projected
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, category, raw, references, language, translateTo, vocabulary, hints
     }
+}
 
-    public init(from decoder: Decoder) throws {
+extension CleanupBenchmarkSampleEntry: Decodable {
+    init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let references = try container.decode([String].self, forKey: .references)
-        guard !references.isEmpty else {
-            throw DecodingError.dataCorruptedError(forKey: .references, in: container, debugDescription: "a sample needs a reference")
+        let referencesByKey = try container.decode([String: [String]].self, forKey: .references)
+        let references = Dictionary(uniqueKeysWithValues: WritingStyle.allCases.map { ($0, referencesByKey[$0.rawValue] ?? []) })
+        if let missing = WritingStyle.allCases.first(where: { references[$0]?.isEmpty ?? true }) {
+            throw DecodingError.dataCorruptedError(
+                forKey: .references, in: container, debugDescription: "a sample needs a \(missing.rawValue) reference"
+            )
         }
         let category = try container.decodeIfPresent(CleanupBenchmarkCategory.self, forKey: .category) ?? .uncategorized
         let language = try container.decodeIfPresent(String.self, forKey: .language)
@@ -167,16 +187,11 @@ public struct CleanupBenchmarkSample: Decodable, Equatable, Sendable {
         }
         let raw = try container.decode(String.self, forKey: .raw)
         let (vocabulary, hints) = try Self.decodeVocabularyAndHints(category: category, raw: raw, from: container)
-        self.init(
-            id: try container.decode(String.self, forKey: .id),
-            category: category,
-            raw: raw,
-            references: references,
-            language: language,
-            translationTarget: target,
-            vocabulary: vocabulary,
-            hints: hints
+        let sample = CleanupBenchmarkSample(
+            id: try container.decode(String.self, forKey: .id), category: category, raw: raw, references: [],
+            language: language, translationTarget: target, vocabulary: vocabulary, hints: hints
         )
+        self.init(sample: sample, references: references)
     }
 
     /// A blank term or an empty hints object would reach the prompt as nothing, and a spell token

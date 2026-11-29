@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <example>
-  <transcript>какой сейчас статус по багу с авторизацией можешь глянуть логи</transcript>
+  <transcript>Какой сейчас статус по багу с авторизацией? Можешь глянуть логи?</transcript>
   <casual>What's the current status of the authorization bug? Can you take a look at the logs?</casual>
   <formal>What is the current status of the authorization bug? Can you take a look at the logs?</formal>
   <chat>what's the current status of the authorization bug? can you take a look at the logs?</chat>

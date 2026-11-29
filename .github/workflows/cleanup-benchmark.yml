@@ -1,11 +1,12 @@
 name: Cleanup Benchmark
 
-# Runs the cleanup benchmark over every catalogue model, judged, and keeps the
-# result as the baseline: a pass is committed to `main`, a degradation or a stale
-# baseline opens a pull request with the fresh entries. It runs after a Release
-# run that published a release which changed a file that can change the cleanup
-# output, and on a manual dispatch on `main`. docs/release-ci.md, "Cleanup
-# benchmark", has the rest.
+# Runs the cleanup benchmark over every catalogue model, judged, once per writing
+# style, and keeps each style's result as that style's baseline: when every style
+# passes, one commit to `main` holds the changed baselines. When a style degrades
+# or has a stale or missing baseline, one pull request holds them. It runs after
+# a Release run that published a release which changed a file that can change the
+# cleanup output, and on a manual dispatch on `main`. docs/release-ci.md,
+# "Cleanup benchmark", has the rest.
 #
 # A workflow of its own, not a job of release.yml: the Release run stays as it is,
 # so the benchmark can neither delay a release nor turn it red. A `workflow_run`
@@ -32,7 +33,7 @@ permissions:
   contents: read
 
 # No concurrency block: a cancelled run loses the paid calls it made, because the
-# tool writes its baseline only at the end.
+# tool writes its baseline only at the end of each style's run.
 
 jobs:
   changes:
@@ -104,7 +105,6 @@ jobs:
           echo "Release ${version}. Previous release: ${previous}."
           changed="$(git diff --name-only "$previous" "$sha" -- \
             Sources/SlovoCore/Cleaner/PromptBuilder.swift \
-            Sources/SlovoCore/Cleaner/PromptBuilder+ChatStyle.swift \
             Sources/SlovoCore/Cleaner/PromptBuilder+TranslationTargetName.swift \
             Sources/SlovoCore/Resources/PromptExamples \
             Sources/SlovoCore/Cleaner/PromptExampleCatalog.swift \
@@ -131,8 +131,21 @@ jobs:
     # timeout only so the log says which step ran out.
     runs-on: macos-26
     timeout-minutes: 180
-    outputs:
-      outcome: ${{ steps.benchmark.outputs.outcome }}
+    name: benchmark (${{ matrix.style }})
+    strategy:
+      # A failed style must not cancel the paid runs of the others.
+      fail-fast: false
+      matrix:
+        # `style` is the tool's `--style` value. `baseline` is the style's file in
+        # the repository: the Casual baseline keeps its original name. `record` lists
+        # the same pairs, so a new style is added there too.
+        include:
+          - style: casual
+            baseline: Benchmarks/cleanup/baseline.json
+          - style: formal
+            baseline: Benchmarks/cleanup/baseline-formal.json
+          - style: chat
+            baseline: Benchmarks/cleanup/baseline-chat.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -158,14 +171,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-spm-${{ steps.toolchain.outputs.xcode_version }}-
       - name: Run the benchmark over the catalogue
-        id: benchmark
         # The tool's exit code decides: 0 passed, 3 a model failed the bar against
-        # its own entry, 4 the baseline is stale. 0, 3 and 4 end the step green with
-        # `outcome` set. Any other code, 2 and 64 included, fails the step.
+        # its own entry, 4 the baseline is stale. A style with no baseline file is
+        # stale too. 0, 3 and 4 end the step green with the outcome in
+        # `outcome.txt`. Any other code, 2 and 64 included, fails the step.
         timeout-minutes: 170
         env:
           # Only this step sees the key. The tool reads it from its environment.
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          STYLE: ${{ matrix.style }}
+          BASELINE_FILE: ${{ matrix.baseline }}
         run: |
           set -euo pipefail
           baseline="${RUNNER_TEMP}/baseline.json"
@@ -174,10 +189,11 @@ jobs:
           # The outputs file holds output text, so it stays on the runner: no step uploads
           # or prints it. It is the tool's resume record (Benchmarks/cleanup/README.md).
           outputs="${RUNNER_TEMP}/outputs.jsonl"
+          outcome_file="${RUNNER_TEMP}/outcome.txt"
           # The tool prints aggregate CSV on stdout and its progress lines on stderr.
           benchmark() {
             swift run --disable-automatic-resolution slovo-cleanup-benchmark \
-              --providers catalog --judge --write-baseline "$baseline" \
+              --style "$STYLE" --providers catalog --judge --write-baseline "$baseline" \
               --outputs-file "$outputs" \
               --failure-breakdown --category-breakdown "$@"
           }
@@ -221,8 +237,15 @@ jobs:
             done
           }
 
-          cp Benchmarks/cleanup/baseline.json "$baseline"
-          run_resumed --baseline Benchmarks/cleanup/baseline.json
+          if [ -f "$BASELINE_FILE" ]; then
+            cp "$BASELINE_FILE" "$baseline"
+            run_resumed --baseline "$BASELINE_FILE"
+          else
+            # The tool exits 64 on a --baseline path that does not exist. A style
+            # without a file has nothing to compare, so it takes the stale arm.
+            echo "::warning::${BASELINE_FILE} does not exist, so the ${STYLE} style has no baseline yet."
+            code=4
+          fi
 
           case "$code" in
             0)
@@ -240,7 +263,7 @@ jobs:
                 exit "$code"
               fi
               outcome=stale
-              echo "::warning::The baseline is stale, so this run compared nothing. It recorded new entries."
+              echo "::warning::The ${STYLE} baseline is stale or missing, so this run compared nothing. It recorded new entries."
               ;;
             *)
               echo "::error::The benchmark exited ${code}."
@@ -256,13 +279,16 @@ jobs:
           if [ "$outcome" = record ]; then
             fallback="$(awk -F'\t' '$1 != $2 { print $1 }' "$failed" | names)"
             if [ -n "$fallback" ]; then
-              echo "::warning::Failed the bar against the fallback entry, which is not a degradation: ${fallback}"
+              echo "::warning::Style ${STYLE} failed the bar against the fallback entry, which is not a degradation: ${fallback}"
             fi
           elif [ "$outcome" = degraded ]; then
             own="$(awk -F'\t' '$1 == $2 { print $1 }' "$failed" | names)"
-            echo "::warning::Failed the bar against its own entry: ${own}. No baseline is committed to main."
+            echo "::warning::Style ${STYLE} failed the bar against its own entry: ${own}. No baseline is committed to main."
           fi
-          echo "outcome=${outcome}" >> "$GITHUB_OUTPUT"
+          # A job output of one name keeps the value of the last matrix leg that set it
+          # (github/docs 6abed3d, data/reusables/actions/jobs/section-defining-outputs-for-jobs.md),
+          # so the outcome travels in the artifact.
+          printf 'style=%s\noutcome=%s\n' "$STYLE" "$outcome" > "$outcome_file"
       - name: Upload the baseline and the report
         # A step without `if` runs only after success (github/docs 801373e,
         # content/actions/reference/workflows-and-actions/expressions.md, "Status check
@@ -270,11 +296,12 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cleanup-baseline
+          name: cleanup-baseline-${{ matrix.style }}
           path: |
             ${{ runner.temp }}/baseline.json
             ${{ runner.temp }}/report.csv
             ${{ runner.temp }}/failed-rows.tsv
+            ${{ runner.temp }}/outcome.txt
           retention-days: 7
           # A re-run uploads this name again, and v7.0.2 fails on an existing name
           # unless `overwrite` is true (docs/release-ci.md, "When `publish` fails").
@@ -293,10 +320,11 @@ jobs:
       pull-requests: write
     # Only GitHub's own actions run here.
     steps:
-      - name: Download the baseline and the report
+      - name: Download the baselines and the reports
+        # One directory per artifact name, `cleanup-baseline-<style>`.
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: cleanup-baseline
+          pattern: cleanup-baseline-*
           path: ${{ runner.temp }}/cleanup-baseline
       - name: Check out main
         # Every outcome may push to `main` or to a branch, so each needs the key.
@@ -311,8 +339,59 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Commit the baseline to main
-        if: needs.benchmark.outputs.outcome == 'record'
+      - name: Compare the recorded baselines with main
+        id: collect
+        # Copies each style's recorded baseline over its file and lists the files whose
+        # content differs. A style with no file yet counts as changed. The run's outcome
+        # is `record` when every style recorded, else `degraded` when any style degraded,
+        # else `stale`. The step writes the per-style outcomes and the degraded rows
+        # that the pull request body and the release note list.
+        run: |
+          set -euo pipefail
+          root="${RUNNER_TEMP}/cleanup-baseline"
+          changed="${RUNNER_TEMP}/changed.txt"
+          styles="${RUNNER_TEMP}/style-outcomes.md"
+          rows="${RUNNER_TEMP}/degraded-rows.md"
+          : > "$changed"
+          : > "$styles"
+          : > "$rows"
+          outcome=record
+          # The matrix's styles and files. A style whose leg left no outcome file fails
+          # the step, so a missing artifact never lets the others record alone.
+          for entry in casual:Benchmarks/cleanup/baseline.json formal:Benchmarks/cleanup/baseline-formal.json \
+            chat:Benchmarks/cleanup/baseline-chat.json; do
+            style="${entry%%:*}"
+            file="${entry#*:}"
+            dir="${root}/cleanup-baseline-${style}/"
+            if [ ! -f "${dir}outcome.txt" ]; then
+              echo "::error::The ${style} leg left no outcome file in ${dir}."
+              exit 1
+            fi
+            style_outcome="$(sed -n 's/^outcome=//p' "${dir}outcome.txt")"
+            case "$style_outcome" in
+              record) ;;
+              degraded) outcome=degraded ;;
+              stale) if [ "$outcome" = record ]; then outcome=stale; fi ;;
+              *)
+                echo "::error::${dir} holds the outcome '${style_outcome}'."
+                exit 1
+                ;;
+            esac
+            echo "- ${style}: ${style_outcome}" >> "$styles"
+            if [ "$style_outcome" = degraded ]; then
+              awk -F'\t' -v style="$style" '$1 == $2 { printf "- %s: `%s`, %s: %s misses, %s allowed\n", style, $1, $3, $4, $5 }' \
+                "${dir}failed-rows.tsv" >> "$rows"
+            fi
+            if cmp -s "${dir}baseline.json" "$file"; then
+              echo "The recorded ${style} baseline equals ${file} on main."
+            else
+              cp "${dir}baseline.json" "$file"
+              echo "$file" >> "$changed"
+            fi
+          done
+          echo "outcome=${outcome}" >> "$GITHUB_OUTPUT"
+      - name: Commit the baselines to main
+        if: steps.collect.outputs.outcome == 'record'
         env:
           SHA: ${{ needs.changes.outputs.sha }}
           VERSION: ${{ needs.changes.outputs.version }}
@@ -331,67 +410,58 @@ jobs:
           git fetch --quiet origin main
           tip="$(git rev-parse origin/main)"
           if [ "$tip" != "$started" ]; then
-            echo "::warning::main is at ${tip}, not at ${started} where this run started. Nothing is committed. Dispatch the workflow on settled \`main\` to record the baseline."
+            echo "::warning::main is at ${tip}, not at ${started} where this run started. Nothing is committed. Dispatch the workflow on settled \`main\` to record the baselines."
             exit 0
           fi
-          recorded="${RUNNER_TEMP}/cleanup-baseline/baseline.json"
-          if cmp -s "$recorded" Benchmarks/cleanup/baseline.json; then
-            echo "The recorded baseline equals the file on main. Nothing to commit."
+          if [ ! -s "${RUNNER_TEMP}/changed.txt" ]; then
+            echo "Every recorded baseline equals its file on main. Nothing to commit."
             exit 0
           fi
-          cp "$recorded" Benchmarks/cleanup/baseline.json
-          git add Benchmarks/cleanup/baseline.json
+          xargs git add -- < "${RUNNER_TEMP}/changed.txt"
           git commit -m "chore(benchmark): record the cleanup baseline for ${SUBJECT}"
           # A refused push fails the step. No retry, no rewrite.
           git push origin HEAD:main
-      - name: Format the degraded rows
-        # The pull request body and the release note list the same rows.
-        if: needs.benchmark.outputs.outcome == 'degraded'
-        run: |
-          set -euo pipefail
-          awk -F'\t' '$1 == $2 { printf "- `%s`, %s: %s misses, %s allowed\n", $1, $3, $4, $5 }' \
-            "${RUNNER_TEMP}/cleanup-baseline/failed-rows.tsv" > "${RUNNER_TEMP}/degraded-rows.md"
       - name: Open the baseline pull request
         id: pr
-        if: needs.benchmark.outputs.outcome == 'stale' || needs.benchmark.outputs.outcome == 'degraded'
+        if: steps.collect.outputs.outcome != 'record'
         # Needs the repository setting "Allow GitHub Actions to create and approve pull
         # requests" and a person's "Approve workflows to run" click (docs/release-ci.md,
         # "Cleanup benchmark", holds the citations).
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          OUTCOME: ${{ needs.benchmark.outputs.outcome }}
+          OUTCOME: ${{ steps.collect.outputs.outcome }}
           SUBJECT: ${{ needs.changes.outputs.subject }}
         run: |
           set -euo pipefail
           # The step runs for these two outcomes only.
           if [ "$OUTCOME" = "stale" ]; then
             title="chore(benchmark): re-record the cleanup baseline for ${SUBJECT}"
-            summary="The cleanup benchmark found its baseline stale for ${SUBJECT}: an entry was recorded on another dataset file, judge settings, bar scheme or style. ${SUBJECT} was not compared. This branch holds entries recorded by a run without a baseline."
-            detail=""
+            summary="The cleanup benchmark found the baseline of at least one style stale or missing for ${SUBJECT}: an entry was recorded on another dataset file, judge settings, bar scheme or style, or the style has no baseline file yet. That style was not compared. This branch holds entries recorded by a run without a baseline."
           else
             title="chore(benchmark): accept the degraded cleanup baseline for ${SUBJECT}"
-            summary="At ${SUBJECT}, a model failed the bar against its own recorded entry. Each model and category below had more misses than the entry allows. This branch holds the entries of that run."
-            detail="$(cat "${RUNNER_TEMP}/degraded-rows.md")
-
-          Merging this pull request accepts the degradation. Closing it declines. Merging replaces the entry of every model in this run, not only the listed ones, and drops the entry of a model that left the cleanup list.
-          "
+            summary="At ${SUBJECT}, a model failed the bar against its own recorded entry in at least one style. Each model and category below had more misses than the entry allows. This branch holds the entries of that run."
           fi
           # The attempt number keeps a re-run from pushing to the branch its first attempt made.
           branch="benchmark/baseline-${SUBJECT}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           git switch --create "$branch"
-          cp "${RUNNER_TEMP}/cleanup-baseline/baseline.json" Benchmarks/cleanup/baseline.json
-          git add Benchmarks/cleanup/baseline.json
+          xargs git add -- < "${RUNNER_TEMP}/changed.txt"
           git commit -m "$title"
           git push origin "$branch"
           body="${RUNNER_TEMP}/pr-body.md"
           {
             echo "$summary"
             echo
-            if [ -n "$detail" ]; then
-              echo "$detail"
+            echo "Outcome per style:"
+            cat "${RUNNER_TEMP}/style-outcomes.md"
+            if [ -s "${RUNNER_TEMP}/degraded-rows.md" ]; then
+              echo
+              cat "${RUNNER_TEMP}/degraded-rows.md"
+              echo
+              echo "Merging this pull request accepts the degradation. Closing it declines. Merging replaces the entry of every model in this run, in each style whose file changed, not only the listed ones, and drops the entry of a model that left the cleanup list."
             fi
+            echo
             echo "Run: ${run_url}"
             echo
             echo 'The workflow opened this pull request, so its checks wait for "Approve workflows to run". Merge only the newest baseline pull request and close older ones.'
@@ -407,7 +477,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          OUTCOME: ${{ needs.benchmark.outputs.outcome }}
+          OUTCOME: ${{ steps.collect.outputs.outcome }}
           VERSION: ${{ needs.changes.outputs.version }}
           PR_URL: ${{ steps.pr.outputs.url }}
         run: |
@@ -422,6 +492,9 @@ jobs:
               echo
               echo "A model failed the bar against its own recorded entry. The run committed no baseline to main."
               echo
+              echo "Outcome per style:"
+              cat "${RUNNER_TEMP}/style-outcomes.md"
+              echo
               cat "${RUNNER_TEMP}/degraded-rows.md"
               echo
               echo "Pull request: ${pr_line}"
@@ -433,7 +506,10 @@ jobs:
             {
               echo "## ${title}"
               echo
-              echo "The recorded baseline no longer matched the dataset, the judge settings, the bar scheme or the style, so this release was not compared."
+              echo "The recorded baseline of at least one style no longer matched the dataset, the judge settings, the bar scheme or the style, or did not exist yet, so that style of this release was not compared."
+              echo
+              echo "Outcome per style:"
+              cat "${RUNNER_TEMP}/style-outcomes.md"
               echo
               echo "New entries: ${pr_line}"
               echo

@@ -198,17 +198,25 @@ struct CountingCleaner: Cleaner {
     }
 }
 
+/// The `references` value of a sample file: one list per writing style. Formal and Chat are
+/// copies of the Casual list unless given.
+func referencesJSON(_ casual: [String], formal: [String]? = nil, chat: [String]? = nil) -> String {
+    func list(_ strings: [String]) -> String {
+        "[" + strings.map { "\"\($0)\"" }.joined(separator: ", ") + "]"
+    }
+    return #"{"casual": \#(list(casual)), "formal": \#(list(formal ?? casual)), "chat": \#(list(chat ?? casual))}"#
+}
+
 /// A command driver that reads and writes an in-memory file system and talks to
 /// `transport`. Candidates `openrouter:good` and `openrouter:bad` become fakes named
 /// `fake:good` and `fake:bad`; `bad` answers with text the judge scores low.
 final class DriverFixture: Sendable {
-    /// The raws are those of samples `russian-filler-check-01` and `code-switching-clean-10` of
-    /// `Benchmarks/cleanup/slovo-cleanup-v1.json`; the ids, categories and references are the
-    /// fixture's own.
     static let samples = """
     {"samples": [
-      {"id": "one", "category": "languages", "language": "ru", "raw": "Ну я сейчас проверяю, как работает диктовка.", "references": ["Hello there."]},
-      {"id": "two", "category": "code-switching", "raw": "Проверь latency на staging.", "references": ["Hello there."]}
+      {"id": "one", "category": "languages", "language": "ru", "raw": "Ну я сейчас проверяю, как работает диктовка.",
+       "references": \(referencesJSON(["Hello there."]))},
+      {"id": "two", "category": "code-switching", "raw": "Проверь latency на staging.",
+       "references": \(referencesJSON(["Hello there."]))}
     ]}
     """
 

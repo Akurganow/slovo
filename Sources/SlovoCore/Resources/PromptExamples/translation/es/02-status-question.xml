@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <example>
-  <transcript>какой статус по багу с авторизацией можешь глянуть логи</transcript>
+  <transcript>Какой статус по багу с авторизацией? Можешь глянуть логи?</transcript>
   <casual>¿Cuál es el estado del bug de autorización? ¿Puedes mirar los logs?</casual>
-  <formal>¿Cuál es el estado del bug de autorización? ¿Puedes mirar los logs?</formal>
+  <formal>¿Cuál es el estado del bug de autorización? ¿Puede mirar los logs?</formal>
   <chat>¿cuál es el estado del bug de autorización? ¿puedes mirar los logs?</chat>
 </example>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <example>
-  <transcript>euh donc je t'envoie le rapport demain matin</transcript>
+  <transcript>Euh, donc je t'envoie le rapport demain matin.</transcript>
   <casual>Je t'envoie le rapport demain matin.</casual>
-  <formal>Je t'envoie le rapport demain matin.</formal>
+  <formal>Je vous envoie le rapport demain matin.</formal>
   <chat>je t'envoie le rapport demain matin</chat>
 </example>
