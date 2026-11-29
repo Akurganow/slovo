@@ -173,7 +173,9 @@ the request carries is listed in [docs/privacy.md](privacy.md), "Data Paths".
 Both prompts (cleanup and translate) are built by `PromptBuilder` as one
 concatenation: the cleanup rules both modes share, the style piece (the same
 text for a style in both modes), and exactly one language piece, either keep
-the language or translate into the target. Around them sits a bundled
+the language or translate into the target. A line that holds for one style and
+mode only, such as the English-you form of address, belongs to the style, and
+the language piece inserts it. Around them sits a bundled
 few-shot example catalog: `PromptExampleCatalog` loads the
 `Sources/SlovoCore/Resources/PromptExamples` folder (a SwiftPM resource of
 `SlovoCore`, one XML file per example) and selects exemplars by the active
