@@ -169,10 +169,12 @@ rule below holds for every sample.
 - **Formal** is the Casual list unless the Formal rule changes a word (the
   Formal style rule in `Sources/SlovoCore/Cleaner/PromptBuilder.swift`).
   The rule writes contractions out in full, replaces a slang or colloquial word with
-  its neutral word and brings the grammar to its standard form. A technical term and
-  an English term in mixed text never change. In a `translation` sample, the Formal
-  list is the Casual translation with only those changes, and with the polite form
-  of address where the English transcript says "you" (the next bullet).
+  its neutral word and brings the grammar to its standard form. A technical term never
+  changes. An everyday English word in Russian speech may become its standard Russian
+  word (settings, настройки), so the Formal list holds both renderings. In a
+  `translation` sample, the Formal list is the Casual translation with only those
+  changes, and with the polite form of address where the English transcript says
+  "you" (the next bullet).
 - **Chat** holds the Casual list's words. Only letter case and marks differ, as
   the Chat example outputs under `Sources/SlovoCore/Resources/PromptExamples/`
   show: every word is lowercase except the name of a person or place, an
