@@ -1780,7 +1780,8 @@
       "references": {
         "casual": [
           "В общем, вот.",
-          "Ну в общем вот."
+          "Ну в общем вот.",
+          "В общем."
         ],
         "formal": [
           "В общем, вот.",
@@ -1789,7 +1790,8 @@
         ],
         "chat": [
           "в общем, вот",
-          "ну в общем вот"
+          "ну в общем вот",
+          "в общем"
         ]
       },
       "spoken": "ну в общем вот",
@@ -1801,13 +1803,22 @@
       "raw": "Well, you know I mean.",
       "references": {
         "casual": [
-          "Well, you know I mean."
+          "Well, you know I mean.",
+          "Well, I mean.",
+          "Well, you know.",
+          "You know."
         ],
         "formal": [
-          "Well, you know I mean."
+          "Well, you know I mean.",
+          "Well, I mean.",
+          "Well, you know.",
+          "You know."
         ],
         "chat": [
-          "well, you know I mean"
+          "well, you know I mean",
+          "well, I mean",
+          "well, you know",
+          "you know"
         ]
       },
       "spoken": "hmm well uh you know i mean",
