@@ -166,32 +166,36 @@ struct PromptBuilderTests {
         #expect(!systemText.contains("<output>\(raw)</output>"))
     }
 
-    /// The style piece is one text per style for both modes: the register line, which asks for the
-    /// transcript back in the style's register and not as a rewrite, and the style rule. Chat takes
+    /// The style piece is one text per style for both modes: its register, which each mode's directive
+    /// names (the transcript back in the style's register, not a rewrite), and its rule. Chat takes
     /// Casual's register and rule; its form comes from its examples alone.
-    /// Stated sensitivity: drop the rule or the register line from translate mode (or give it its own
-    /// wording), return "" for the formal rule, revert the register line to "Rewrite the transcript
-    /// into \(style).", or give Chat its own register or rule → that style's expectation reddens.
+    /// Stated sensitivity: drop the rule from translate mode (or give it its own wording), return "" for
+    /// the formal rule, drop the register from either directive, revert the plain directive to "Rewrite
+    /// the transcript into \(style).", or give Chat its own register or rule → that style's expectation
+    /// reddens.
     @Test(arguments: WritingStyle.allCases)
     func bothModesCarryTheSameStylePiece(style: WritingStyle) {
-        let casual = "Return the transcript as casual written prose, changing only what the rules below allow.\n"
-            + "Casual style: write in the speaker's everyday register: contractions, everyday words, and spoken grammar stay; "
+        let casual = "Casual style: write in the speaker's everyday register: contractions, everyday words, and spoken grammar stay; "
             + "make no word more formal. The examples show this style."
-        let formal = "Return the transcript as formal written prose, changing only what the rules below allow.\n"
-            + "Formal style: these register changes are allowed even where the word rules below forbid new or changed words: "
+        let formal = "Formal style: these register changes are allowed even where the word rules below forbid new or changed words: "
             + "write contractions out in full (don't → do not), replace a slang or colloquial word with its neutral word of the "
             + "same meaning (комп → компьютер), and bring the grammar to its standard form. Every other rule below still applies, "
             + "removing fillers and cancelled self-corrections included; keep every idea, the speaker's sentence boundaries, and "
             + "every word that carries cause, contrast, or order."
-        let piece = style == .formal ? formal : casual
+        let rule = style == .formal ? formal : casual
+        let register = style == .formal ? "formal written prose" : "casual written prose"
         let translate = PromptBuilder().buildPrompt(
             raw: "hello",
             config: CleanupConfig(writingStyle: style, translationTargetLanguage: .ru, translate: true),
             context: PersonalizationContext(vocabulary: [])
         ).systemText
+        let plain = Self.plainSystemText(style: style)
 
-        for text in [Self.plainSystemText(style: style), translate] {
-            #expect(text.contains(piece))
+        #expect(plain.contains("Return the transcript as \(register), changing only what the rules below allow.\n\(rule)"))
+        #expect(translate.contains(
+            "Translate the transcript into Russian and remove dictation artifacts in the same pass, as \(register).\n\(rule)"
+        ))
+        for text in [plain, translate] {
             #expect(!text.contains("Chat style"))
         }
     }
@@ -500,7 +504,7 @@ struct PromptBuilderTests {
             config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: Language(rawValue: "sr"), translate: true),
             context: PersonalizationContext(vocabulary: [])
         ).systemText
-        #expect(serbian.contains("translate the result into Serbian (Cyrillic script)."))
+        #expect(serbian.contains("Translate the transcript into Serbian (Cyrillic script) and remove dictation artifacts"))
 
         for (code, name) in [("ht", "Haitian Creole"), ("lb", "Luxembourgish"), ("pa", "Punjabi")] {
             let advisory = PromptBuilder().buildPrompt(
@@ -516,6 +520,6 @@ struct PromptBuilderTests {
             config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: Language(rawValue: "pa"), translate: true),
             context: PersonalizationContext(vocabulary: [])
         ).systemText
-        #expect(punjabi.contains("translate the result into Punjabi (Gurmukhi script)."))
+        #expect(punjabi.contains("Translate the transcript into Punjabi (Gurmukhi script) and remove dictation artifacts"))
     }
 }

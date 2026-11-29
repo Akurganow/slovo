@@ -37,7 +37,7 @@ struct PromptBuilderTranslateTests {
                 "translate mode must not include the plain cleanup examples (they keep the input language)")
 
         // The target language is rendered as its English display name.
-        #expect(block.contains("translate the result into Russian"),
+        #expect(block.contains("Translate the transcript into Russian"),
                 "translate mode must issue the translate directive")
         #expect(block.contains("Write the output entirely in Russian"),
                 "the whole-output language contract must name the target")
@@ -49,7 +49,7 @@ struct PromptBuilderTranslateTests {
 
     /// A prompt holds exactly one language piece: the keep-language rules of a plain dictation, or the
     /// translation rules of a translate one, whatever the style and target. The model never reads
-    /// "never translate" beside "translate the result into X".
+    /// "never translate" beside "Translate the transcript into X".
     /// Stated sensitivity: emit both pieces, or neither, or the wrong one for the mode → RED.
     @Test(arguments: WritingStyle.allCases)
     func promptHoldsExactlyOneLanguagePiece(style: WritingStyle) {
@@ -99,14 +99,14 @@ struct PromptBuilderTranslateTests {
     /// the target to a literal (e.g. "Russian") survives the `.ru`-only case but
     /// reddens here.
     /// Stated sensitivity: hardcode the target to "Russian" (ignore config) →
-    /// `translate the result into English` disappears / the Russian directive
+    /// `Translate the transcript into English` disappears / the Russian directive
     /// appears → RED.
     @Test
     func translateTargetIsRenderedFromConfigNotHardcoded() {
         let english = Self.translateSystemText(style: .casual, target: .en)
-        #expect(english.contains("translate the result into English"),
+        #expect(english.contains("Translate the transcript into English"),
                 "the directive must translate into the configured target")
-        #expect(!english.contains("translate the result into Russian"),
+        #expect(!english.contains("Translate the transcript into Russian"),
                 "an English target must not emit a Russian directive")
         #expect(english.contains("read naturally to a native speaker of English"),
                 "the naturalness thesis must name the configured target")
@@ -114,8 +114,8 @@ struct PromptBuilderTranslateTests {
         // Cross-check the existing .ru target still issues the Russian directive, so
         // the two cases together pin that the directive follows config both ways.
         let russian = Self.translateSystemText(style: .casual, target: .ru)
-        #expect(russian.contains("translate the result into Russian"))
-        #expect(!russian.contains("translate the result into English"))
+        #expect(russian.contains("Translate the transcript into Russian"))
+        #expect(!russian.contains("Translate the transcript into English"))
     }
 
     /// The catalogue's shortest synonym is not the name a model should see: "Moldovan" for
@@ -124,14 +124,14 @@ struct PromptBuilderTranslateTests {
     @Test
     func translateTargetUsesThePromptNameWhereTheCatalogueNameIsWrong() {
         let romanian = Self.translateSystemText(style: .casual, target: Language(rawValue: "ro"))
-        #expect(romanian.contains("translate the result into Romanian"))
+        #expect(romanian.contains("Translate the transcript into Romanian"))
         #expect(!romanian.contains("Moldovan"), "the catalogue synonym must not reach the prompt")
 
         let chinese = Self.translateSystemText(style: .casual, target: Language(rawValue: "zh"))
-        #expect(chinese.contains("translate the result into Simplified Chinese"))
+        #expect(chinese.contains("Translate the transcript into Simplified Chinese"))
 
         let spanish = Self.translateSystemText(style: .casual, target: Language(rawValue: "es"))
-        #expect(spanish.contains("translate the result into Spanish"))
+        #expect(spanish.contains("Translate the transcript into Spanish"))
     }
 
     /// Per-target example gating: a verified core target (en) carries its own
