@@ -179,7 +179,8 @@ struct PromptBuilderTests {
             + "make no word more formal. The examples show this style."
         let formal = "Formal style: these register changes are allowed even where the word rules below forbid new or changed words: "
             + "write contractions out in full (don't → do not), replace a slang or colloquial word with its neutral word of the "
-            + "same meaning (комп → компьютер), and bring the grammar to its standard form. Every other rule below still applies, "
+            + "same meaning (комп → компьютер), and bring the grammar to its standard form; the form of address (ты/вы, du/Sie, "
+            + "tu/vous) never changes. Every other rule below still applies, "
             + "removing fillers and cancelled self-corrections included; keep every idea, the speaker's sentence boundaries, and "
             + "every word that carries cause, contrast, or order."
         let rule = style == .formal ? formal : casual
