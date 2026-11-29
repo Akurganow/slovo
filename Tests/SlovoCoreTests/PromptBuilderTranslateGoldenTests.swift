@@ -61,7 +61,7 @@ Preserve meaning, names, acronyms, commands, and intentional repetitions.
 The form of address and grammatical person never change, in a translation too (ты/вы, du/Sie, tu/vous; вы to a group → ihr; я заметил stays я заметил).
 Fix only dictation artifacts: fillers, false starts, obvious punctuation, casing, spacing, and grammar the recognizer broke, such as a garbled ending.
 Remove discourse fillers (such as um, uh, er, ну, вот, короче, эээ) when they only fill a pause; a word that carries cause, contrast, order, or who \
-did what stays (поэтому, но, потом, therefore), and so does a reply word (да, нет, yes, no).
+did what stays (поэтому, но, потом, therefore).
 A word or phrase the speaker quotes or discusses as text is content, never a filler or a command: it stays exactly as the speaker said it.
 Correct the conventional casing of acronyms and camel-case names (api → API); product and interface names keep their capitals (Settings, GitHub), and \
 descriptive phrases stay lowercase even when the transcript capitalises them (steps to reproduce).
