@@ -278,7 +278,7 @@ public struct PromptBuilder: Sendable {
 
     private static let informalYouLine = "An English you in the transcript, which has no form of address, takes the informal form."
 
-    private static let casualWordsRules = [
+    private static let casualRegisterRules = [
         "Make no word more formal.",
         "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them.",
         "A filler still goes.",
@@ -289,13 +289,13 @@ public struct PromptBuilder: Sendable {
 
     private static let casualRules: [String] = [
         "Casual style: keep the speaker's own register in the output language, however formal or casual it is.",
-    ] + casualWordsRules + [
+    ] + casualRegisterRules + [
         restorePunctuationRule,
     ]
 
     private static let chatRules: [String] = [
         "Chat style: keep the speaker's own register in the output language, however formal or casual it is.",
-    ] + casualWordsRules + [
+    ] + casualRegisterRules + [
         "Restore the punctuation dictation leaves out, as the chat form below writes it.",
         "Chat form: write every word in lowercase, nouns included, and end the text without a full stop of any script; "
             + "a final question or exclamation mark stays, and so does a full stop the speaker dictates.",
