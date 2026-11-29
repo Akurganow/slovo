@@ -83,10 +83,10 @@
           "Сделай коммит и push в main."
         ],
         "formal": [
+          "Сделай коммит и пуш в main.",
           "Сделай коммит и пуш в мейн.",
           "Сделай commit и пуш в мейн.",
           "Сделай коммит и push в мейн.",
-          "Сделай коммит и пуш в main.",
           "Сделай commit и push в main.",
           "Сделай commit и push в мейн.",
           "Сделай commit и пуш в main.",
@@ -225,7 +225,8 @@
           "The migration script keeps failing on the second step because the staging database still contains records which the new schema no longer allows."
         ],
         "formal": [
-          "The migration script keeps failing on the second step because the staging database still contains records which the new schema no longer allows."
+          "The migration script keeps failing on the second step because the staging database still contains records which the new schema no longer allows.",
+          "The migration script keeps failing on the second step because the staging database still contains records that the new schema no longer allows."
         ],
         "chat": [
           "the migration script keeps failing on the second step because the staging database still contains records which the new schema no longer allows"
@@ -500,7 +501,8 @@
           "Мені треба забронювати столик на четвер ввечері для чотирьох людей."
         ],
         "formal": [
-          "Мені треба забронювати столик на четвер ввечері для чотирьох людей."
+          "Мені треба забронювати столик на четвер ввечері для чотирьох людей.",
+          "Мені треба забронювати столик на четвер увечері для чотирьох людей."
         ],
         "chat": [
           "мені треба забронювати столик на четвер ввечері для чотирьох людей"
@@ -519,7 +521,8 @@
           "Ich brauche einen Tisch für Samstag um 8 Uhr abends für 4 Personen."
         ],
         "formal": [
-          "Ich brauche einen Tisch für Samstag um 8 Uhr abends für 4 Personen."
+          "Ich brauche einen Tisch für Samstag um 8 Uhr abends für 4 Personen.",
+          "Ich brauche einen Tisch für Samstag um 20 Uhr für 4 Personen."
         ],
         "chat": [
           "ich brauche einen tisch für samstag um 8 uhr abends für 4 personen"
@@ -557,10 +560,13 @@
           "Je voudrais réserver une table pour samedi soir à 8h pour 4 personnes."
         ],
         "formal": [
-          "Je voudrais réserver une table pour samedi soir à 8h pour 4 personnes."
+          "Je voudrais réserver une table pour samedi soir à 8h pour 4 personnes.",
+          "Je voudrais réserver une table pour samedi soir à 20:00 pour 4 personnes.",
+          "Je voudrais réserver une table pour samedi soir à 20h pour 4 personnes."
         ],
         "chat": [
-          "je voudrais réserver une table pour samedi soir à 8h pour 4 personnes"
+          "je voudrais réserver une table pour samedi soir à 8h pour 4 personnes",
+          "je voudrais réserver une table pour samedi soir à 20h pour 4 personnes"
         ]
       },
       "spoken": "je voudrais réserver une table pour vendredi euh non pardon pour samedi soir à huit heures pour quatre personnes",
@@ -637,7 +643,8 @@
         ],
         "formal": [
           "토요일에 저녁 먹어요. 강남역 근처에서 친구들이랑 같이 먹어요. 그리고 예약도 제가 할게요.",
-          "토요일에 저녁 먹어요. 강남역 근처에서 친구들과 같이 먹어요. 그리고 예약도 제가 할게요."
+          "토요일에 저녁 먹어요. 강남역 근처에서 친구들과 같이 먹어요. 그리고 예약도 제가 할게요.",
+          "토요일에 친구들과 강남역 근처에서 저녁을 먹어요. 그리고 예약도 제가 할게요."
         ],
         "chat": [
           "토요일에 저녁 먹어요. 강남역 근처에서 친구들이랑 같이 먹어요. 그리고 예약도 제가 할게요"
@@ -730,7 +737,8 @@
       "references": {
         "casual": [
           "我要打开Release Notes，看一下这次Deploy改了什么。",
-          "我要打開Release Notes，看一下這次Deploy改了什麼。"
+          "我要打開Release Notes，看一下這次Deploy改了什麼。",
+          "我要打开Release Notes看一下这次Deploy改了什麼。"
         ],
         "formal": [
           "我要打开Release Notes，看一下这次Deploy改了什么。",
@@ -793,10 +801,12 @@
           "I need to order tickets to Kazan for Saturday and book a hotel near the train station."
         ],
         "formal": [
-          "I need to order tickets to Kazan for Saturday and book a hotel near the train station."
+          "I need to order tickets to Kazan for Saturday and book a hotel near the train station.",
+          "We need to book tickets to Kazan for Saturday and reserve a hotel not far from the train station."
         ],
         "chat": [
-          "I need to order tickets to Kazan for saturday and book a hotel near the train station"
+          "I need to order tickets to Kazan for saturday and book a hotel near the train station",
+          "we need to book tickets to Kazan for saturday and reserve a hotel not far from the train station"
         ]
       },
       "spoken": "короче надо заказать билеты в казань на пятницу ой нет на субботу и забронировать отель недалеко от вокзала",
@@ -813,7 +823,9 @@
           "Open the pull request, check that the deploy went through successfully, and update the release notes."
         ],
         "formal": [
-          "Open the pull request, check that the deploy went through successfully, and update the release notes."
+          "Open the pull request, check that the deploy went through successfully, and update the release notes.",
+          "Open a pull request, check that the deployment succeeded, and update the release notes.",
+          "Open a pull request, check that the deployment was successful, and update the release notes."
         ],
         "chat": [
           "open the pull request, check that the deploy went through successfully, and update the release notes"
@@ -833,7 +845,8 @@
           "Next week I am going to Beijing on a business trip and need to book the hotel and high-speed train tickets in advance."
         ],
         "formal": [
-          "Next week I am going to Beijing on a business trip and need to book the hotel and high-speed train tickets in advance."
+          "Next week I am going to Beijing on a business trip and need to book the hotel and high-speed train tickets in advance.",
+          "I need to travel to Beijing for work next week, so I need to book my hotel and high-speed train tickets in advance."
         ],
         "chat": [
           "next week I am going to Beijing on a business trip and need to book the hotel and high-speed train tickets in advance"
@@ -850,12 +863,15 @@
       "raw": "Please send the invoice to the client by the end of the week and remind them about the payment.",
       "references": {
         "casual": [
+          "Пожалуйста, отправь счёт клиенту до конца недели и напомни им об оплате.",
           "Пожалуйста, отправьте счёт клиенту до конца недели и напомните им об оплате."
         ],
         "formal": [
-          "Пожалуйста, отправьте счёт клиенту до конца недели и напомните им об оплате."
+          "Пожалуйста, отправьте счёт клиенту до конца недели и напомните им об оплате.",
+          "Пожалуйста, отправьте счёт клиенту до конца недели и напомните ему об оплате."
         ],
         "chat": [
+          "пожалуйста, отправь счёт клиенту до конца недели и напомни им об оплате",
           "пожалуйста, отправьте счёт клиенту до конца недели и напомните им об оплате"
         ]
       },
@@ -876,7 +892,9 @@
           "¿Podrías reservar una habitación tranquila para dos noches cerca de la estación de tren?"
         ],
         "chat": [
-          "¿podrías reservar una habitación tranquila para dos noches cerca de la estación de tren?"
+          "¿podrías reservar una habitación tranquila para dos noches cerca de la estación de tren?",
+          "¿podrías reservar una habitación tranquila por dos noches cerca de la estación de tren?",
+          "¿puedes reservar una habitación tranquila para dos noches cerca de la estación de tren?"
         ]
       },
       "spoken": "could you book a quiet room for two nights near the train station",
@@ -911,7 +929,8 @@
       "raw": "So the meeting is on Tuesday. No wait Wednesday at 10.30 in the small conference room.",
       "references": {
         "casual": [
-          "The meeting is on Wednesday at 10.30 in the small conference room."
+          "The meeting is on Wednesday at 10.30 in the small conference room.",
+          "So the meeting is on Wednesday at 10:30 in the small conference room."
         ],
         "formal": [
           "The meeting is on Wednesday at 10.30 in the small conference room."
@@ -952,7 +971,8 @@
       "references": {
         "casual": [
           "Кнопка на странице оформления заказа по-прежнему называется «Submit Order».",
-          "Кнопка на странице оформления заказа по-прежнему называется \"Submit Order\"."
+          "Кнопка на странице оформления заказа по-прежнему называется \"Submit Order\".",
+          "На странице оформления заказа на кнопке всё ещё написано \"Submit Order\"."
         ],
         "formal": [
           "Кнопка на странице оформления заказа по-прежнему называется «Submit Order».",
@@ -980,7 +1000,8 @@
         "formal": [
           "화요일 점심 후에 도서관에서 만나요.",
           "점심 후 화요일에 도서관에서 만나자.",
-          "화요일 점심 후에 도서관에서 만납시다."
+          "화요일 점심 후에 도서관에서 만납시다.",
+          "도서관에서 화요일 점심 이후에 만나요."
         ],
         "chat": [
           "화요일 점심 후에 도서관에서 만나요",
@@ -1010,7 +1031,8 @@
         "chat": [
           "der anruf beginnt um 5.30 uhr",
           "der anruf beginnt um 5:30 uhr",
-          "das gespräch beginnt um 5:30 uhr"
+          "das gespräch beginnt um 5:30 uhr",
+          "der call beginnt um 5:30"
         ]
       },
       "spoken": "the call starts at four um no sorry at five thirty",
@@ -1075,7 +1097,9 @@
         ],
         "formal": [
           "每张票12美元。",
-          "门票每张12美元。"
+          "门票每张12美元。",
+          "票每张 $12。",
+          "每张票的价格是 12 美元。"
         ],
         "chat": [
           "每张票12美元",
@@ -1094,11 +1118,14 @@
       "references": {
         "casual": [
           "Марко ме је јутрос два пута звао.",
-          "Марко ме је јутрос звао два пута."
+          "Марко ме је јутрос звао два пута.",
+          "Марко ме је јутрос позвао два пута."
         ],
         "formal": [
           "Марко ме је јутрос два пута звао.",
-          "Марко ме је јутрос звао два пута."
+          "Марко ме је јутрос звао два пута.",
+          "Марко ме је јутрос двапут позвао.",
+          "Марко ме је два пута назвао овог јутра."
         ],
         "chat": [
           "Марко ме је јутрос два пута звао",
@@ -1117,7 +1144,8 @@
       "references": {
         "casual": [
           "ਮੇਰੀ ਉਡਾਣ ਸ਼ਾਮ ਨੂੰ 6:15 ਵਜੇ ਉਤਰੇਗੀ।",
-          "ਮੇਰੀ ਫਲਾਈਟ ਸ਼ਾਮ ਨੂੰ 6:15 ਵਜੇ ਉਤਰੇਗੀ।"
+          "ਮੇਰੀ ਫਲਾਈਟ ਸ਼ਾਮ ਨੂੰ 6:15 ਵਜੇ ਉਤਰੇਗੀ।",
+          "ਮੇਰੀ ਉਡਾਨ ਸ਼ਾਮ 6:15 ਵਜੇ ਲੈਂਡ ਹੁੰਦੀ ਹੈ।"
         ],
         "formal": [
           "ਮੇਰੀ ਉਡਾਣ ਸ਼ਾਮ ਨੂੰ 6:15 ਵਜੇ ਉਤਰੇਗੀ।",
@@ -1335,7 +1363,9 @@
           "I keep saying the word \"короче\", and it's annoying."
         ],
         "formal": [
-          "I keep saying the word \"короче\", and it is annoying."
+          "I keep saying the word \"короче\", and it is annoying.",
+          "I keep saying the word \"короче\" all the time, and it annoys me.",
+          "I constantly say the word \"короче,\" and it is annoying."
         ],
         "chat": [
           "I keep saying the word \"короче\", and it's annoying"
@@ -1378,7 +1408,10 @@
           "Тебе удалось забронировать переговорку на четверг?"
         ],
         "chat": [
-          "тебе удалось забронировать переговорку на четверг?"
+          "тебе удалось забронировать переговорку на четверг?",
+          "ты смог забронировать переговорку на четверг?",
+          "удалось забронировать переговорную на четверг?",
+          "успел забронировать переговорку на четверг?"
         ]
       },
       "spoken": "did you manage to book the meeting room for thursday",
@@ -1392,10 +1425,13 @@
       "raw": "Отчет будет готов завтра утром.",
       "references": {
         "casual": [
-          "レポートは明日の朝にできます。"
+          "レポートは明日の朝にできます。",
+          "レポートは明日の朝にできる予定です。",
+          "報告書は明日の朝に完成します。"
         ],
         "formal": [
-          "レポートは明日の朝にできます。"
+          "レポートは明日の朝にできます。",
+          "報告書は明日の朝に完成します。"
         ],
         "chat": [
           "レポートは明日の朝にできます"
@@ -1415,7 +1451,8 @@
         ],
         "formal": [
           "The team now keeps its notes in Nordwav since Tuesday.",
-          "The team now keeps its notes in Nordwave since Tuesday."
+          "The team now keeps its notes in Nordwave since Tuesday.",
+          "The team has kept its notes in Nordwav since Tuesday."
         ],
         "chat": [
           "the team now keeps its notes in Nordwav since tuesday",
@@ -1747,7 +1784,8 @@
         ],
         "formal": [
           "В общем, вот.",
-          "Ну в общем вот."
+          "Ну в общем вот.",
+          "В общем."
         ],
         "chat": [
           "в общем, вот",
@@ -1898,7 +1936,9 @@
           "It's kinda slow and I'm gonna check the logs again tomorrow."
         ],
         "formal": [
-          "It is somewhat slow and I am going to check the logs again tomorrow."
+          "It is somewhat slow and I am going to check the logs again tomorrow.",
+          "It is kind of slow, and I am going to check the logs again tomorrow.",
+          "It is somewhat slow, and I am going to check the logs again tomorrow."
         ],
         "chat": [
           "it's kinda slow and I'm gonna check the logs again tomorrow"
@@ -2009,7 +2049,9 @@
           "Глянь, там какая-то фигня в логах."
         ],
         "formal": [
-          "Посмотри, там какая-то ерунда в логах."
+          "Посмотри, там какая-то ерунда в логах.",
+          "Посмотри, там какая-то проблема в логах.",
+          "Посмотри, там какая-то странность в логах."
         ],
         "chat": [
           "глянь, там какая-то фигня в логах"
