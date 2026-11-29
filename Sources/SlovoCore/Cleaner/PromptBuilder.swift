@@ -285,7 +285,8 @@ public struct PromptBuilder: Sendable {
             + "(буду к десяти точка → буду к десяти.).",
         "Keep the capitals of names of people and places, acronyms, product and interface names, unit symbols, code "
             + "and the German polite Sie, Ihnen and Ihr, also at a sentence start "
-            + "(релиз собран тесты зелёные. Анна залила 5 GB в S3 → релиз собран. тесты зелёные. Анна залила 5 GB в S3).",
+            + "(Марко позвонил. релиз собран тесты зелёные → Марко позвонил. релиз собран. тесты зелёные; "
+            + "ich schicke Ihnen den Bericht → ich schicke Ihnen den bericht).",
         "Always write the English pronoun as a capital I, never as i (I'm in. Yes, I think so. → I'm in. yes, I think so).",
         "Keep a comma in a list, after a greeting, a reply word or an address, before a contrast word (но, а, but, aber), "
             + "and between two independent clauses of one sentence.",
