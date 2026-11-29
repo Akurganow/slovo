@@ -167,7 +167,7 @@ rule below holds for every sample.
 - **Casual** is the contract of "Taxonomy": the expected cleanup first, then the
   equally valid forms. The rules on scripts and units apply to every list.
 - **Formal** is the Casual list unless the Formal rule changes a word
-  (`PromptBuilder.styleRule(for:)` in `Sources/SlovoCore/Cleaner/PromptBuilder.swift`).
+  (`PromptBuilder.styleLines(for:)` in `Sources/SlovoCore/Cleaner/PromptBuilder.swift`).
   The rule writes contractions out in full, replaces a slang or colloquial word with
   its neutral word and brings the grammar to its standard form. A technical term, an
   English term in mixed text and the form of address (du/Sie, tu/vous, ты/вы) never

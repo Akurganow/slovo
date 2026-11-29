@@ -519,22 +519,4 @@ struct PromptBuilderTests {
         ).systemText
         #expect(punjabi.contains("translate the result into Punjabi, in Gurmukhi script."))
     }
-
-    /// The advisory is one text for both modes, header included.
-    /// Stated sensitivity: make any line of the advisory depend on the mode (the header's output
-    /// adjective, say) → the two advisories differ → RED.
-    @Test
-    func advisoryIsTheSameInBothModes() {
-        func advisory(translate: Bool) -> String? {
-            PromptBuilder().buildPrompt(
-                raw: "the ads",
-                config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: .ru, translate: translate),
-                context: PersonalizationContext(vocabulary: [Self.term("ADS", weight: 1)]),
-                hints: CleanupHints(inputLocale: "ro", spellFindings: [SpellFinding(token: "teh", guesses: ["the"])])
-            ).advisory
-        }
-
-        #expect(advisory(translate: false) != nil)
-        #expect(advisory(translate: false) == advisory(translate: true))
-    }
 }

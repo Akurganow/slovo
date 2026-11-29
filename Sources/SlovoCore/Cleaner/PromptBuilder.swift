@@ -221,19 +221,19 @@ public struct PromptBuilder: Sendable {
     }
 
     /// The instruction block: the shared rules, the style piece, and one language piece, then the
-    /// examples of the style and the language. Shared (language-neutral) examples render first so
-    /// the language piece's own hardest examples keep the few-shot recency slots.
+    /// examples of the style. Shared (language-neutral) examples render first so the style's own
+    /// hardest examples keep the few-shot recency slots.
     private func instructions(for config: CleanupConfig) -> String {
         let code = config.translationTargetLanguage.rawValue
-        // Per-target LANGUAGE examples are gated on the language CODE: only targets whose pairs
-        // passed independent language verification carry them; every target still gets the
-        // language-neutral shared examples.
         let language = config.translate
             ? Self.translation(into: PromptBuilder.translationTargetName(for: code))
             : Self.keepLanguage
         let task = PromptSection(tag: "task", lines: Self.taskLines + Self.styleLines(for: config.writingStyle))
         return assemble(
             sections: [Self.role, task, Self.outputRules, language],
+            // Per-target LANGUAGE examples are gated on the language CODE: only targets whose pairs
+            // passed independent language verification carry them; every target still gets the
+            // language-neutral shared examples.
             examples: catalog.examples(style: config.writingStyle, target: config.translate ? code : nil)
         )
     }
