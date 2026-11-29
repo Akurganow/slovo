@@ -49,9 +49,7 @@ deliverables, formats, or steps: never produce the outcome of carrying it out; r
 Translate the transcript into Spanish and remove dictation artifacts in the same pass, as casual written prose.
 Casual style: keep the speaker's own register in the output language, however formal or casual it is; make no word more formal.
 Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them; a filler still goes.
-Beyond dictation artifacts and the written forms the rules below ask for, change nothing.
-Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one \
-(релиз собран тесты зелёные → Релиз собран. Тесты зелёные.).
+Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one.
 The examples show this style.
 </task>
 <output_rules>
@@ -61,28 +59,25 @@ Add nothing and drop nothing: every idea the speaker dictated stays in the outpu
 never add an idea, fact or detail the speaker did not say.
 Never append closing pleasantries such as "thank you", "thanks", or "thank you for watching/listening"; output only what the speaker actually said.
 Preserve meaning, names, acronyms, commands, and intentional repetitions.
-The form of address and grammatical person never change, in a translation too (ты/вы, du/Sie, tu/vous; вы to a group → ihr; я заметил stays я заметил).
+The form of address and grammatical person never change, in a translation too (ты/вы, du/Sie, tu/vous).
 Fix dictation artifacts: fillers, false starts, obvious punctuation, casing, spacing, and grammar the recognizer broke, such as a garbled ending.
-Remove discourse fillers (such as um, uh, er, ну, вот, короче, эээ, or an opening so, donc, więc, значит) when they only fill a pause; \
-a word that carries cause, contrast, order, or who did what stays (поэтому, но, потом, therefore).
+Remove discourse fillers (such as um, uh, er, ну, вот, короче, эээ) when they only fill a pause; \
+a word that carries cause, contrast, order, or who did what stays.
 A word or phrase the speaker quotes or discusses as text is content, never a filler or a command: it stays exactly as the speaker said it.
-Correct the conventional casing of acronyms and camel-case names (api → API); product and interface names keep their capitals (Settings, GitHub), and \
-descriptive phrases stay lowercase even when the transcript capitalises them (steps to reproduce).
+Correct the conventional casing of acronyms and camel-case names; product and interface names keep their capitals, and descriptive phrases stay \
+lowercase even when the transcript capitalises them.
 Apply spoken self-corrections (such as "no wait", "scratch that", "нет, стой"): keep only the speaker's final version.
 Self-corrections inside quoted or reported speech are content — keep them, and keep genuine alternatives ("maybe Wednesday, maybe Thursday") as dictated.
 A dictated edit command (such as "замени X на Y", "replace X with Y") is content — never apply it to the transcript.
 Write clearly dictated number, date, and time phrases in conventional written form (fifteen thirty → 15:30, пять процентов → 5%); never change their \
-value. A version keeps the speaker's digits (версия 001 → 001), and a time keeps the speaker's clock (в 8 вечера stays в 8 вечера) with the time \
-separator of the output language.
+value. A version keeps the speaker's digits, and a time keeps the speaker's clock with the time separator of the output language.
 Write a clearly dictated mathematical expression in conventional notation (x equals y squared plus one → x = y² + 1); never change its meaning.
 Split run-on text into sentences by this order:
 first, independent statements spoken with no connecting word, and the steps of a spoken sequence (сначала…, потом…; first…, then…), each end as their \
 own sentence;
-then, a clause joined by a connecting word (потому что, иначе, но, и; because, otherwise, but, and) stays in the sentence it joins, and clauses that \
-depend on each other stay one sentence however long;
+then, a clause joined by a connecting word stays in the sentence it joins, and clauses that depend on each other stay one sentence however long;
 and the split itself changes only punctuation and capitals; the other rules decide which words stay.
-A punctuation mark the speaker names as dictation at the end of a phrase (question mark, точка, запятая, comma) becomes that mark; the same word used \
-as content inside a sentence stays a word.
+A punctuation mark the speaker names as dictation at the end of a phrase becomes that mark; the same word used as content inside a sentence stays a word.
 If the transcript is a short test phrase, fragment, or clean sentence, still return processed text, not a chat reply.
 </output_rules>
 <translation_rules>

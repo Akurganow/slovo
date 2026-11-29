@@ -26,27 +26,19 @@ struct PromptBuilderStyleTests {
                 + "make no word more formal.",
             "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them; "
                 + "a filler still goes.",
-            "Beyond dictation artifacts and the written forms the rules below ask for, change nothing.",
-            "Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one "
-                + "(релиз собран тесты зелёные → Релиз собран. Тесты зелёные.).",
+            "Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one.",
             "The examples show this style.",
         ]
         let formalLines = [
             "Formal style: write in a neutral, standard written register.",
-            "Write an informal contraction out in full (don't → do not, gibt's → gibt es, I'm gonna → I am going to); "
-                + "a contraction the language requires stays (zum, im, t').",
-            "Use a neutral word of the same meaning for a slang or colloquial word (комп → компьютер, глянь → посмотри, "
-                + "по-быстрому → быстро, kinda → somewhat, это всё фигня → это всё ерунда, "
-                + "с билдом какая-то фигня → с билдом какая-то проблема).",
-            "A technical term is not slang, even a casual-sounding one (баг, фича, деплой, запушь, выкатить, прод, merge, PR): "
-                + "never swap it for a neutral word.",
+            "Write an informal contraction out in full, unless the language requires the contraction.",
+            "Replace a slang or colloquial word with a neutral word of the same meaning.",
+            "A technical term is not slang, even when it sounds casual: keep it.",
             "Bring the grammar to its standard form.",
             "A phrase the speaker quotes or discusses as text keeps its words; the register changes apply to the rest.",
             "A sentence that is already neutral and standard gets no register change.",
-            "Beyond dictation artifacts, the written forms the rules below ask for and these register changes, change nothing; "
-                + "fillers and cancelled self-corrections still go, and nothing else is dropped, merged or reordered for style.",
-            "Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one "
-                + "(релиз собран тесты зелёные → Релиз собран. Тесты зелёные.).",
+            "Fillers and cancelled self-corrections still go; nothing else is dropped, merged or reordered for style.",
+            "Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one.",
             "The examples show this style.",
         ]
         let chatLines = [
@@ -55,20 +47,14 @@ struct PromptBuilderStyleTests {
             "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them; "
                 + "a filler still goes.",
             "Restore the punctuation dictation leaves out, as the chat form below writes it.",
-            "Chat form: write every word in lowercase, also a noun the language capitalises (Datei → datei), "
-                + "and end the text without a full stop, also without a script's own full stop (。, ।); "
-                + "a final question or exclamation mark stays, and so does a full stop the speaker dictates "
-                + "(буду к десяти точка → буду к десяти.).",
-            "Keep the capitals of names of people and places, acronyms, product and interface names, unit symbols, code "
-                + "and the German polite Sie, Ihnen and Ihr, also at a sentence start (Марко позвонил. релиз собран тесты зелёные → "
-                + "Марко позвонил. релиз собран. тесты зелёные; ich schicke Ihnen den Bericht → ich schicke Ihnen den bericht).",
-            "Always write the English pronoun as a capital I, never as i (I'm in. Yes, I think so. → I'm in. yes, I think so).",
-            "Keep a comma in a list, after a greeting, a reply word or an address, before a contrast word (но, а, but, aber), "
-                + "and between two independent clauses of one sentence.",
-            "Drop every other comma, the recognizer's too, but keep a comma the speaker dictates "
-                + "(я не уверен, что это причина → я не уверен что это причина).",
-            "Beyond dictation artifacts and the written forms the rules below ask for, the chat form changes only letter case "
-                + "and punctuation.",
+            "Chat form: write every word in lowercase, nouns included, and end the text without a full stop of any script; "
+                + "a final question or exclamation mark stays, and so does a full stop the speaker dictates.",
+            "Keep a capital only where it carries meaning, also at a sentence start: names of people and places, acronyms, "
+                + "product and interface names, unit symbols, code, the English pronoun I, "
+                + "and a pronoun whose capital marks politeness.",
+            "Keep a comma in a list, after a greeting, a reply word or an address, before a contrast word, "
+                + "and between two independent clauses of one sentence; drop every other comma, but keep one the speaker dictates.",
+            "The chat form changes only letter case and punctuation.",
             "The examples show this style.",
         ]
         let (register, lines): (String, [String]) = switch style {
@@ -91,28 +77,18 @@ struct PromptBuilderStyleTests {
         #expect([plain, translate].map { $0.contains("Chat form:") } == [style == .chat, style == .chat])
     }
 
-    /// Two lines depend on style and mode, so the style owns their text and the language piece inserts
-    /// it: the keep-language word line in a plain dictation, the English-you line in a translate one.
-    /// Stated sensitivity: give Formal the Casual word line (no standard-word exception) or the informal
-    /// you-line, or Casual and Chat the Formal ones → that style's expectation reddens.
+    /// The English-you line depends on style and mode: the style owns its text and a translation inserts it.
+    /// Stated sensitivity: give Formal the informal line, or Casual and Chat the polite one → that style's
+    /// expectation reddens.
     @Test(arguments: WritingStyle.allCases)
-    func languagePieceInsertsTheStyleOwnedLines(style: WritingStyle) {
-        let wordLine = "Output language must match the transcript language exactly, including mixed-language "
-            + "and code-switched text: keep every word in the language the speaker used"
-        let formal = style == .formal
-        let expectedWordLine = formal
-            ? wordLine + ", except an everyday word that has a standard word in the sentence's language, "
-                + "which takes that word (settings → настройки).\n"
-            : wordLine + ".\n"
-        let expectedYouLine = "An English you in the transcript, which has no form of address, takes the "
-            + (formal ? "polite" : "informal") + " form.\n"
+    func translationInsertsTheStyleEnglishYouLine(style: WritingStyle) {
+        let form = style == .formal ? "polite" : "informal"
         let translate = PromptBuilder().buildPrompt(
             raw: "hello",
             config: CleanupConfig(writingStyle: style, translationTargetLanguage: .ru, translate: true),
             context: PersonalizationContext(vocabulary: [])
         ).systemText
 
-        #expect(Self.plainSystemText(style: style).contains(expectedWordLine))
-        #expect(translate.contains(expectedYouLine))
+        #expect(translate.contains("An English you in the transcript, which has no form of address, takes the \(form) form.\n"))
     }
 }
