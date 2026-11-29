@@ -166,8 +166,8 @@ rule below holds for every sample.
 
 - **Casual** is the contract of "Taxonomy": the expected cleanup first, then the
   equally valid forms. The rules on scripts and units apply to every list.
-- **Formal** is the Casual list unless the Formal rule changes a word
-  (`PromptBuilder.styleLines(for:)` in `Sources/SlovoCore/Cleaner/PromptBuilder.swift`).
+- **Formal** is the Casual list unless the Formal rule changes a word (the
+  Formal style rule in `Sources/SlovoCore/Cleaner/PromptBuilder.swift`).
   The rule writes contractions out in full, replaces a slang or colloquial word with
   its neutral word and brings the grammar to its standard form. A technical term, an
   English term in mixed text and the form of address (du/Sie, tu/vous, ты/вы) never
@@ -180,10 +180,10 @@ rule below holds for every sample.
   with its contractions; a full stop that ends the text is dropped, and a final
   question or exclamation mark stays; a comma stays only where it carries
   meaning (a list, an address, before a contrast word, between two statements).
-- **Alternates.** Each alternate of the Casual list has a matching alternate at the
-  same position in the other two lists, in that style's form. An alternate that
-  fixes a reference fault goes into that style's list. A fix to one list is applied
-  to every list that copies it, in the same change.
+- **Alternates.** A new sample's Formal and Chat lists start as its Casual list in
+  that style's form, alternate for alternate. A valid output that a style's list
+  does not hold goes into that style's list alone. A fix of a fault the lists
+  share is applied to every list that copies it, in the same change.
 - **Baseline.** An edit to any list makes the recorded baseline entry stale, because
   the entry's dataset digest covers the whole file. `--baseline` then refuses the
   entry until `--write-baseline` rewrites it.

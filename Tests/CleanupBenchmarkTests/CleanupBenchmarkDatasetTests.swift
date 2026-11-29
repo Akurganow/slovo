@@ -7,12 +7,12 @@ import SlovoCore
 @Suite("Cleanup benchmark dataset")
 struct CleanupBenchmarkDatasetTests {
     /// Stated sensitivity: if the default benchmark silently falls back to an older
-    /// sample set, or a sample loses its reference list in any style, this count and
-    /// taxonomy check goes RED. A duplicated id makes the loader throw, so it fails this
-    /// test too.
-    @Test(arguments: WritingStyle.allCases)
-    func defaultDatasetLoadsPinnedSampleSuite(style: WritingStyle) throws {
-        let samples = try CleanupBenchmarkDefaults.samples(style: style)
+    /// sample set, this count and taxonomy check goes RED. A sample that loses its reference
+    /// list in any style, or a duplicated id, makes the loader throw on every decode, so
+    /// it fails this test too.
+    @Test
+    func defaultDatasetLoadsPinnedSampleSuite() throws {
+        let samples = try CleanupBenchmarkDefaults.samples(style: .casual)
 
         #expect(samples.count == 107)
         #expect(Self.countsByCategory(samples) == [
@@ -131,7 +131,7 @@ struct CleanupBenchmarkDatasetTests {
     /// list, in both file shapes. A decoder that defaults a missing style to Casual or accepts an
     /// empty list, and a loader that tries the array shape with `try?` and falls back to the
     /// object shape (the array case then reports a type mismatch of the whole file) → RED.
-    /// Keys the old format carried are ignored.
+    /// Keys the old format carried, and keys of `references` that name no style, are ignored.
     @Test
     func sampleNeedsAReferenceListForEachStyleAndOldKeysAreIgnored() throws {
         let raw = "Ну я сейчас проверяю, как работает диктовка."
@@ -161,8 +161,9 @@ struct CleanupBenchmarkDatasetTests {
             }
         }
 
+        let unknownStyle = referencesJSON([reference]).dropLast() + #", "legacy": ["z"]}"#
         let oldKeys = Data(
-            #"[{"id": "a", "raw": "\#(raw)", "references": \#(referencesJSON([reference])), "expectation": {"maxLengthRatio": 1.8}}]"#.utf8
+            #"[{"id": "a", "raw": "\#(raw)", "references": \#(unknownStyle), "expectation": {"maxLengthRatio": 1.8}}]"#.utf8
         )
         #expect(try CleanupBenchmarkSampleLoader.decode(oldKeys, style: .casual) == [
             CleanupBenchmarkSample(id: "a", raw: raw, references: [reference]),

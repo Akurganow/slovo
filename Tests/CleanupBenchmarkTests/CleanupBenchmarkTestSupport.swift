@@ -211,7 +211,6 @@ func referencesJSON(_ casual: [String], formal: [String]? = nil, chat: [String]?
 /// `transport`. Candidates `openrouter:good` and `openrouter:bad` become fakes named
 /// `fake:good` and `fake:bad`; `bad` answers with text the judge scores low.
 final class DriverFixture: Sendable {
-    /// The ids, categories and references are the fixture's own.
     static let samples = """
     {"samples": [
       {"id": "one", "category": "languages", "language": "ru", "raw": "Ну я сейчас проверяю, как работает диктовка.",

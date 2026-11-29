@@ -3,7 +3,7 @@ import SlovoCore
 
 public enum CleanupBenchmarkSampleLoader {
     private struct FileShape: Decodable {
-        let samples: [CleanupBenchmarkSample]
+        let samples: [CleanupBenchmarkSampleEntry]
     }
 
     /// Hands every sample the references of `style`. Refuses duplicate ids: every consumer keys
@@ -12,11 +12,11 @@ public enum CleanupBenchmarkSampleLoader {
     /// error reaches the caller.
     public static func decode(_ data: Data, style: WritingStyle) throws -> [CleanupBenchmarkSample] {
         let decoder = JSONDecoder()
-        decoder.userInfo[CleanupBenchmarkSample.styleKey] = style
         let firstByte = data.first { !" \t\r\n".utf8.contains($0) }
-        let samples = firstByte == UInt8(ascii: "[")
-            ? try decoder.decode([CleanupBenchmarkSample].self, from: data)
+        let entries = firstByte == UInt8(ascii: "[")
+            ? try decoder.decode([CleanupBenchmarkSampleEntry].self, from: data)
             : try decoder.decode(FileShape.self, from: data).samples
+        let samples = entries.map { $0.sample(style: style) }
         var seen = Set<String>()
         if let duplicate = samples.first(where: { !seen.insert($0.id).inserted }) {
             throw CleanupBenchmarkCommandError.duplicateSampleId(duplicate.id)

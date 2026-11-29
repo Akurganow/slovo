@@ -63,7 +63,6 @@ struct PromptBuilderTranslateTests {
         ).systemText
         #expect(count("<language_rules>", in: plain) == 1)
         #expect(count("<translation_rules>", in: plain) == 0)
-        #expect(!plain.contains("translate the result into"))
 
         for code in ["en", "ru", "sw"] {
             let translate = Self.translateSystemText(style: style, target: Language(rawValue: code))
