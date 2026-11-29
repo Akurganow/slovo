@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.40.0] - 2026-11-29
+
+### Added
+
+- Give each writing style its own examples and references and build the cleanup prompt from pieces (#269)
+
 ## [0.39.1] - 2026-11-25
 
 ### Fixed
