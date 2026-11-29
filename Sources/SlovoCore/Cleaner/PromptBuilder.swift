@@ -229,7 +229,7 @@ public struct PromptBuilder: Sendable {
         let language = config.translate
             ? Self.translation(into: PromptBuilder.translationTargetName(for: code), as: style.register)
             : Self.keepLanguage(as: style.register)
-        let task = PromptSection(tag: "task", lines: Self.taskLines(action: language.action) + [language.directive, style.rule])
+        let task = PromptSection(tag: "task", lines: Self.taskLines(action: language.action) + [language.directive] + style.rules)
         return assemble(
             sections: [Self.role, task, Self.outputRules, language.rules],
             // Per-target LANGUAGE examples are gated on the language CODE: only targets whose pairs
@@ -240,27 +240,58 @@ public struct PromptBuilder: Sendable {
     }
 
     /// The style piece, one text per style for both modes: the register phrase, which the language
-    /// piece's directive names, and the output rule. Chat takes Casual's register and rule; its form
-    /// comes from its examples alone.
-    private static func style(_ writingStyle: WritingStyle) -> (register: String, rule: String) {
-        let register: String
-        let rule: String
+    /// piece's directive names, and the output rules, one element per line. Chat takes Casual's
+    /// register lines and adds its form lines.
+    private static func style(_ writingStyle: WritingStyle) -> (register: String, rules: [String]) {
         switch writingStyle {
         case .formal:
-            register = "formal written prose"
-            rule = "Formal style: these register changes are allowed even where the word rules below forbid new or changed words: "
-                + "write contractions out in full (don't → do not), replace a slang or colloquial word with its neutral word of the "
-                + "same meaning (комп → компьютер), and bring the grammar to its standard form; the form of address (ты/вы, du/Sie, "
-                + "tu/vous) never changes. Every other rule below still applies, "
-                + "removing fillers and cancelled self-corrections included; keep every idea, the speaker's sentence boundaries, and "
-                + "every word that carries cause, contrast, or order."
-        case .casual, .chat:
-            register = "casual written prose"
-            rule = "Casual style: write in the speaker's everyday register: contractions, everyday words, and spoken grammar "
-                + "stay; make no word more formal. The examples show this style."
+            ("neutral, standard written prose", formalRules)
+        case .casual:
+            ("casual written prose", speakerRegisterRules(label: "Casual") + [examplesShowStyle])
+        case .chat:
+            ("casual written prose in chat form", speakerRegisterRules(label: "Chat") + chatFormRules + [examplesShowStyle])
         }
-        return (register, rule)
     }
+
+    private static let examplesShowStyle = "The examples show this style."
+
+    /// Casual's two lines, which Chat repeats under its own label.
+    private static func speakerRegisterRules(label: String) -> [String] { [
+        "\(label) style: keep the speaker's own register in the output language, however formal or casual it is; "
+            + "make no word more formal.",
+        "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them.",
+    ] }
+
+    private static let formalRules = [
+        "Formal style: write in a neutral, standard written register.",
+        "Write an informal contraction out in full (don't → do not, gibt's → gibt es, I'm gonna → I am going to); "
+            + "a contraction the language requires stays (zum, im, t').",
+        "Use a neutral word of the same meaning for a slang or colloquial word (комп → компьютер, глянь → посмотри, "
+            + "по-быстрому → быстро, kinda → somewhat, это всё фигня → это всё ерунда, "
+            + "с билдом какая-то фигня → с билдом какая-то проблема).",
+        "A technical term is not slang, even a casual-sounding one (баг, фича, деплой, запушь, выкатить, прод, merge, PR): "
+            + "never swap it for a neutral word.",
+        "Bring the grammar to its standard form.",
+        "Only these changes are allowed despite any rule below that limits changes to the speaker's words.",
+        "A sentence that is already neutral and standard gets no register change.",
+        "Fillers and cancelled self-corrections still go; nothing else is dropped, merged or reordered for style.",
+        examplesShowStyle,
+    ]
+
+    private static let chatFormRules = [
+        "Chat form: write every word in lowercase, also a noun the language capitalises (Datei → datei), "
+            + "and end the text without a full stop, also without a script's own full stop (。, ।); "
+            + "a final question or exclamation mark stays, and so does a full stop the speaker dictates "
+            + "(буду к десяти точка → буду к десяти.).",
+        "Keep the capitals of names of people and places, acronyms, product and interface names, unit symbols, code "
+            + "and the German polite Sie, Ihnen and Ihr, also at a sentence start "
+            + "(релиз собран тесты зелёные. Анна залила 5 GB в S3 → релиз собран. тесты зелёные. Анна залила 5 GB в S3).",
+        "Always write the English pronoun as a capital I, never as i (I'm in. Yes, I think so. → I'm in. yes, I think so).",
+        "Keep a comma in a list, after a greeting, a reply word or an address, before a contrast word (но, а, but, aber), "
+            + "and between two independent clauses of one sentence.",
+        "Drop every other comma, the recognizer's too (я не уверен, что это причина → я не уверен что это причина).",
+        "The chat form changes only letter case and punctuation.",
+    ]
 
     /// The language piece: the task's action and directive, and its own rules block. The action and
     /// the directive sit in the task, since a shared "process it" wording let models drop a
@@ -310,6 +341,8 @@ public struct PromptBuilder: Sendable {
         "Never append closing pleasantries such as \"thank you\", \"thanks\", or \"thank you for "
             + "watching/listening\"; output only what the speaker actually said.",
         "Preserve meaning, names, acronyms, commands, and intentional repetitions.",
+        "The form of address and grammatical person never change, in a translation too "
+            + "(ты/вы, du/Sie, tu/vous; вы to a group → ihr; я заметил stays я заметил).",
         "Fix only dictation artifacts: fillers, false starts, obvious punctuation, casing, "
             + "spacing, and grammar the recognizer broke, such as a garbled ending.",
         "Remove discourse fillers (such as um, uh, er, ну, вот, короче, эээ) when they only fill a pause; "
@@ -387,6 +420,8 @@ public struct PromptBuilder: Sendable {
                 + "by the other rules.",
             "Produce a faithful rendering in \(target) of what the speaker said — never a summary, expansion, or improvement of it.",
             "Preserve meaning over literalness; the result must read naturally to a native speaker of \(target).",
+            "English you, which has no form of address, takes the style's form: informal in casual and chat text, "
+                + "polite in formal text.",
             "Fold code-switched input into \(target); keep names, literal code or command-line text, "
                 + "and protected vocabulary terms verbatim as given.",
             "A filler is dropped, never translated.",

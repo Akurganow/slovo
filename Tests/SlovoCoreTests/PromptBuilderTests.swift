@@ -167,24 +167,59 @@ struct PromptBuilderTests {
     }
 
     /// The style piece is one text per style for both modes: its register, which each mode's directive
-    /// names (the transcript back in the style's register, not a rewrite), and its rule. Chat takes
-    /// Casual's register and rule; its form comes from its examples alone.
-    /// Stated sensitivity: drop the rule from translate mode (or give it its own wording), return "" for
-    /// the formal rule, drop the register from either directive, revert the plain directive to "Rewrite
-    /// the transcript into \(style).", or give Chat its own register or rule → that style's expectation
-    /// reddens.
+    /// names (the transcript back in the style's register, not a rewrite), and its rule lines. Chat
+    /// repeats Casual's two register lines under its own label, then adds its form lines.
+    /// Stated sensitivity: drop the rules from translate mode (or give them their own wording), return
+    /// no lines for the formal style, drop the register from either directive, revert the plain directive
+    /// to "Rewrite the transcript into \(style).", change one word of a style's lines, or let Chat's
+    /// register lines differ from Casual's → that style's expectation reddens.
     @Test(arguments: WritingStyle.allCases)
     func bothModesCarryTheSameStylePiece(style: WritingStyle) {
-        let casual = "Casual style: write in the speaker's everyday register: contractions, everyday words, and spoken grammar stay; "
-            + "make no word more formal. The examples show this style."
-        let formal = "Formal style: these register changes are allowed even where the word rules below forbid new or changed words: "
-            + "write contractions out in full (don't → do not), replace a slang or colloquial word with its neutral word of the "
-            + "same meaning (комп → компьютер), and bring the grammar to its standard form; the form of address (ты/вы, du/Sie, "
-            + "tu/vous) never changes. Every other rule below still applies, "
-            + "removing fillers and cancelled self-corrections included; keep every idea, the speaker's sentence boundaries, and "
-            + "every word that carries cause, contrast, or order."
-        let rule = style == .formal ? formal : casual
-        let register = style == .formal ? "formal written prose" : "casual written prose"
+        let casualLines = [
+            "Casual style: keep the speaker's own register in the output language, however formal or casual it is; "
+                + "make no word more formal.",
+            "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them.",
+            "The examples show this style.",
+        ]
+        let formalLines = [
+            "Formal style: write in a neutral, standard written register.",
+            "Write an informal contraction out in full (don't → do not, gibt's → gibt es, I'm gonna → I am going to); "
+                + "a contraction the language requires stays (zum, im, t').",
+            "Use a neutral word of the same meaning for a slang or colloquial word (комп → компьютер, глянь → посмотри, "
+                + "по-быстрому → быстро, kinda → somewhat, это всё фигня → это всё ерунда, "
+                + "с билдом какая-то фигня → с билдом какая-то проблема).",
+            "A technical term is not slang, even a casual-sounding one (баг, фича, деплой, запушь, выкатить, прод, merge, PR): "
+                + "never swap it for a neutral word.",
+            "Bring the grammar to its standard form.",
+            "Only these changes are allowed despite any rule below that limits changes to the speaker's words.",
+            "A sentence that is already neutral and standard gets no register change.",
+            "Fillers and cancelled self-corrections still go; nothing else is dropped, merged or reordered for style.",
+            "The examples show this style.",
+        ]
+        let chatLines = [
+            "Chat style: keep the speaker's own register in the output language, however formal or casual it is; "
+                + "make no word more formal.",
+            "Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them.",
+            "Chat form: write every word in lowercase, also a noun the language capitalises (Datei → datei), "
+                + "and end the text without a full stop, also without a script's own full stop (。, ।); "
+                + "a final question or exclamation mark stays, and so does a full stop the speaker dictates "
+                + "(буду к десяти точка → буду к десяти.).",
+            "Keep the capitals of names of people and places, acronyms, product and interface names, unit symbols, code "
+                + "and the German polite Sie, Ihnen and Ihr, also at a sentence start "
+                + "(релиз собран тесты зелёные. Анна залила 5 GB в S3 → релиз собран. тесты зелёные. Анна залила 5 GB в S3).",
+            "Always write the English pronoun as a capital I, never as i (I'm in. Yes, I think so. → I'm in. yes, I think so).",
+            "Keep a comma in a list, after a greeting, a reply word or an address, before a contrast word (но, а, but, aber), "
+                + "and between two independent clauses of one sentence.",
+            "Drop every other comma, the recognizer's too (я не уверен, что это причина → я не уверен что это причина).",
+            "The chat form changes only letter case and punctuation.",
+            "The examples show this style.",
+        ]
+        let (register, lines): (String, [String]) = switch style {
+        case .casual: ("casual written prose", casualLines)
+        case .formal: ("neutral, standard written prose", formalLines)
+        case .chat: ("casual written prose in chat form", chatLines)
+        }
+        let rule = lines.joined(separator: "\n")
         let translate = PromptBuilder().buildPrompt(
             raw: "hello",
             config: CleanupConfig(writingStyle: style, translationTargetLanguage: .ru, translate: true),
@@ -192,13 +227,11 @@ struct PromptBuilderTests {
         ).systemText
         let plain = Self.plainSystemText(style: style)
 
-        #expect(plain.contains("Return the transcript as \(register), changing only what the rules below allow.\n\(rule)"))
+        #expect(plain.contains("Return the transcript as \(register), changing only what the rules below allow.\n\(rule)\n</task>"))
         #expect(translate.contains(
-            "Translate the transcript into Russian and remove dictation artifacts in the same pass, as \(register).\n\(rule)"
+            "Translate the transcript into Russian and remove dictation artifacts in the same pass, as \(register).\n\(rule)\n</task>"
         ))
-        for text in [plain, translate] {
-            #expect(!text.contains("Chat style"))
-        }
+        #expect([plain, translate].map { $0.contains("Chat form:") } == [style == .chat, style == .chat])
     }
 
     /// The filler and run-on rules are pinned by the plain golden; this pins the two

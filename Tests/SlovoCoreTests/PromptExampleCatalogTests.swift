@@ -42,8 +42,8 @@ struct PromptExampleCatalogTests {
             "Добавь unit test для HTTP client.",
             "Переведи release notes на английский и запушь PR в GitHub.",
             "Помоги мне сформулировать на английском название и описание для тикета. Я хочу сделать агентскую систему, "
-                + "которая следит за новыми тикетами по label или JQL и проверяет, что они заполнены по шаблонам из Confluence: "
-                + "для бага это steps to reproduce, а для improvement и task — Definition of Done. Шаблоны команда готовит вручную.",
+                + "которая следит за новыми тикетами по label или JQL и проверяет, что они заполнены по шаблонам из Confluence. "
+                + "Для бага это steps to reproduce, а для improvement и task это definition of done. Шаблоны команда готовит вручную.",
             "Can you help me draft an email to my landlord? The heating has been broken since Monday, "
                 + "and I already called the building manager twice, and if it is not fixed by Friday, "
                 + "I will have to withhold part of the rent.",
@@ -119,7 +119,7 @@ struct PromptExampleCatalogTests {
         #expect(cleanup[.casual]?.first?.output == "1, 2, 3, проверяем, 1, 2, 3.")
         #expect(cleanup[.chat]?.first?.output == "1, 2, 3, проверяем, 1, 2, 3")
         #expect(cleanup[.casual]?[5].output == "По плану мы сначала обновляем зависимости. Потом гоняем тесты, и если всё зелёное, выкатываем на прод.")
-        #expect(cleanup[.formal]?[5].output == "По плану мы сначала обновляем зависимости. Потом запускаем тесты, и если всё успешно, выпускаем в продакшен.")
+        #expect(cleanup[.formal]?[5].output == "По плану мы сначала обновляем зависимости. Потом запускаем тесты, и если всё зелёное, выкатываем на прод.")
     }
 
     /// Stated sensitivity: a catalog that picks the set without the style (always casual), drops
