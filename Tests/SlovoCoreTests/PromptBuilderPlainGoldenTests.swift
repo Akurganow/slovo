@@ -57,7 +57,8 @@ Return the transcript as casual written prose, changing only what the rules belo
 Casual style: keep the speaker's own register in the output language, however formal or casual it is; make no word more formal.
 Contractions, everyday and slang words, and spoken grammar stay as casual as the speaker said them; a filler still goes.
 Beyond dictation artifacts and the written forms the rules below ask for, change nothing.
-Restore the punctuation dictation leaves out (релиз собран тесты зелёные → Релиз собран. Тесты зелёные.).
+Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one \
+(релиз собран тесты зелёные → Релиз собран. Тесты зелёные.).
 The examples show this style.
 </task>
 <output_rules>

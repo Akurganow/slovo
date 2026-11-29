@@ -286,7 +286,8 @@ public struct PromptBuilder: Sendable {
     private static let examplesShowStyle = "The examples show this style."
 
     private static let restorePunctuationRule =
-        "Restore the punctuation dictation leaves out (релиз собран тесты зелёные → Релиз собран. Тесты зелёные.)."
+        "Restore the punctuation dictation leaves out, and start each sentence with a capital letter where the script has one "
+        + "(релиз собран тесты зелёные → Релиз собран. Тесты зелёные.)."
 
     /// The keep-language word line up to its last clause, which the styles end differently.
     private static let keepWordsLine = "Output language must match the transcript language exactly, including mixed-language "
@@ -305,8 +306,7 @@ public struct PromptBuilder: Sendable {
     ] }
 
     private static let formalRules = [
-        "Formal style: write the speaker's own words in a neutral, standard written register; "
-            + "a phrase the speaker quotes or discusses as text keeps its words.",
+        "Formal style: write in a neutral, standard written register.",
         "Write an informal contraction out in full (don't → do not, gibt's → gibt es, I'm gonna → I am going to); "
             + "a contraction the language requires stays (zum, im, t').",
         "Use a neutral word of the same meaning for a slang or colloquial word (комп → компьютер, глянь → посмотри, "
@@ -315,6 +315,7 @@ public struct PromptBuilder: Sendable {
         "A technical term is not slang, even a casual-sounding one (баг, фича, деплой, запушь, выкатить, прод, merge, PR): "
             + "never swap it for a neutral word.",
         "Bring the grammar to its standard form.",
+        "A phrase the speaker quotes or discusses as text keeps its words; the register changes apply to the rest.",
         "A sentence that is already neutral and standard gets no register change.",
         "Beyond dictation artifacts, the written forms the rules below ask for and these register changes, change nothing; "
             + "fillers and cancelled self-corrections still go, and nothing else is dropped, merged or reordered for style.",
