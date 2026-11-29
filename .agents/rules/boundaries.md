@@ -14,7 +14,7 @@ one key inside an ordinary file, lives only in this table.
 | `CHANGELOG.md` | The release pipeline writes each section from the merged commit headers | `docs/release-ci.md`, "Changelog" |
 | The keys `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist` | The release pipeline stamps the version. Nobody moves a version by hand | `docs/release-ci.md`, "Versioning"; `CONTRIBUTING.md`, "Packaging" |
 | Tags `v*` | Only the release pipeline creates them | `docs/release-ci.md`, "Why one run does everything (no PAT, no double-fire)" |
-| `Benchmarks/cleanup/baseline.json` | The benchmark command writes it, and the cleanup benchmark workflow records it on `main`. Never edited by hand | `docs/release-ci.md`, "Cleanup benchmark" |
+| `Benchmarks/cleanup/baseline.json`, `Benchmarks/cleanup/baseline-formal.json`, `Benchmarks/cleanup/baseline-chat.json` | One baseline per writing style. The benchmark command writes each, and the cleanup benchmark workflow records them on `main`. Never edited by hand | `docs/release-ci.md`, "Cleanup benchmark" |
 | `data/seed*.sql`, `data/*.db*` | Personal vocabulary and the local database. Never committed | `.gitignore`; `AGENTS.md`, "Before you open a pull request" |
 | `secrets/`, `.env*`, `*.key`, `*.pem`, `*.p12`, `*.p8`, `*.token`, `credentials*.json`, `id_rsa*` | Key material and credentials. Never committed | `.gitignore`; `AGENTS.md`, "Before you open a pull request" |
 

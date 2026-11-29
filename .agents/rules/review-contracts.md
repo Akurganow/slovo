@@ -349,10 +349,13 @@ is a file's content, the entry names the file.
   key holds no deploy key and no write token. Only the `record` job names the
   `release-push` environment and holds `contents: write` and `pull-requests: write`.
 - A degradation or a stale baseline ends the `benchmark` job green with its
-  `outcome` set. A real error, a refused push or a refused pull-request
-  creation turns the run red. No step of the
+  `outcome` set in the style's `outcome.txt`, which its artifact carries. A real
+  error, a refused push or a refused pull-request creation turns the run red. No step of the
   workflow sets `continue-on-error`. The record commit is made only while `main`'s
   tip is the commit the run started from.
+- The `benchmark` matrix sets `fail-fast: false`, so a failed style cancels no
+  other style's paid run. `record` reads every style of the matrix and fails when a
+  style's outcome file is missing, so no style is committed alone.
 - The headers `chore(benchmark): record the cleanup baseline for …`,
   `chore(benchmark): re-record the cleanup baseline for …` and
   `chore(benchmark): accept the degraded cleanup baseline for …` are

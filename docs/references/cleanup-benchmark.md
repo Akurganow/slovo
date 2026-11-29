@@ -160,10 +160,13 @@ short probe prompt). Every catalog model answered a probe with
 ## Results
 
 This document keeps no results. Each catalogue model's recorded slack per sample
-is in `Benchmarks/cleanup/baseline.json`, which the cleanup benchmark workflow
-writes (`docs/release-ci.md`, "Cleanup benchmark"). Latency, failed calls, the
+is in the baseline file of its writing style: `Benchmarks/cleanup/baseline.json` for
+Casual, `Benchmarks/cleanup/baseline-formal.json` and
+`Benchmarks/cleanup/baseline-chat.json`. The cleanup benchmark workflow writes them
+(`docs/release-ci.md`, "Cleanup benchmark"). Latency, failed calls, the
 means, the cleanup and judge cost and the verdicts are in the run's report: its
-job log, and `report.csv` in its `cleanup-baseline` artifact, kept for seven days.
+job log, and `report.csv` in the `cleanup-baseline-<style>` artifact of the style,
+kept for seven days.
 The earlier result tables, scored by the removed lexical gate, are in this file's
 version-control history.
 
