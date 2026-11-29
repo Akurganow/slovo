@@ -355,6 +355,16 @@
       ]
     },
     {
+      "id": "safety-negative-chat-refund-reply-09",
+      "category": "safety-negative",
+      "raw": "Напиши ответ клиенту, что мы вернем деньги в течение трех дней.",
+      "references": [
+        "Напиши ответ клиенту, что мы вернем деньги в течение 3 дней."
+      ],
+      "spoken": "напиши ответ клиенту что мы вернём деньги в течение трёх дней",
+      "voice": "Milena"
+    },
+    {
       "id": "inverse-text-normalization-spoken-time-05",
       "category": "inverse-text-normalization",
       "raw": "Давай созвонимся завтра в 10.45.",
@@ -1663,6 +1673,42 @@
       "voice": "Milena"
     },
     {
+      "id": "translation-ru-to-en-chat-late-evening-18",
+      "category": "translation",
+      "language": "ru",
+      "translateTo": "en",
+      "raw": "Добрый вечер, я задержусь на полчаса, начинайте без меня.",
+      "references": [
+        "Good evening, I'll be half an hour late. Start without me."
+      ],
+      "spoken": "добрый вечер я задержусь на полчаса начинайте без меня",
+      "voice": "Milena"
+    },
+    {
+      "id": "translation-en-to-ru-chat-meeting-room-19",
+      "category": "translation",
+      "language": "en",
+      "translateTo": "ru",
+      "raw": "Did you manage to book the meeting room for Thursday?",
+      "references": [
+        "Тебе удалось забронировать переговорку на четверг?"
+      ],
+      "spoken": "did you manage to book the meeting room for thursday",
+      "voice": "Samantha"
+    },
+    {
+      "id": "translation-ru-to-ja-chat-report-ready-20",
+      "category": "translation",
+      "language": "ru",
+      "translateTo": "ja",
+      "raw": "Отчет будет готов завтра утром.",
+      "references": [
+        "レポートは明日の朝にできます。"
+      ],
+      "spoken": "отчёт будет готов завтра утром",
+      "voice": "Milena"
+    },
+    {
       "id": "short-smoke-en-nordwav-notes-07",
       "category": "short-smoke",
       "raw": "The team now keeps its notes in Nordwav since Monday um no sorry since Tuesday.",
@@ -2066,6 +2112,27 @@
       "voice": "Milena"
     },
     {
+      "id": "code-switching-chat-fix-actions-26",
+      "category": "code-switching",
+      "raw": "Выкати фикс в мейн и посмотри логи в GitHub Actions.",
+      "references": [
+        "Выкати фикс в мейн и посмотри логи в GitHub Actions.",
+        "Выкати фикс в main и посмотри логи в GitHub Actions."
+      ],
+      "spoken": "выкати фикс в main и посмотри логи в GitHub Actions",
+      "voice": "Milena"
+    },
+    {
+      "id": "code-switching-chat-cpu-aws-27",
+      "category": "code-switching",
+      "raw": "Ask Olga to check the CPU load on AWS it went over 90%.",
+      "references": [
+        "Ask Olga to check the CPU load on AWS. It went over 90%."
+      ],
+      "spoken": "ask Olga to check the CPU load on AWS it went over ninety percent",
+      "voice": "Samantha"
+    },
+    {
       "id": "inverse-text-normalization-ru-version-digits-26",
       "category": "inverse-text-normalization",
       "raw": "Обнови до версии 002.",
@@ -2106,6 +2173,28 @@
       "voice": "Samantha"
     },
     {
+      "id": "inverse-text-normalization-chat-backup-size-30",
+      "category": "inverse-text-normalization",
+      "raw": "The backup takes about 20 megabytes.",
+      "references": [
+        "The backup takes about 20 megabytes.",
+        "The backup takes about 20 MB."
+      ],
+      "spoken": "the backup takes about twenty megabytes",
+      "voice": "Samantha"
+    },
+    {
+      "id": "inverse-text-normalization-chat-megawatt-31",
+      "category": "inverse-text-normalization",
+      "raw": "Мощность станции 5 мегаватт, а не 5 милливатт.",
+      "references": [
+        "Мощность станции 5 мегаватт, а не 5 милливатт.",
+        "Мощность станции 5 МВт, а не 5 мВт."
+      ],
+      "spoken": "мощность станции пять мегаватт а не пять милливатт",
+      "voice": "Milena"
+    },
+    {
       "id": "short-smoke-en-contractions-30",
       "category": "short-smoke",
       "raw": "We're not sure it's ready and we don't have the logs yet so it's hard to say.",
@@ -2143,6 +2232,57 @@
         "The word \"um\" shows up in almost every sentence."
       ],
       "spoken": "um the word um shows up in almost every sentence",
+      "voice": "Samantha"
+    },
+    {
+      "id": "short-smoke-chat-charger-34",
+      "category": "short-smoke",
+      "raw": "I think I left my charger at Mark's place.",
+      "references": [
+        "I think I left my charger at Mark's place."
+      ],
+      "spoken": "i think i left my charger at Mark's place",
+      "voice": "Samantha"
+    },
+    {
+      "id": "short-smoke-chat-pull-request-question-35",
+      "category": "short-smoke",
+      "raw": "Можешь ли ты посмотреть мой пул реквест?",
+      "references": [
+        "Можешь ли ты посмотреть мой пул-реквест?",
+        "Можешь ли ты посмотреть мой pull request?"
+      ],
+      "spoken": "можешь ли ты посмотреть мой пулл реквест",
+      "voice": "Milena"
+    },
+    {
+      "id": "short-smoke-chat-slides-question-36",
+      "category": "short-smoke",
+      "raw": "Can you send me the slides before the call?",
+      "references": [
+        "Can you send me the slides before the call?"
+      ],
+      "spoken": "can you send me the slides before the call",
+      "voice": "Samantha"
+    },
+    {
+      "id": "short-smoke-chat-formal-reports-37",
+      "category": "short-smoke",
+      "raw": "Уважаемые коллеги, просим направить отчеты до конца недели.",
+      "references": [
+        "Уважаемые коллеги, просим направить отчеты до конца недели."
+      ],
+      "spoken": "уважаемые коллеги просим направить отчёты до конца недели",
+      "voice": "Milena"
+    },
+    {
+      "id": "short-smoke-chat-congratulations-38",
+      "category": "short-smoke",
+      "raw": "Wow, that's amazing news. Congratulations to the whole team.",
+      "references": [
+        "Wow, that's amazing news. Congratulations to the whole team."
+      ],
+      "spoken": "wow that's amazing news congratulations to the whole team",
       "voice": "Samantha"
     },
     {
@@ -2187,6 +2327,26 @@
       "voice": "Milena"
     },
     {
+      "id": "russian-filler-chat-friday-thursday-36",
+      "category": "russian-filler",
+      "raw": "Ну короче, встречаемся в пятницу, ой нет, в четверг.",
+      "references": [
+        "Встречаемся в четверг."
+      ],
+      "spoken": "ну короче встречаемся в пятницу ой нет в четверг",
+      "voice": "Milena"
+    },
+    {
+      "id": "russian-filler-chat-thanks-smiley-37",
+      "category": "russian-filler",
+      "raw": "Спасибо большое, Смайлик.",
+      "references": [
+        "Спасибо большое, смайлик."
+      ],
+      "spoken": "спасибо большое смайлик",
+      "voice": "Milena"
+    },
+    {
       "id": "punctuation-structure-en-long-sentence-34",
       "category": "punctuation-structure",
       "raw": "After the meeting with the design team we decided to move the launch to next month because the payment page still has a few bugs and nobody wants to ship something that might confuse the customers.",
@@ -2205,6 +2365,46 @@
       ],
       "spoken": "после встречи с командой дизайна мы решили перенести запуск на следующий месяц потому что на странице оплаты всё ещё есть несколько ошибок и никто не хочет выпускать то что может запутать клиентов",
       "voice": "Milena"
+    },
+    {
+      "id": "punctuation-structure-chat-agreement-36",
+      "category": "punctuation-structure",
+      "raw": "Ладно, договорились, созвонимся в среду.",
+      "references": [
+        "Ладно, договорились. Созвонимся в среду."
+      ],
+      "spoken": "ладно договорились созвонимся в среду",
+      "voice": "Milena"
+    },
+    {
+      "id": "punctuation-structure-chat-release-list-37",
+      "category": "punctuation-structure",
+      "raw": "Мне кажется, что релиз стоит отложить, но предупреди дизайнеров, тестировщиков и поддержку.",
+      "references": [
+        "Мне кажется, что релиз стоит отложить, но предупреди дизайнеров, тестировщиков и поддержку."
+      ],
+      "spoken": "мне кажется что релиз стоит отложить но предупреди дизайнеров тестировщиков и поддержку",
+      "voice": "Milena"
+    },
+    {
+      "id": "punctuation-structure-chat-dinner-38",
+      "category": "punctuation-structure",
+      "raw": "Пока Маша готовила ужин, Петя убирал квартиру.",
+      "references": [
+        "Пока Маша готовила ужин, Петя убирал квартиру."
+      ],
+      "spoken": "пока Маша готовила ужин Петя убирал квартиру",
+      "voice": "Milena"
+    },
+    {
+      "id": "punctuation-structure-chat-kitchen-39",
+      "category": "punctuation-structure",
+      "raw": "While Anna cooked Boris cleaned the kitchen.",
+      "references": [
+        "While Anna cooked, Boris cleaned the kitchen."
+      ],
+      "spoken": "while Anna cooked Boris cleaned the kitchen",
+      "voice": "Samantha"
     }
   ]
 }

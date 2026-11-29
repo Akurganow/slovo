@@ -41,6 +41,7 @@ Each passes when `Scripts/lint.sh` prints `--- PASS: <stage>` for it.
 | `explicit-target-imports` | Every module imports only the targets it declares as dependencies. The build of `swift-build` does not check this |
 | `bash-syntax:<script>` | `bash -n` parses each script under `Scripts/` |
 | `plist-lint` | `plutil -lint` parses `Resources/Info.plist` and `slovo.entitlements` |
+| `prompt-examples-schema` | `xmllint --schema` validates every file under `Sources/SlovoCore/Resources/PromptExamples` against `Lint/schemas/prompt-examples.xsd`: the root, the element order, and one non-empty text per style |
 | `ast-grep-scan` | No file under the scanned paths holds a construct that a rule under `Lint/rules/` bans. `sgconfig.yml` lists the rules, and every rule has severity `error` |
 | `swiftlint-strict` | SwiftLint's command plugin lints the configuration's whole `included:` set in strict mode, `Package.swift` among it, so a warning fails |
 | `swiftlint-compiler-log` | After every Swift file under `Sources` and `Tools` is touched, a verbose build exits 0, writes its log to `.build/swiftlint-compiler.log`, and prints the modules with a compiler invocation in it. That every analyzed file has one is checked by `swiftlint-analyze` |
@@ -49,12 +50,12 @@ Each passes when `Scripts/lint.sh` prints `--- PASS: <stage>` for it.
 ### What needs the toolchain, and what writes
 
 - `bash -n` needs nothing but a shell, so it can run anywhere and be
-  confirmed. `plutil -lint` needs macOS, not the toolchain. `ast-grep-scan`
+  confirmed. `plutil -lint` and `xmllint` need macOS, not the toolchain. `ast-grep-scan`
   needs only the ast-grep binary, at the version `.github/workflows/swift.yml`
   installs. Every other stage needs the toolchain `CONTRIBUTING.md`,
   "Development Setup", requires.
-- `bash -n`, `plutil -lint` and `ast-grep-scan` write nothing, so they may run
-  in place.
+- `bash -n`, `plutil -lint`, `xmllint` and `ast-grep-scan` write nothing, so
+  they may run in place.
 - Every other stage writes. Builds, tests and plugins write under `.build/`,
   which version control ignores. `Scripts/check-cleanup-benchmark-cli.sh`
   writes to the temporary directory. `swiftlint-compiler-log` touches the
@@ -186,6 +187,6 @@ cannot exist on a green `main`.
   proves that toolchain only ("What a result may claim").
 
 This file describes `.github/workflows/swift.yml`, `Scripts/diagnose.sh`,
-`Scripts/lint.sh`, `sgconfig.yml`, `Lint/rules/`,
+`Scripts/lint.sh`, `sgconfig.yml`, `Lint/rules/`, `Lint/schemas/`,
 `.github/workflows/cleanup-benchmark.yml` and the workflows they serve.
 Where CI and this file disagree, CI is right and this file is stale.

@@ -12,27 +12,44 @@ public struct PromptExample: Equatable, Sendable {
     }
 }
 
-/// The few-shot example sets bundled with the app. The XML resource in the
-/// repository is the source of truth; the build imports it into the app bundle
-/// and it is parsed exactly once here. A missing resource BUNDLE, missing XML,
-/// or malformed XML all degrade to empty sets — prompts still work, only
-/// without examples — and the test suite pins the bundled resource's content,
-/// so breakage surfaces in CI, not as a runtime failure while the user dictates.
+/// The few-shot example sets bundled with the app. The `PromptExamples` folder in the repository is the
+/// source of truth (`Lint/schemas/prompt-examples.xsd` describes it); the build copies it into the app
+/// bundle and it is read exactly once here. A missing resource BUNDLE or folder, or an unreadable or
+/// malformed file, degrades to empty sets — prompts still work, only without examples — and the test
+/// suite pins the bundled content, so breakage surfaces in CI, not as a runtime failure while the user
+/// dictates. `examples(style:target:)` is the only way a prompt reads a set.
 public struct PromptExampleCatalog: Sendable {
     /// Language-neutral examples (mathematical notation) rendered in BOTH
     /// modes and for every translation target: their outputs carry no prose
     /// in a fixed language, so they need no per-language verification.
-    public let shared: [PromptExample]
-    public let cleanup: [PromptExample]
+    let shared: [PromptExample]
+    let cleanup: [WritingStyle: [PromptExample]]
     /// Per-target translation examples keyed by recognition language CODE
     /// ("en", "es", …), never by display name — codes are the stable wire
     /// values, display names are presentation.
-    public let translation: [String: [PromptExample]]
+    let translation: [String: [WritingStyle: [PromptExample]]]
 
-    public init(cleanup: [PromptExample], translation: [String: [PromptExample]], shared: [PromptExample] = []) {
+    public init(
+        shared: [PromptExample] = [],
+        cleanup: [WritingStyle: [PromptExample]] = [:],
+        translation: [String: [WritingStyle: [PromptExample]]] = [:]
+    ) {
         self.shared = shared
         self.cleanup = cleanup
         self.translation = translation
+    }
+
+    /// The examples a prompt renders: the shared ones first, so the set's own hardest examples keep the
+    /// few-shot recency slots, then the style's set. A nil `target` is plain mode; a code is translate
+    /// mode, and a code without a set of its own gets the shared examples only.
+    public func examples(style: WritingStyle, target: String?) -> [PromptExample] {
+        let own: [PromptExample]?
+        if let target {
+            own = translation[target]?[style]
+        } else {
+            own = cleanup[style]
+        }
+        return shared + (own ?? [])
     }
 
     public static let bundled: PromptExampleCatalog = load()
@@ -41,37 +58,52 @@ public struct PromptExampleCatalog: Sendable {
 
     private static func load() -> PromptExampleCatalog {
         guard
-            let url = SlovoCoreResourceBundle.resolve()?.url(forResource: "PromptExamples", withExtension: "xml"),
-            let document = try? XMLDocument(contentsOf: url),
-            let root = document.rootElement()
+            let root = SlovoCoreResourceBundle.resolve()?.url(forResource: "PromptExamples", withExtension: nil),
+            let catalog = try? read(folder: root)
         else {
             // The degradation is deliberate but must not be invisible: one static,
             // payload-free line makes a staging regression diagnosable in the field.
             diagnosticLog.error("prompt examples resource missing or unreadable; prompts run example-free")
-            return PromptExampleCatalog(cleanup: [], translation: [:])
+            return PromptExampleCatalog()
         }
-        let shared = root.elements(forName: "shared").first.map(examples(in:)) ?? []
-        let cleanup = root.elements(forName: "cleanup").first.map(examples(in:)) ?? []
-        var translation: [String: [PromptExample]] = [:]
-        let targets = root.elements(forName: "translation").first?.elements(forName: "target") ?? []
-        for target in targets {
-            guard let code = target.attribute(forName: "code")?.stringValue, !code.isEmpty else { continue }
-            let pairs = examples(in: target)
-            if !pairs.isEmpty {
-                translation[code] = pairs
-            }
-        }
-        return PromptExampleCatalog(cleanup: cleanup, translation: translation, shared: shared)
+        return catalog
     }
 
-    private static func examples(in element: XMLElement) -> [PromptExample] {
-        element.elements(forName: "example").compactMap { node in
-            guard
-                let transcript = node.elements(forName: "transcript").first?.stringValue,
-                let output = node.elements(forName: "output").first?.stringValue,
-                !transcript.isEmpty, !output.isEmpty
-            else { return nil }
-            return PromptExample(transcript: transcript, output: output)
-        }
+    private static func read(folder root: URL) throws -> PromptExampleCatalog {
+        let codes = try FileManager.default.contentsOfDirectory(
+            at: root.appending(path: "translation"),
+            includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles
+        )
+        return try PromptExampleCatalog(
+            shared: files(in: root.appending(path: "shared")).compactMap { example(in: $0, text: "output") },
+            cleanup: styled(files(in: root.appending(path: "cleanup"))),
+            translation: Dictionary(uniqueKeysWithValues: codes.map { code in
+                try (code.lastPathComponent, styled(files(in: code)))
+            })
+        )
+    }
+
+    /// The root elements of a folder's example files, in file-name order.
+    private static func files(in folder: URL) throws -> [XMLElement] {
+        try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "xml" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            .compactMap { try XMLDocument(contentsOf: $0).rootElement() }
+    }
+
+    private static func styled(_ files: [XMLElement]) -> [WritingStyle: [PromptExample]] {
+        Dictionary(uniqueKeysWithValues: WritingStyle.allCases.map { style in
+            (style, files.compactMap { example(in: $0, text: style.rawValue) })
+        })
+    }
+
+    private static func example(in file: XMLElement, text: String) -> PromptExample? {
+        guard
+            let transcript = file.elements(forName: "transcript").first?.stringValue,
+            let output = file.elements(forName: text).first?.stringValue,
+            !transcript.isEmpty, !output.isEmpty
+        else { return nil }
+        return PromptExample(transcript: transcript, output: output)
     }
 }

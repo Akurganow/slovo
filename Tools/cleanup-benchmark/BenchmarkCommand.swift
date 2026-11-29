@@ -389,7 +389,7 @@ public struct CleanupBenchmarkCommandDriver: Sendable {
         [--samples samples.json]
         [--repetitions N]
         [--warmup-repetitions N]
-        [--style casual|formal|very-casual]
+        [--style casual|formal|chat]
         [--judge]
         [--baseline Benchmarks/cleanup/baseline.json]
         [--baseline-candidate PROVIDER:MODEL]

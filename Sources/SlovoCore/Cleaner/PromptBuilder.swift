@@ -31,10 +31,10 @@ public struct CleanupPrompt: Sendable, Equatable {
 /// active mode's language contract is emitted — the model never sees "never
 /// translate" and "translate into X" at once.
 public struct PromptBuilder: Sendable {
-    private let examples: PromptExampleCatalog
+    private let catalog: PromptExampleCatalog
 
     public init(examples: PromptExampleCatalog = .bundled) {
-        self.examples = examples
+        catalog = examples
     }
 
     /// Builds the cleanup prompt with no advisory hints (backward-compatible entry
@@ -237,36 +237,38 @@ public struct PromptBuilder: Sendable {
         let lines: [String]
     }
 
-    /// The instruction block for the active mode, with the mode's example set.
+    /// The instruction block for the active mode, with the examples written for the writing style.
     /// Shared (language-neutral) examples render first in both modes so each
     /// mode's own hardest examples keep the few-shot recency slots.
     private func instructions(for config: CleanupConfig) -> String {
         let style = styleDescription(for: config.writingStyle)
         guard config.translate else {
             let rule = styleRule(for: config.writingStyle)
-            return assemble(sections: plainSections(style: style, rule: rule), examples: examples.shared + examples.cleanup)
+            return assemble(
+                sections: plainSections(style: style, rule: rule),
+                examples: catalog.examples(style: config.writingStyle, target: nil)
+            )
         }
         let target = PromptBuilder.translationTargetName(for: config.translationTargetLanguage.rawValue)
         // Per-target LANGUAGE examples are gated on the language CODE: only
         // targets whose pairs passed independent language verification carry
         // them; every target still gets the language-neutral shared examples.
-        let targetExamples = examples.translation[config.translationTargetLanguage.rawValue] ?? []
-        return assemble(sections: translateSections(style: style, target: target), examples: examples.shared + targetExamples)
+        let targetExamples = catalog.examples(style: config.writingStyle, target: config.translationTargetLanguage.rawValue)
+        let styleLines = translateStyleLines(for: config.writingStyle)
+        return assemble(sections: translateSections(style: style, target: target, styleLines: styleLines), examples: targetExamples)
     }
 
-    /// The written-prose register word, shared by both modes so the style governs the
+    /// The register phrase, shared by both modes so the style governs the
     /// translation register exactly as it governs the cleanup register.
     private func styleDescription(for writingStyle: WritingStyle) -> String {
         switch writingStyle {
         case .formal: return "formal written prose"
         case .casual: return "casual written prose"
-        case .veryCasual: return "very casual, conversational prose"
+        case .chat: return "text for a chat message"
         }
     }
 
-    /// One output rule per register, rendered in plain mode only, in the task section after the register
-    /// phrase. Translate mode keeps only the register phrase, so the rule cannot pull against its
-    /// "read naturally" line.
+    /// One output rule per register, rendered in plain mode in the task section after the register phrase.
     private func styleRule(for writingStyle: WritingStyle) -> String {
         switch writingStyle {
         case .formal:
@@ -274,15 +276,21 @@ public struct PromptBuilder: Sendable {
                 + "write contractions out in full (don't → do not), replace a slang or colloquial word with its neutral word of the "
                 + "same meaning (комп → компьютер), and bring the grammar to its standard form. Every other rule below still applies, "
                 + "removing fillers and cancelled self-corrections included; keep every idea, the speaker's sentence boundaries, and "
-                + "every word that carries cause, contrast, or order. The examples are written in an everyday register; apply these changes on top of them."
+                + "every word that carries cause, contrast, or order. The examples show this style."
         case .casual:
             return "Casual style: keep the speaker's contractions, everyday words, and grammar as spoken; change no "
                 + "word for register. The examples show this style."
-        case .veryCasual:
-            return "Very casual style: this register change is allowed even where the word rules below forbid changed words: use "
-                + "contractions where the speaker said the full form (do not → don't). Every other rule below still applies, removing "
-                + "fillers and cancelled self-corrections included; keep the speaker's colloquial words, grammar, and short sentences; "
-                + "never join sentences. The examples show the casual style; apply these changes on top of them."
+        case .chat: return PromptBuilder.chatRule
+        }
+    }
+
+    /// The style lines of the translate task. The formal and casual rules change words, so translate mode
+    /// keeps only their register phrase and the rule cannot pull against its "read naturally" line. The Chat
+    /// form changes only letter case and marks, so it renders in both modes.
+    private func translateStyleLines(for writingStyle: WritingStyle) -> [String] {
+        switch writingStyle {
+        case .chat: return [PromptBuilder.chatForm]
+        case .formal, .casual: return []
         }
     }
 
@@ -316,14 +324,14 @@ public struct PromptBuilder: Sendable {
         ]
     }
 
-    private func translateSections(style: String, target: String) -> [PromptSection] {
+    private func translateSections(style: String, target: String, styleLines: [String]) -> [PromptSection] {
         [
             PromptSection(tag: "role", lines: roleLines(mode: .translate)),
             PromptSection(tag: "task", lines: taskLines(mode: .translate) + [
                 "Translate the transcript into \(target) and remove dictation artifacts in the same pass, as \(style).",
                 "Write the output entirely in \(target); the only exceptions are the names and protected terms kept verbatim by the rules below.",
                 "Produce a faithful \(target) rendering of what the speaker said — never a summary, expansion, or improvement of it.",
-            ]),
+            ] + styleLines),
             PromptSection(tag: "output_rules", lines:
                 [outputContractLine(mode: .translate), pleasantriesLine]
                 + artifactLines(mode: .translate)

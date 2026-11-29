@@ -101,16 +101,21 @@ struct OpenRouterRouteTests {
 
     /// Stated sensitivity: parsing only OpenAI Responses API `output_text`, or
     /// reading the wrong Chat Completions field, returns no cleaned text.
-    /// Trimming the returned content (`.trimmingCharacters(in: .whitespacesAndNewlines)`)
-    /// turns the `"Hello\n"` and leading-space rows RED: the reply must come back as sent.
-    @Test(arguments: ["cleaned prose", "Hello\n", " leading space"])
-    func success200ReturnsAssistantMessageContent(reply: String) async throws {
+    /// Dropping the route's edge trim turns the `"Hello\n"` and leading-space rows RED; trimming every
+    /// line break, inner ones included, turns the two-line row RED: only the edges of the reply change.
+    @Test(arguments: [
+        ("cleaned prose", "cleaned prose"),
+        ("Hello\n", "Hello"),
+        ("  leading space", "leading space"),
+        ("  first line\nsecond line\n", "first line\nsecond line"),
+    ])
+    func success200ReturnsAssistantMessageContentWithoutEdgeWhitespace(reply: String, expected: String) async throws {
         let scenario = try StubScenario(response: .http(status: 200, headers: [:], body: Self.successBody(text: reply)))
         let cleaner = Self.route(scenario)
 
         let output = try await cleaner.clean("raw", config: Self.config, context: Self.context)
 
-        #expect(output == reply)
+        #expect(output == expected)
     }
 
     /// Stated sensitivity: reading the cost from another field (`total_tokens`, say), or decoding

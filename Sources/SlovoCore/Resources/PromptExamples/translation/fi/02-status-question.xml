@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<example>
+  <transcript>какой статус по багу с авторизацией можешь глянуть логи</transcript>
+  <casual>Mikä on autorisointibugin tilanne? Voitko vilkaista lokeja?</casual>
+  <formal>Mikä on autorisointibugin tilanne? Voitko katsoa lokeja?</formal>
+  <chat>mikä on autorisointibugin tilanne? voitko vilkaista lokeja?</chat>
+</example>

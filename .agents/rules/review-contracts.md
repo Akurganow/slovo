@@ -308,9 +308,9 @@ is a file's content, the entry names the file.
   `Scripts/app-bundle.sh`, the platform badge in `README.md`, and the
   requirements lines of `README.md`, `CONTRIBUTING.md` and `docs/development.md`.
 - `slovo.entitlements` allows audio input and sets no app sandbox.
-- `Scripts/build_and_run.sh` under verify checks that the staged app holds the
-  prompt examples file, since a missing bundle would ship a cleanup prompt
-  without examples.
+- `Scripts/build_and_run.sh` under verify checks that the staged app's prompt
+  examples folder equals the source folder, since a missing or partial folder
+  would ship a cleanup prompt without its examples.
 - `Scripts/sign-and-notarize.sh` signs with the hardened runtime and
   `slovo.entitlements`, and it notarizes through the notary tool. It passes the
   cache, config and security paths and `--disable-automatic-resolution` to Swift.

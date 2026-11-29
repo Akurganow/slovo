@@ -104,7 +104,9 @@ jobs:
           echo "Release ${version}. Previous release: ${previous}."
           changed="$(git diff --name-only "$previous" "$sha" -- \
             Sources/SlovoCore/Cleaner/PromptBuilder.swift \
-            Sources/SlovoCore/Resources/PromptExamples.xml \
+            Sources/SlovoCore/Cleaner/PromptBuilder+ChatStyle.swift \
+            Sources/SlovoCore/Cleaner/PromptBuilder+TranslationTargetName.swift \
+            Sources/SlovoCore/Resources/PromptExamples \
             Sources/SlovoCore/Cleaner/PromptExampleCatalog.swift \
             Sources/SlovoCore/Cleaner/OpenRouterRequest.swift \
             Sources/SlovoCore/Cleaner/OpenRouterProvider.swift \

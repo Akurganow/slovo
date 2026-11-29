@@ -97,21 +97,21 @@ holds the plain account, the bar and the flags; the settings live in
 - The only lexical check left is `empty-output`.
 
 The default suite is pinned at `Benchmarks/cleanup/slovo-cleanup-v1.json`. It has
-203 synthetic/public-style samples, grouped as:
+222 synthetic/public-style samples, grouped as:
 
 | Category | Count |
 | --- | ---: |
-| `short-smoke` | 22 |
-| `russian-filler` | 20 |
-| `code-switching` | 13 |
-| `punctuation-structure` | 18 |
+| `short-smoke` | 27 |
+| `russian-filler` | 22 |
+| `code-switching` | 15 |
+| `punctuation-structure` | 22 |
 | `commands-editor` | 4 |
-| `inverse-text-normalization` | 11 |
-| `safety-negative` | 8 |
+| `inverse-text-normalization` | 13 |
+| `safety-negative` | 9 |
 | `instruction-shaped-transcript` | 3 |
 | `languages` | 40 |
 | `mixed-languages` | 15 |
-| `translation` | 37 |
+| `translation` | 40 |
 | `vocabulary` | 4 |
 | `hints` | 8 |
 

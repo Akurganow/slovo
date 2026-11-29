@@ -171,12 +171,14 @@ the model keeps it as transcribed unless the sentence uses it as the name. What
 the request carries is listed in [docs/privacy.md](privacy.md), "Data Paths".
 
 Both prompts (cleanup and translate) are built by `PromptBuilder` around a bundled
-few-shot example catalog: `PromptExampleCatalog` loads
-`Sources/SlovoCore/Resources/PromptExamples.xml` (a SwiftPM resource of `SlovoCore`)
-and selects exemplars for the active language pair, including a shared
-language-neutral set that teaches the model to write dictated math expressions in
-conventional notation. The XML in the repository is the single source of truth for
-the examples; no prompt text is assembled from string literals scattered in code.
+few-shot example catalog: `PromptExampleCatalog` loads the
+`Sources/SlovoCore/Resources/PromptExamples` folder (a SwiftPM resource of
+`SlovoCore`, one XML file per example) and selects exemplars for the active
+writing style and language pair, including a shared language-neutral set that
+teaches the model to write dictated math expressions in conventional notation.
+The files in the repository are the single source of truth for the examples,
+and `Lint/schemas/prompt-examples.xsd` fixes their format; no prompt text is
+assembled from string literals scattered in code.
 
 A translate hold reuses the same single cleanup request (it also translates into
 the configured target language) — there is no second pass.
@@ -191,8 +193,10 @@ error is a defect and reaches the orchestrator's unexpected-error path.
 
 `CleanupRoute` sits above the port. It picks the adapter the dictation's
 `CleanupConfig.provider` names from `CleanupProviders`, which builds every
-adapter once per composition. It builds the prompt, rejects a reply with no
-visible character as `.noText` for every adapter, and writes the outcome lines:
+adapter once per composition. It builds the prompt, trims whitespace and line
+breaks at the edges of the reply (the one edit Slovo makes to the model's text;
+its words and marks stay), rejects a reply with no visible character as `.noText`
+for every adapter, and writes the outcome lines:
 `cleanup ok`, `len=N` and `cleanup failed: <token>`, and no outcome line for
 `.missingKey`. The token is `CleanupError.logToken`, one switch with no
 `default`, so a new case is a compile error there and in `FallbackCleaner`. The
