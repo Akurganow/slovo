@@ -361,6 +361,7 @@ public struct PromptBuilder: Sendable {
             "Fold code-switched input into \(target); keep names, literal code or command-line text, "
                 + "and protected vocabulary terms verbatim as given.",
             "A filler is dropped, never translated.",
+            "A phrase quoted or discussed as text stays in the speaker's language, exactly as the speaker said it.",
             // Deliberately restates the task's never-answer invariant: in translate
             // mode the instruction-shaped transcript is the flagship trap, and the
             // redundancy is load-bearing on mid-tier models (as in `keepLanguage`).
