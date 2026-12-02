@@ -2,6 +2,6 @@
 <example>
   <transcript>Какой сейчас статус по багу с авторизацией? Можешь глянуть логи?</transcript>
   <casual>Jaki jest aktualny status buga z autoryzacją? Możesz zerknąć w logi?</casual>
-  <formal>Jaki jest aktualny status buga z autoryzacją? Czy może Pan spojrzeć na logi?</formal>
+  <formal>Jaki jest aktualny status buga z autoryzacją? Czy mogą Państwo spojrzeć na logi?</formal>
   <chat>jaki jest aktualny status buga z autoryzacją? możesz zerknąć w logi?</chat>
 </example>
