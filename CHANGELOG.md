@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.40.1] - 2026-12-02
+
+### Fixed
+
+- Drop the dictated period from the Chat English-pronoun example and address Polish recipients with Państwo (#272)
+
 ## [0.40.0] - 2026-11-29
 
 ### Added
