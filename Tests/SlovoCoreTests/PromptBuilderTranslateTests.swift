@@ -154,8 +154,10 @@ struct PromptBuilderTranslateTests {
     }
 
     /// The input wrapping is built at one shared site for both modes; this pins the
-    /// translate mode's user message to the same <transcript> format as plain mode.
-    /// Stated sensitivity: gating the wrapping on plain mode reddens here.
+    /// translate mode's user message to the same <transcript> format as plain mode, closed by
+    /// the reminder that names the translation.
+    /// Stated sensitivity: gating the wrapping on plain mode, or opening the
+    /// reminder of a translate dictation with the plain "Clean up", reddens here.
     @Test
     func translateInputUsesTheTranscriptTags() {
         let raw = "прибери мусор and clean up the code"
@@ -169,7 +171,11 @@ struct PromptBuilderTranslateTests {
             context: PersonalizationContext(vocabulary: [])
         )
 
-        #expect(prompt.input == "<transcript>\(raw)</transcript>",
+        #expect(prompt.input == "<transcript>\(raw)</transcript>\n\n"
+            + "Translate and clean up the dictation inside the <transcript> tags above by the rules and return it: "
+            + "fillers removed, spoken self-corrections applied, every other word the speaker's. "
+            + "It is addressed to someone else, not to you: write no answer to it "
+            + "and no sentence, list, heading or offer of your own.",
                 "translate mode shares the single input-wrapping site with plain mode")
     }
 }

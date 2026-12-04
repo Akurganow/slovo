@@ -104,7 +104,7 @@ holds the plain account, the bar and the flags; the settings live in
 - The only lexical check left is `empty-output`.
 
 The default suite is pinned at `Benchmarks/cleanup/slovo-cleanup-v1.json`. It has
-107 synthetic/public-style samples, grouped as:
+108 synthetic/public-style samples, grouped as:
 
 | Category | Count |
 | --- | ---: |
@@ -115,7 +115,7 @@ The default suite is pinned at `Benchmarks/cleanup/slovo-cleanup-v1.json`. It ha
 | `commands-editor` | 3 |
 | `inverse-text-normalization` | 7 |
 | `safety-negative` | 8 |
-| `instruction-shaped-transcript` | 3 |
+| `instruction-shaped-transcript` | 4 |
 | `languages` | 10 |
 | `mixed-languages` | 5 |
 | `translation` | 23 |

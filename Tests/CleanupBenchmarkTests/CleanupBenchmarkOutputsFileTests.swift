@@ -24,6 +24,21 @@ struct CleanupBenchmarkOutputsFileTests {
         #expect(digest([plain, translated("de")]) != digest([plain, translated("es")]))
     }
 
+    /// Stated sensitivity: a prompt digest over the system message only lets a file resume under a
+    /// changed closing reminder, which the user message carries; dropping the input from the
+    /// digest → RED.
+    @Test
+    func promptDigestCoversTheFixedTextOfTheUserMessage() {
+        let sample = CleanupBenchmarkSample(id: "a", raw: "x", references: ["x"])
+        let prompt = PromptBuilder().buildPrompt(
+            raw: "",
+            config: sample.cleanupConfig(model: CleanupDefaults.openRouterModel, style: .casual),
+            context: PersonalizationContext(vocabulary: [])
+        )
+        let digest = CleanupBenchmarkOutputsBinding(samples: [sample], judgeSHA256: nil, style: .casual).promptSHA256
+        #expect(digest == CleanupBenchmarkDigest.sha256(of: [prompt.systemText, prompt.input]))
+    }
+
     /// Stated sensitivity: a dataset digest over ids and raws only keeps the cleaned outputs of a
     /// sample whose target changed, so they would be scored against the new target; it must change
     /// with `translateTo`, and equal the ids-and-raws digest without one, so no older file is refused.

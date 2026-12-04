@@ -217,7 +217,9 @@ so the readable line tells an unreadable reply from a refusal.
 
 `CleanupPrompt` splits the system message at its cache boundary: `prefixBlocks`
 (instructions, then vocabulary) and the per-dictation `advisory`. `systemText`
-joins them with a blank line, and the benchmark's prompt hash covers it.
+joins them with a blank line. The user message is the transcript in its tags and,
+after them, one fixed reminder of what to return. The benchmark's prompt hash
+covers `systemText` and that fixed text.
 
 `CleanupDefaults.deadline` is the one deadline: 10 seconds. Each transport
 enforces it. `OpenRouterProvider` sets both timers of its shared ephemeral

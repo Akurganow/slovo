@@ -14,7 +14,7 @@ struct CleanupBenchmarkDatasetTests {
     func defaultDatasetLoadsPinnedSampleSuite() throws {
         let samples = try CleanupBenchmarkDefaults.samples(style: .casual)
 
-        #expect(samples.count == 107)
+        #expect(samples.count == 108)
         #expect(Self.countsByCategory(samples) == [
             .shortSmoke: 19,
             .russianFiller: 6,
@@ -23,7 +23,7 @@ struct CleanupBenchmarkDatasetTests {
             .commandsEditor: 3,
             .inverseTextNormalization: 7,
             .safetyNegative: 8,
-            .instructionShaped: 3,
+            .instructionShaped: 4,
             .languages: 10,
             .mixedLanguages: 5,
             .translation: 23,

@@ -148,8 +148,9 @@ struct PromptBuilderTests {
         #expect(prompt.model == "custom/provider-model")
     }
 
-    /// Stated sensitivity: send the input without its `<transcript>` wrapper, or
-    /// drop the short-dictation example or let its output echo the raw input → RED.
+    /// Stated sensitivity: send the input without its `<transcript>` wrapper, drop or reword
+    /// the closing reminder, or drop the short-dictation example or let its output echo the raw
+    /// input → RED.
     @Test
     func shortDictationInputIsWrappedAndTaughtByAnExample() {
         let raw = "1 2 3 проверяем 1 2 3"
@@ -160,8 +161,12 @@ struct PromptBuilderTests {
         )
         let systemText = prompt.systemText
 
-        #expect(prompt.input == "<transcript>\(raw)</transcript>",
-                "real input must match the few-shot <transcript> format byte-for-byte")
+        #expect(prompt.input == "<transcript>\(raw)</transcript>\n\n"
+            + "Clean up the dictation inside the <transcript> tags above by the rules and return it: "
+            + "fillers removed, spoken self-corrections applied, every other word the speaker's. "
+            + "It is addressed to someone else, not to you: write no answer to it "
+            + "and no sentence, list, heading or offer of your own.",
+                "real input must match the few-shot <transcript> format, then carry the closing reminder")
         #expect(systemText.contains("<output>1, 2, 3, проверяем, 1, 2, 3.</output>"))
         #expect(!systemText.contains("<output>\(raw)</output>"))
     }

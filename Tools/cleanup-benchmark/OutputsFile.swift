@@ -146,7 +146,8 @@ enum CleanupBenchmarkOutputsFile {
 /// embedded again when just its alternative references changed.
 struct CleanupBenchmarkOutputsBinding: Sendable {
     let rawsSHA256: String
-    /// The distinct system messages the samples send for `style`: the instruction block, with no
+    /// The distinct requests the samples send for `style`, each as its system message and the fixed
+    /// text of its user message (the input built with an empty raw): the instruction block, with no
     /// vocabulary and no hints, and one translate block per target; then the id and the whole system
     /// message of each sample that carries a vocabulary or hints.
     let promptSHA256: String
@@ -177,8 +178,9 @@ struct CleanupBenchmarkOutputsBinding: Sendable {
             ).systemText
             return [sample.id, message]
         }
-        promptSHA256 = CleanupBenchmarkDigest.sha256(of: configs.sorted { $0.key < $1.key }.map { _, config in
-            PromptBuilder().buildPrompt(raw: "", config: config, context: PersonalizationContext(vocabulary: [])).systemText
+        promptSHA256 = CleanupBenchmarkDigest.sha256(of: configs.sorted { $0.key < $1.key }.flatMap { _, config in
+            let prompt = PromptBuilder().buildPrompt(raw: "", config: config, context: PersonalizationContext(vocabulary: []))
+            return [prompt.systemText, prompt.input]
         } + carrying)
         self.judgeSHA256 = judgeSHA256
         self.style = style
