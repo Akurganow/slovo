@@ -16,15 +16,20 @@ public struct CleanupPrompt: Sendable, Equatable {
         self.input = input
     }
 
-    /// The system message cut at its cache boundary; joined, they are `systemText`.
-    public var systemSegments: [String] {
-        let prefix = prefixBlocks.joined(separator: "\n\n")
-        return advisory.map { [prefix, "\n\n" + $0] } ?? [prefix]
+    /// The part of the system message a provider may cache.
+    var stablePrefix: String {
+        prefixBlocks.joined(separator: "\n\n")
+    }
+
+    /// The per-dictation part, opening with the blank line, so the cached prefix is the
+    /// same with or without an advisory.
+    var advisorySuffix: String? {
+        advisory.map { "\n\n" + $0 }
     }
 
     /// The system message: the prefix blocks, then the advisory, joined by a blank line.
     public var systemText: String {
-        systemSegments.joined()
+        stablePrefix + (advisorySuffix ?? "")
     }
 }
 

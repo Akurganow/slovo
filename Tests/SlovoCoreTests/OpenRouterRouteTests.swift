@@ -50,8 +50,7 @@ struct OpenRouterRouteTests {
     /// (a device or user identifier, say) or any request header makes the exact key-set
     /// assertions RED. Dropping or changing `session_id`, dropping the `cache_control`
     /// key from the system part, or sending the system message as a string or the user
-    /// message as parts makes the matching assertions RED. The marker's `ttl` and the
-    /// later parts are checked by the marker suite.
+    /// message as parts makes the matching assertions RED.
     @Test
     func outboundRequestUsesOpenRouterChatCompletionsShapeAndConfiguredModel() async throws {
         let scenario = try StubScenario(response: .http(status: 200, headers: [:], body: Self.successBody(text: "cleaned")))

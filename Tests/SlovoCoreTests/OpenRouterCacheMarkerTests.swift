@@ -6,40 +6,41 @@ import SlovoTestSupport
 
 @Suite("Cache marker on the cleanup system message")
 struct OpenRouterCacheMarkerTests {
-    /// Stated sensitivity: never sending the marker to an Anthropic or OpenAI model -> RED;
-    /// moving the marker to a part after the first -> the advisory row RED; folding the
-    /// advisory into part 1, or losing the `\n\n` separator before part 2 -> RED.
+    /// Stated sensitivity: never marking an Anthropic or OpenAI model -> RED; the marker on a
+    /// part after the first -> RED; the advisory folded into part 1, or the `\n\n` separator
+    /// before part 2 lost or moved -> RED.
     @Test(arguments: [
-        ("anthropic/claude-haiku-5.5", "Advisory context: the keyboard language is Russian."),
-        ("openai/gpt-6-luna", String?.none),
+        ("anthropic/claude-haiku-5.5", String?.none, ["instructions block\n\nvocabulary block"]),
+        ("openai/gpt-6-luna", "Advisory context: the keyboard language is Russian.", [
+            "instructions block\n\nvocabulary block",
+            "\n\nAdvisory context: the keyboard language is Russian.",
+        ]),
     ])
-    func markedModelsCacheOnlyTheStablePart(model: String, advisory: String?) async throws {
+    func markedModelsCacheOnlyTheStablePart(model: String, advisory: String?, expectedParts: [String]) async throws {
         let prompt = CleanupPrompt(
             model: model,
             prefixBlocks: ["instructions block", "vocabulary block"],
             advisory: advisory,
             input: "<transcript>raw</transcript>"
         )
-        let expectedSegments = [prompt.prefixBlocks.joined(separator: "\n\n")] + (advisory.map { ["\n\n" + $0] } ?? [])
 
         let json = try await sentRequest(for: prompt)
         let messages = try #require(json["messages"] as? [[String: Any]])
         let parts = try #require(messages.first?["content"] as? [[String: Any]])
 
-        try #require(parts.count == prompt.systemSegments.count, "one part per system segment, got \(parts.count)")
-        #expect(parts.compactMap { $0["text"] as? String } == prompt.systemSegments)
-        #expect(prompt.systemSegments == expectedSegments, "the advisory segment opens after a blank line")
+        try #require(parts.count == expectedParts.count, "one part per expected text, got \(parts.count)")
+        #expect(parts.compactMap { $0["text"] as? String } == expectedParts)
         #expect(parts[0]["cache_control"] as? [String: String] == ["type": "ephemeral", "ttl": "1h"])
         #expect(parts.dropFirst().allSatisfy { $0["cache_control"] == nil }, "only the first part carries the marker")
     }
 
     /// Stated sensitivity: sending the marker to every vendor (a qwen or deepseek id
-    /// included) -> RED; dropping `session_id` for these vendors -> RED.
+    /// included) -> RED.
     @Test(arguments: [
         ("qwen/qwen3.8-flash", "Advisory context: the keyboard language is Russian."),
         ("deepseek/deepseek-v4.1-flash", String?.none),
     ])
-    func unmarkedModelsSendThePlainSystemStringAndSessionID(model: String, advisory: String?) async throws {
+    func unmarkedModelsSendThePlainSystemString(model: String, advisory: String?) async throws {
         let prompt = CleanupPrompt(
             model: model,
             prefixBlocks: ["instructions block", "vocabulary block"],
@@ -51,7 +52,6 @@ struct OpenRouterCacheMarkerTests {
         let messages = try #require(json["messages"] as? [[String: Any]])
 
         #expect(messages.first?["content"] as? String == prompt.systemText)
-        #expect(json["session_id"] as? String == "slovo-cleanup")
     }
 
     /// Sends one cleanup request for `prompt` through a stub session and returns its body.

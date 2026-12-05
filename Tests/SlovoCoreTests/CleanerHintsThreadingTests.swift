@@ -7,7 +7,7 @@ import SlovoTestSupport
 @Suite("Cleaner hint threading")
 struct CleanerHintsThreadingTests {
     private static var config: CleanupConfig {
-        CleanupConfig(model: "openai/gpt-6-luna", writingStyle: .casual)
+        CleanupConfig(model: "qwen/qwen3.8-flash", writingStyle: .casual)
     }
 
     private static var context: PersonalizationContext {
@@ -44,15 +44,8 @@ struct CleanerHintsThreadingTests {
         try #require(scenario.recordedRequests.count == 1)
         let (_, body) = scenario.recordedRequests[0]
         let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
-        let messages = try #require(json["messages"] as? [[String: Any]])
-        let content = try #require(messages.first?["content"])
-        let systemContent: String
-        if let text = content as? String {
-            systemContent = text
-        } else {
-            let parts = try #require(content as? [[String: Any]])
-            systemContent = parts.compactMap { $0["text"] as? String }.joined()
-        }
+        let messages = try #require(json["messages"] as? [[String: String]])
+        let systemContent = try #require(messages.first?["content"])
         #expect(systemContent.contains("Keyboard input language at dictation time: Russian (ru)."))
         #expect(systemContent.contains("prieved → prived, primed"))
     }

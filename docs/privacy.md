@@ -208,9 +208,11 @@ changed during the hold applies from the next dictation, so a dictation that
 began with cleanup on sends its transcript even if the setting is switched off
 before key-up.
 
-For Anthropic models the provider keeps the instructions and the vocabulary in
-its prompt cache for up to an hour after the last dictation that read them
-(Anthropic documentation, "Prompt caching"; no published revision). For OpenAI
+For Anthropic models the provider holds a cached form of the instructions and the
+vocabulary in memory, not at rest, for at least an hour after the last dictation
+that read them, and deletes it promptly, though not immediately, once that hour
+has passed (Anthropic documentation, "Prompt caching", "Data retention"; no
+published revision). For OpenAI
 models it keeps them while OpenAI keeps the entry, at least 30 minutes after the
 last read on GPT-5.6 and later, and possibly longer (OpenAI documentation, "Prompt
 caching", "Cache lifetime"; no published revision).

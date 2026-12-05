@@ -218,8 +218,9 @@ so the readable line tells an unreadable reply from a refusal.
 `CleanupPrompt` splits the system message at its cache boundary: `prefixBlocks`
 (instructions, then vocabulary) and the per-dictation `advisory`. `systemText`
 joins them with a blank line, and the benchmark's prompt hash covers it.
-`systemSegments` gives the stable part and the advisory part of the system
-message. For Anthropic and OpenAI model ids, `OpenRouterProvider` sends them as
+`stablePrefix` is the cached part. `advisorySuffix` is the per-dictation part,
+and it opens with the blank line, so the cached prefix does not change with the
+advisory. For Anthropic and OpenAI model ids, `OpenRouterProvider` sends them as
 text parts, with the one-hour `cache_control` marker on the first. Other models
 get the plain `systemText` string. The constant `session_id` `slovo-cleanup` is
 OpenRouter's sticky-routing key.

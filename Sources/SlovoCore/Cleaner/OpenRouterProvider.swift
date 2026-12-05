@@ -137,11 +137,12 @@ struct OpenRouterProvider: CleanupProvider {
     // breakpoint ends after the transcript, so without a marker it writes a new entry on every
     // dictation and reads none. OpenRouter turns the marker into an explicit breakpoint after
     // the stable prefix (explicit OpenAI caching covers GPT-5.6 and later). Other vendors get
-    // no marker: through OpenRouter, a marked qwen/qwen3.8-flash request wrote its cache on
-    // every call and read none, while an unmarked one read it; deepseek/deepseek-v4.1-flash
-    // and xiaomi/mimo-v2.6-flash read theirs with or without one. The run is recorded in the
-    // pull request that added this check. A custom openai/ id that is not a GPT-5.6-or-later
-    // model served by OpenAI, such as an open-weight one, falls outside what was measured.
+    // no marker. In a run through OpenRouter with this request shape, six calls per model, a
+    // marked qwen/qwen3.8-flash request wrote about 3,480 cache tokens on every call and read
+    // none, while an unmarked one read 3,328; deepseek/deepseek-v4.1-flash and
+    // xiaomi/mimo-v2.6-flash read theirs with or without a marker; an older OpenAI model,
+    // openai/gpt-4.1-mini, accepted the marked request and read its own cache. Pull request
+    // 277 holds the full record.
     // Sources: OpenRouter documentation, "Prompt Caching", "Anthropic Claude" and "OpenAI"
     // sections (https://openrouter.ai/docs/guides/best-practices/prompt-caching.md; no
     // published revision); OpenAI documentation, "Prompt caching"
@@ -155,9 +156,10 @@ struct OpenRouterProvider: CleanupProvider {
         guard sendsCacheMarker(prompt.model) else {
             return .text(prompt.systemText)
         }
-        return .parts(prompt.systemSegments.enumerated().map { index, text in
-            OpenRouterRequest.Part(text: text, cacheControl: index == 0 ? OpenRouterRequest.CacheControl() : nil)
-        })
+        return .parts(
+            [OpenRouterRequest.Part(text: prompt.stablePrefix, cacheControl: OpenRouterRequest.CacheControl())]
+                + (prompt.advisorySuffix.map { [OpenRouterRequest.Part(text: $0, cacheControl: nil)] } ?? [])
+        )
     }
 
     /// Names a cleanup failure on the readable log: which failure, the provider's
