@@ -2,7 +2,7 @@ import Testing
 
 import SlovoCore
 
-// The byte-exact VOCABULARY system block — the third pinned block beside the plain and
+// The byte-exact VOCABULARY block — the third pinned block beside the plain and
 // translate rule goldens. The literal is authored independently, NOT copied from the
 // builder's own output, so it pins drift and mutation rather than tautologically
 // mirroring the implementation under test. Unlike its two siblings it is assembled from
@@ -22,32 +22,31 @@ struct PromptBuilderVocabularyGoldenTests {
     }
 
     /// The block's tags, line order, and line separation are its contract, not merely
-    /// the presence of each line — and it is ONE system block of its own, emitted once.
+    /// the presence of each line — and it is ONE block of its own, emitted once, ahead of the
+    /// transcript in the user message and absent from the system message.
     /// Stated sensitivity: collapse the newline join, glue the tags to the content,
     /// mangle either tag, reorder the lines, change the licence line's wording, emit the
-    /// block twice, emit it before the instructions, or fold it into `prefixBlocks[0]` → RED.
+    /// block twice, emit it after the transcript, or put it into `systemText` → RED.
     @Test
     func vocabularyBlockMatchesGoldenLiteral() {
-        let blocks = Self.prompt().prefixBlocks
+        let prompt = Self.prompt()
 
-        #expect(blocks.count == 2, "the vocabulary block is its own system block, emitted exactly once")
-        #expect(blocks.last == Self.goldenVocabularyBlock)
+        #expect(prompt.userText == Self.goldenVocabularyBlock + "\n\n<transcript>hello</transcript>")
+        #expect(!prompt.systemText.contains("<vocabulary>"))
     }
 
-    /// Block order is the prompt's cache prefix: the stable instruction block first, then
-    /// the slow-moving vocabulary; the per-dictation advisory is outside the prefix.
-    /// Stated sensitivity: put the advisory into `prefixBlocks` (before or after the
-    /// vocabulary), or the vocabulary before the instructions → the expectations redden.
+    /// Block order in the user message: the vocabulary, then the per-dictation advisory, then the
+    /// transcript. The system message holds the instructions alone.
+    /// Stated sensitivity: put the advisory before the vocabulary or after the transcript, the
+    /// vocabulary after the advisory, or either block into `systemText` → the expectations redden.
     @Test
-    func vocabularyFollowsTheInstructionsAndTheAdvisoryStaysOutsideThePrefix() {
+    func userTextHoldsTheVocabularyThenTheAdvisoryThenTheTranscript() {
         let prompt = Self.prompt(hints: CleanupHints(inputLocale: "ru"))
 
-        #expect(prompt.prefixBlocks.count == 2)
-        if prompt.prefixBlocks.count == 2 {
-            #expect(prompt.prefixBlocks[0].hasPrefix("<role>"))
-            #expect(prompt.prefixBlocks[1] == Self.goldenVocabularyBlock)
-        }
-        #expect(prompt.advisory?.hasPrefix("<advisory>") == true)
+        #expect(prompt.userText.hasPrefix(Self.goldenVocabularyBlock + "\n\n<advisory>\n"))
+        #expect(prompt.userText.hasSuffix("\n</advisory>\n\n<transcript>hello</transcript>"))
+        #expect(prompt.systemText.hasPrefix("<role>"))
+        #expect(!prompt.systemText.contains("<advisory>"))
     }
 
     private static let goldenVocabularyBlock = [

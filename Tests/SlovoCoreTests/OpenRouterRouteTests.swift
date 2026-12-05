@@ -47,9 +47,7 @@ struct OpenRouterRouteTests {
     /// the provider's default reasoning mode stand (no `reasoning.effort: none` in
     /// the body), or sending any `max_tokens` in the body makes the recorded
     /// request-shape assertions go RED. Adding any body field (a device or user
-    /// identifier, say) or any request header makes the exact key-set assertions RED. Sending
-    /// the bare `<transcript>` wrapper instead of the builder's input makes the user-message
-    /// assertion RED.
+    /// identifier, say) or any request header makes the exact key-set assertions RED.
     @Test
     func outboundRequestUsesOpenRouterChatCompletionsShapeAndConfiguredModel() async throws {
         let scenario = try StubScenario(response: .http(status: 200, headers: [:], body: Self.successBody(text: "cleaned")))
@@ -88,8 +86,7 @@ struct OpenRouterRouteTests {
         #expect(messages.allSatisfy { Set($0.keys) == ["role", "content"] })
         #expect(messages.map(\.["role"]) == ["system", "user"])
         #expect(messages.first?["content"]?.contains("Return only the processed transcript") == true)
-        let builtInput = PromptBuilder().buildPrompt(raw: "raw transcript", config: Self.config, context: Self.context).input
-        #expect(messages.last?["content"] == builtInput, "the user message is the prompt builder's input, not a bare transcript wrapper")
+        #expect(messages.last?["content"] == "<transcript>raw transcript</transcript>")
     }
 
     /// Stated sensitivity: pass `.shared` or any other session from the public init,
@@ -348,7 +345,7 @@ struct OpenRouterRouteTests {
             session: scenario.makeSession(),
             keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key"))
         )
-        let prompt = CleanupPrompt(model: "m", prefixBlocks: ["system"], advisory: nil, input: "<transcript>raw</transcript>")
+        let prompt = CleanupPrompt(model: "m", systemText: "system", userText: "<transcript>raw</transcript>")
 
         do {
             _ = try await provider.reply(to: prompt)

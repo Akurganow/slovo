@@ -24,21 +24,6 @@ struct CleanupBenchmarkOutputsFileTests {
         #expect(digest([plain, translated("de")]) != digest([plain, translated("es")]))
     }
 
-    /// Stated sensitivity: a prompt digest over the system message only lets a file resume under a
-    /// changed closing reminder, which the user message carries; dropping the input from the
-    /// digest → RED.
-    @Test
-    func promptDigestCoversTheFixedTextOfTheUserMessage() {
-        let sample = CleanupBenchmarkSample(id: "a", raw: "x", references: ["x"])
-        let prompt = PromptBuilder().buildPrompt(
-            raw: "",
-            config: sample.cleanupConfig(model: CleanupDefaults.openRouterModel, style: .casual),
-            context: PersonalizationContext(vocabulary: [])
-        )
-        let digest = CleanupBenchmarkOutputsBinding(samples: [sample], judgeSHA256: nil, style: .casual).promptSHA256
-        #expect(digest == CleanupBenchmarkDigest.sha256(of: [prompt.systemText, prompt.input]))
-    }
-
     /// Stated sensitivity: a dataset digest over ids and raws only keeps the cleaned outputs of a
     /// sample whose target changed, so they would be scored against the new target; it must change
     /// with `translateTo`, and equal the ids-and-raws digest without one, so no older file is refused.
@@ -59,11 +44,11 @@ struct CleanupBenchmarkOutputsFileTests {
 
     /// Stated sensitivity: a prompt digest that ignores a sample's vocabulary or hints lets a resume
     /// keep outputs made under other vocabularies or hints, so each must change it, a changed
-    /// expansion, guess or locale included (the vocabulary and advisory blocks are part of what is
-    /// sent); a sample with neither keeps the plain prompt digest, so no earlier file is refused → RED.
+    /// expansion, guess or locale included (the vocabulary and advisory blocks are part of the user
+    /// message); a sample with neither keeps the plain prompt digest, so no earlier file is refused → RED.
     /// The ids-and-raws digest carries no vocabulary or hints: every variant has the digest of
-    /// `["t", "x"]`, so a vocabulary folded into it → RED. A vocabulary moved from one sample to the
-    /// other sends the same system message from another sample, so a digest of the messages alone,
+    /// `["t", "x"]`, so a vocabulary folded into it → RED. A vocabulary moved from one sample to another
+    /// with the same raw sends the same user message from another sample, so a digest of the messages alone,
     /// without each carrying sample's id, keeps the file → RED.
     @Test
     func digestsFollowTheVocabularyAndHintsAndStayTheSameWithoutThem() {
@@ -98,7 +83,7 @@ struct CleanupBenchmarkOutputsFileTests {
         func pair(vocabularyOnFirst: Bool) -> String {
             CleanupBenchmarkOutputsBinding(samples: [
                 CleanupBenchmarkSample(id: "a", raw: "x", references: ["x"], vocabulary: vocabularyOnFirst ? vocabulary : []),
-                CleanupBenchmarkSample(id: "b", raw: "y", references: ["y"], vocabulary: vocabularyOnFirst ? [] : vocabulary),
+                CleanupBenchmarkSample(id: "b", raw: "x", references: ["x"], vocabulary: vocabularyOnFirst ? [] : vocabulary),
             ], judgeSHA256: nil, style: .casual).promptSHA256
         }
         #expect(pair(vocabularyOnFirst: true) != pair(vocabularyOnFirst: false))

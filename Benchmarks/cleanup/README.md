@@ -285,9 +285,9 @@ repetition (from 1), output (`null` after a provider error), duration, the cost 
 cleanup call (`null` after a provider error or when the reply named none; a line written
 before the key existed has none), the three coefficients, each Jev question's repeats, the models that answered, the failure
 codes, the writing style, the SHA-256 of the ids, raws and `translateTo` targets of
-the dataset, the SHA-256 of the cleanup prompts (the system message and the fixed text of the user message sent for the
-style, with no vocabulary and no hints, one translate pair of them per target in the
-dataset, and the id and whole system message of each sample that carries a vocabulary or hints), the SHA-256 of what scored the line (the judge's settings
+the dataset, the SHA-256 of the cleanup prompts (the system message sent for the
+style, one translate message per target in the
+dataset, and the id, system message and user message of each sample that carries a vocabulary or hints), the SHA-256 of what scored the line (the judge's settings
 and the sample's references for the run's style) and the SHA-256 of what Jev scored it under (the
 judge's settings and the sample's first reference for the run's style); the last two are empty without
 `--judge`. It holds output text, so it stays local.

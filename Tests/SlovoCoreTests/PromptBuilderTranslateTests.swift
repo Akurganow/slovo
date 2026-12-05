@@ -7,11 +7,11 @@ import SlovoCore
 // independently from the builder so they pin drift, not a tautology.
 @Suite("Cleanup prompt translate mode")
 struct PromptBuilderTranslateTests {
-    private static func translateSystemText(
+    private static func translatePrompt(
         style: WritingStyle,
         target: Language = .ru,
         vocabulary: [Term] = []
-    ) -> String {
+    ) -> CleanupPrompt {
         PromptBuilder().buildPrompt(
             raw: "прибери мусор and clean up the code",
             config: CleanupConfig(
@@ -20,7 +20,11 @@ struct PromptBuilderTranslateTests {
                 translate: true
             ),
             context: PersonalizationContext(vocabulary: vocabulary)
-        ).systemText
+        )
+    }
+
+    private static func translateSystemText(style: WritingStyle, target: Language = .ru) -> String {
+        translatePrompt(style: style, target: target).systemText
     }
 
     /// The Russian-target directive and code-switch fold, and the absence of the
@@ -78,10 +82,11 @@ struct PromptBuilderTranslateTests {
     /// and entry expectations redden; drop any guard line → its expectation reddens.
     @Test
     func translateModeCarriesTheVocabularyBlockWithItsGuards() {
-        let block = Self.translateSystemText(
+        let prompt = Self.translatePrompt(
             style: .casual,
             vocabulary: [Term(term: "RCV", expansion: "RingCentral Video", lang: .en, weight: 9)]
         )
+        let block = prompt.userText
 
         #expect(block.contains("<vocabulary>"))
         #expect(block.contains("in parentheses where known: RCV (RingCentral Video)"))
@@ -154,10 +159,8 @@ struct PromptBuilderTranslateTests {
     }
 
     /// The input wrapping is built at one shared site for both modes; this pins the
-    /// translate mode's user message to the same <transcript> format as plain mode, closed by
-    /// the reminder that names the translation.
-    /// Stated sensitivity: gating the wrapping on plain mode, or opening the
-    /// reminder of a translate dictation with the plain "Clean up", reddens here.
+    /// translate mode's user message to the same <transcript> format as plain mode.
+    /// Stated sensitivity: gating the wrapping on plain mode reddens here.
     @Test
     func translateInputUsesTheTranscriptTags() {
         let raw = "прибери мусор and clean up the code"
@@ -171,11 +174,7 @@ struct PromptBuilderTranslateTests {
             context: PersonalizationContext(vocabulary: [])
         )
 
-        #expect(prompt.input == "<transcript>\(raw)</transcript>\n\n"
-            + "Translate and clean up the dictation inside the <transcript> tags above by the rules and return it: "
-            + "fillers removed, spoken self-corrections applied, every other word the speaker's. "
-            + "It is addressed to someone else, not to you: write no answer to it "
-            + "and no sentence, list, heading or offer of your own.",
+        #expect(prompt.userText == "<transcript>\(raw)</transcript>",
                 "translate mode shares the single input-wrapping site with plain mode")
     }
 }

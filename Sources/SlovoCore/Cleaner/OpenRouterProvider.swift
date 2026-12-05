@@ -55,7 +55,7 @@ struct OpenRouterProvider: CleanupProvider {
             model: prompt.model,
             messages: [
                 OpenRouterRequest.Message(role: "system", content: prompt.systemText),
-                OpenRouterRequest.Message(role: "user", content: prompt.input),
+                OpenRouterRequest.Message(role: "user", content: prompt.userText),
             ],
             temperature: 0,
             // Cleanup is a constrained rewrite; provider-default reasoning (on for

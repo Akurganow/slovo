@@ -20,7 +20,7 @@ struct CleanerHintsThreadingTests {
     )
 
     /// Stated sensitivity: a route that ignores `hints` (passes `CleanupHints()` to
-    /// `buildPrompt`) sends a system message with no advisory block, so the
+    /// `buildPrompt`) sends a user message with no advisory block, so the
     /// locale and token never reach the request body — this turns red.
     @Test
     func routePutsHintsInTheRequestBody() async throws {
@@ -45,9 +45,9 @@ struct CleanerHintsThreadingTests {
         let (_, body) = scenario.recordedRequests[0]
         let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
         let messages = try #require(json["messages"] as? [[String: String]])
-        let systemContent = try #require(messages.first?["content"])
-        #expect(systemContent.contains("Keyboard input language at dictation time: Russian (ru)."))
-        #expect(systemContent.contains("prieved → prived, primed"))
+        let userContent = try #require(messages.last?["content"])
+        #expect(userContent.contains("Keyboard input language at dictation time: Russian (ru)."))
+        #expect(userContent.contains("prieved → prived, primed"))
     }
 
     /// Stated sensitivity: a FallbackCleaner that forwards to the wrapped cleaner's 3-arg
