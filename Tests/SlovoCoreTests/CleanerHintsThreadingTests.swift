@@ -7,7 +7,7 @@ import SlovoTestSupport
 @Suite("Cleaner hint threading")
 struct CleanerHintsThreadingTests {
     private static var config: CleanupConfig {
-        CleanupConfig(model: "openai/gpt-6-luna", writingStyle: .casual)
+        CleanupConfig(model: "qwen/qwen3.8-flash", writingStyle: .casual)
     }
 
     private static var context: PersonalizationContext {
