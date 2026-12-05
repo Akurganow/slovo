@@ -239,8 +239,9 @@ from Xiaomi could be read, so what is held, where and for how long is unknown.
 These descriptions cover each vendor's own service. OpenRouter serves these models
 through several third-party providers: for DeepSeek V4.1 Flash, DeepSeek's own API
 is not among them, and for Qwen 3.8 Flash they are Alibaba Cloud Int. and
-Featherless. What those providers cache is not documented (OpenRouter provider
-pages: https://openrouter.ai/deepseek/deepseek-v4.1-flash/providers,
+Featherless. OpenRouter may route a dictation to any provider listed for the
+model, and each provider caches under its own terms, which this page does not
+describe (OpenRouter provider pages: https://openrouter.ai/deepseek/deepseek-v4.1-flash/providers,
 https://openrouter.ai/qwen/qwen3.8-flash/providers and
 https://openrouter.ai/xiaomi/mimo-v2.6-flash/providers; no published revision).
 
