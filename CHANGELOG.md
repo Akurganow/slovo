@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.41.0] - 2026-12-05
+
+### Added
+
+- Cache the cleanup prompt, drop the spell and grammar hints, and keep cleanup from answering an agent (#279)
+
 ## [0.40.1] - 2026-12-02
 
 ### Fixed
