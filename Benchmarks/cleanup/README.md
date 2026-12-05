@@ -23,10 +23,10 @@ user transcripts, API keys, provider response bodies, or personal vocabulary.
 | `mixed-languages` | 5 | Speech mixing two languages in one utterance: de+en, es+en, zh+en, hi+en and uk+ru, one sample each |
 | `translation` | 23 | The translate hold: speech in one language, cleaned and translated into the target; the reference is in the target language |
 | `vocabulary` | 4 | A vocabulary sent with the dictation: a misheard listed term is repaired to its listed spelling, and an everyday word that matches a term keeps its everyday form |
-| `hints` | 4 | On-device hints sent with the dictation, right or planted wrong: a keyboard language, a spell guess or a grammar finding; the reference is the cleanup no hint changes |
+| `hints` | 2 | The keyboard language sent with the dictation, planted wrong; the reference is the cleanup the hint does not change |
 
-Total: **107 samples**, 27 of them clean cases: the raw text equals its first
-Casual reference. A full run is samples × repetitions, so "535 runs" = 107 × 5.
+Total: **105 samples**, 27 of them clean cases: the raw text equals its first
+Casual reference. A full run is samples × repetitions, so "525 runs" = 105 × 5.
 
 Each sample is `id`, `category`, `raw` and `references`, an object with one list per
 writing style, keyed by the style's raw value: `casual`, `formal` and `chat`. Each list
@@ -65,13 +65,9 @@ that carries them keeps its category:
   optional. Each entry reaches the prompt as a row the user added by hand: weight 3 and
   language `en`, as `VocabularyQuickAdd` and the personalization source give it. A
   `term` that is empty or only whitespace is refused.
-- `hints`: an object with any of `inputLocale` (`"en"`), `spell` (a list of
-  `{"token": "Kubrix", "guesses": ["Kubrick"]}`) and `grammar` (a list of
-  `{"fragment": "me and him", "message": "…", "corrections": ["he and I"]}`), where
-  `guesses` and `corrections` are optional. These are the checker findings the app
-  gathers at key-up. An object with no member, or a `spell` or `grammar` list written
-  empty, is refused. A `spell` token must occur in the sample's `raw`, as the checker
-  flags only words of the transcript.
+- `hints`: an object with the one member `inputLocale` (`"en"`), the keyboard
+  language the app reads at key-up. An object without it, or with any other member,
+  is refused.
 
 Every term and every hint is invented, never taken from a person's vocabulary or
 dictation. The categories `vocabulary` and `hints` are for plain samples whose point is

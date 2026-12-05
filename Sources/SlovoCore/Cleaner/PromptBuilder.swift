@@ -60,9 +60,9 @@ public struct PromptBuilder: Sendable {
     }
 
     /// Builds the cleanup prompt, appending one soft-worded advisory block when the
-    /// hints carry a locale and/or spell findings, or when a transcript word only
-    /// shares its letters with a vocabulary term. The block is supplementary
-    /// context — it is appended after the instruction and vocabulary blocks.
+    /// hints carry a locale, or when a transcript word only shares its letters with
+    /// a vocabulary term. The block is supplementary context — it is appended after
+    /// the instruction and vocabulary blocks.
     public func buildPrompt(
         raw: String,
         config: CleanupConfig,
@@ -162,13 +162,9 @@ public struct PromptBuilder: Sendable {
     /// The advisory hint block, or nil when there is nothing to advise. The keyboard
     /// language is presented as the most likely dictation language — a prior for
     /// resolving language ambiguity, never a license to translate or to flatten
-    /// code-switching. Spell and grammar signals stay soft: they must never force a
-    /// correct proper noun, technical term, or intentional code-switched word to
-    /// change, nor reword a sentence the speaker meant as dictated.
+    /// code-switching.
     private func advisoryBlock(for hints: CleanupHints, collisionLines: [String]) -> String? {
-        guard hints.inputLocale != nil || !hints.spellFindings.isEmpty || !hints.grammarFindings.isEmpty
-            || !collisionLines.isEmpty
-        else {
+        guard hints.inputLocale != nil || !collisionLines.isEmpty else {
             return nil
         }
         var lines = [
@@ -194,36 +190,6 @@ public struct PromptBuilder: Sendable {
                 "This is a prior: genuine code-switching and words the speaker clearly dictated in another language "
                     + "stay as dictated."
             )
-        }
-        if !hints.spellFindings.isEmpty {
-            let rendered = hints.spellFindings
-                .map { "\($0.token) → \($0.guesses.joined(separator: ", "))" }
-                .joined(separator: "; ")
-            lines.append("The on-device spell checker flagged these tokens as possibly misspelled, with suggestions: \(rendered).")
-            lines += [
-                "Treat these as hints.",
-                "The checker does not know names, products or terms.",
-                "A token that is one, or an intentional code-switched word, stays unchanged.",
-                "Use a suggestion to fix a misspelled common word.",
-            ]
-        }
-        if !hints.grammarFindings.isEmpty {
-            let rendered = hints.grammarFindings
-                .map { finding -> String in
-                    let suggestion: String = finding.corrections.isEmpty
-                        ? ""
-                        : " (suggested: \(finding.corrections.joined(separator: ", ")))"
-                    let subject: String = finding.fragment.isEmpty ? "" : "\(finding.fragment): "
-                    return subject + finding.message + suggestion
-                }
-                .joined(separator: "; ")
-            lines.append("The on-device grammar checker flagged these fragments: \(rendered).")
-            lines += [
-                "Treat these as hints.",
-                "The checker does not know the speaker's intent and misfires on dictated speech.",
-                "Apply a fix where it is a genuine dictation artifact.",
-                "A sentence the speaker clearly meant keeps its wording.",
-            ]
         }
         return (lines + collisionLines).joined(separator: "\n")
     }

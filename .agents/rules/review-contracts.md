@@ -116,10 +116,9 @@ is a file's content, the entry names the file.
   cannot change. It carries its title and its status line.
 - The Cleanup status text comes from the cleanup availability, never from a
   string in the pane.
-- Exactly two sections carry the availability gate: the Cleanup section and the
-  spell-check hints section. The model row sits inside the Cleanup section and
-  reads no key state itself, so it grays with no key like writing style and
-  translate.
+- Exactly one section carries the availability gate: the Cleanup section. The
+  model row sits inside it and reads no key state itself, so it grays with no
+  key like writing style and translate.
 - Each pane control writes through the store's bindings, and an action with an
   effect outside the store goes through the settings actions seam. Only a user
   action writes the cleanup model: the picker and the custom model button. The
@@ -260,13 +259,8 @@ is a file's content, the entry names the file.
 
 ## Cleanup wiring
 
-- The production composition passes both hint providers, input-source language
-  and spell check, to the pipeline.
-- The spell-check hint provider asks the system checker for spelling and
-  grammar in one call. It hands the vocabulary to that call's document as
-  ignored words and never learns a word, since a learned word is device-global
-  and persistent. No test reaches the system checker, so only a live run
-  proves this.
+- The production composition passes the input-source language reader to the
+  pipeline.
 - The input-source reader takes the copied keyboard input source as retained
   and its language property as unretained. No test reaches the input-source
   service, so only a live run proves this.
