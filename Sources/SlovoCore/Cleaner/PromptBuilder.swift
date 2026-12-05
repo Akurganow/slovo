@@ -16,9 +16,15 @@ public struct CleanupPrompt: Sendable, Equatable {
         self.input = input
     }
 
+    /// The system message cut at its cache boundary; joined, they are `systemText`.
+    public var systemSegments: [String] {
+        let prefix = prefixBlocks.joined(separator: "\n\n")
+        return advisory.map { [prefix, "\n\n" + $0] } ?? [prefix]
+    }
+
     /// The system message: the prefix blocks, then the advisory, joined by a blank line.
     public var systemText: String {
-        (prefixBlocks + (advisory.map { [$0] } ?? [])).joined(separator: "\n\n")
+        systemSegments.joined()
     }
 }
 
@@ -58,10 +64,8 @@ public struct PromptBuilder: Sendable {
         context: PersonalizationContext,
         hints: CleanupHints
     ) -> CleanupPrompt {
-        // The WHOLE vocabulary. It costs ~1k tokens of system prefix per request:
-        // free on providers that cache prefixes automatically, paid in full on
-        // Anthropic models, which need explicit cache_control breakpoints this code
-        // does not send. Terms run weight-descending, ties broken on the term.
+        // The WHOLE vocabulary. It costs ~1k tokens of system prefix per request.
+        // Terms run weight-descending, ties broken on the term.
         //
         // The tie-break is TOTAL by scalar, not `<`: Swift's sort is not
         // contractually stable, so a comparator reporting equality for two

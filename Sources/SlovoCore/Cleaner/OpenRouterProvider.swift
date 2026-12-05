@@ -17,6 +17,14 @@ struct OpenRouterProvider: CleanupProvider {
 
     private static let endpoint = URL(string: "https://openrouter.ai/api/v1/chat/completions")!
 
+    // OpenRouter's sticky routing hashes the first system and first non-system message,
+    // here the transcript, so without a key each dictation starts a new route and a cache
+    // warmed on one provider is missed on the next. A session_id is the routing key itself.
+    // One constant for every install, so it identifies nobody.
+    // Source: OpenRouter documentation, "Prompt Caching", "Provider Sticky Routing"
+    // (https://openrouter.ai/docs/guides/best-practices/prompt-caching.md; no published revision).
+    private static let sessionID = "slovo-cleanup"
+
     // The resource timer bounds the whole request: an idle timer alone lets a trickling
     // reply hold the pipeline, and every press is refused until it ends. Both timers
     // take the one number so it states the request's deadline; the resource timer
@@ -54,13 +62,14 @@ struct OpenRouterProvider: CleanupProvider {
         let body = OpenRouterRequest(
             model: prompt.model,
             messages: [
-                OpenRouterRequest.Message(role: "system", content: prompt.systemText),
-                OpenRouterRequest.Message(role: "user", content: prompt.input),
+                OpenRouterRequest.Message(role: "system", content: Self.systemContent(for: prompt)),
+                OpenRouterRequest.Message(role: "user", content: .text(prompt.input)),
             ],
             temperature: 0,
             // Cleanup is a constrained rewrite; provider-default reasoning (on for
             // some catalog models) only adds key-up latency.
-            reasoning: OpenRouterRequest.Reasoning(effort: "none")
+            reasoning: OpenRouterRequest.Reasoning(effort: "none"),
+            sessionID: Self.sessionID
         )
         var urlRequest = URLRequest(url: Self.endpoint)
         urlRequest.httpMethod = "POST"
@@ -122,6 +131,33 @@ struct OpenRouterProvider: CleanupProvider {
         }
 
         return CleanupReply(text: cleaned, costUSD: decoded.cost)
+    }
+
+    // Anthropic models cache only at a cache_control marker. An OpenAI model's implicit
+    // breakpoint ends after the transcript, so without a marker it writes a new entry on every
+    // dictation and reads none. OpenRouter turns the marker into an explicit breakpoint after
+    // the stable prefix (explicit OpenAI caching covers GPT-5.6 and later). Other vendors get
+    // no marker: through OpenRouter, a marked qwen/qwen3.8-flash request wrote its cache on
+    // every call and read none, while an unmarked one read it; deepseek/deepseek-v4.1-flash
+    // and xiaomi/mimo-v2.6-flash read theirs with or without one. The run is recorded in the
+    // pull request that added this check. A custom openai/ id that is not a GPT-5.6-or-later
+    // model served by OpenAI, such as an open-weight one, falls outside what was measured.
+    // Sources: OpenRouter documentation, "Prompt Caching", "Anthropic Claude" and "OpenAI"
+    // sections (https://openrouter.ai/docs/guides/best-practices/prompt-caching.md; no
+    // published revision); OpenAI documentation, "Prompt caching"
+    // (https://developers.openai.com/api/docs/guides/prompt-caching.md; no published revision).
+    private static func sendsCacheMarker(_ model: String) -> Bool {
+        model.hasPrefix("anthropic/") || model.hasPrefix("openai/")
+    }
+
+    /// The advisory changes per dictation, so it sits after the marked prefix without a marker.
+    private static func systemContent(for prompt: CleanupPrompt) -> OpenRouterRequest.Content {
+        guard sendsCacheMarker(prompt.model) else {
+            return .text(prompt.systemText)
+        }
+        return .parts(prompt.systemSegments.enumerated().map { index, text in
+            OpenRouterRequest.Part(text: text, cacheControl: index == 0 ? OpenRouterRequest.CacheControl() : nil)
+        })
     }
 
     /// Names a cleanup failure on the readable log: which failure, the provider's

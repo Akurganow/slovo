@@ -2,7 +2,43 @@
 struct OpenRouterRequest: Encodable {
     struct Message: Encodable {
         let role: String
-        let content: String
+        let content: Content
+    }
+
+    /// A message's content: one string, or the text parts a provider can cache on.
+    enum Content: Encodable {
+        case text(String)
+        case parts([Part])
+
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.singleValueContainer()
+            switch self {
+            case .text(let text):
+                try container.encode(text)
+            case .parts(let parts):
+                try container.encode(parts)
+            }
+        }
+    }
+
+    struct Part: Encodable {
+        let type = "text"
+        let text: String
+        let cacheControl: CacheControl?
+
+        private enum CodingKeys: String, CodingKey {
+            case type, text
+            case cacheControl = "cache_control"
+        }
+    }
+
+    struct CacheControl: Encodable {
+        let type = "ephemeral"
+        // The one-hour lifetime is the owner's choice: a pause of up to an hour between dictations
+        // keeps the cache on Anthropic models. OpenRouter drops the ttl toward OpenAI (OpenRouter
+        // documentation, "Prompt Caching", https://openrouter.ai/docs/guides/best-practices/prompt-caching.md;
+        // no published revision).
+        let ttl = "1h"
     }
 
     struct Reasoning: Encodable {
@@ -13,6 +49,12 @@ struct OpenRouterRequest: Encodable {
     let messages: [Message]
     let temperature: Double
     let reasoning: Reasoning
+    let sessionID: String
+
+    private enum CodingKeys: String, CodingKey {
+        case model, messages, temperature, reasoning
+        case sessionID = "session_id"
+    }
 }
 
 /// Minimal tolerant decoder for OpenRouter Chat Completions text output.
