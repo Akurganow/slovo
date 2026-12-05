@@ -353,7 +353,7 @@ struct OpenRouterRouteTests {
             session: scenario.makeSession(),
             keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key"))
         )
-        let prompt = CleanupPrompt(model: "m", prefixBlocks: ["system"], advisory: nil, input: "<transcript>raw</transcript>")
+        let prompt = CleanupPrompt(model: "m", systemText: "system", userText: "<transcript>raw</transcript>")
 
         do {
             _ = try await provider.reply(to: prompt)

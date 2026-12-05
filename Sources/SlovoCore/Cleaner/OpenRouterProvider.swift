@@ -63,7 +63,7 @@ struct OpenRouterProvider: CleanupProvider {
             model: prompt.model,
             messages: [
                 OpenRouterRequest.Message(role: "system", content: Self.systemContent(for: prompt)),
-                OpenRouterRequest.Message(role: "user", content: .text(prompt.input)),
+                OpenRouterRequest.Message(role: "user", content: .text(prompt.userText)),
             ],
             temperature: 0,
             // Cleanup is a constrained rewrite; provider-default reasoning (on for
@@ -136,8 +136,9 @@ struct OpenRouterProvider: CleanupProvider {
     // Anthropic models cache only at a cache_control marker. An OpenAI model's implicit
     // breakpoint ends after the transcript, so without a marker it writes a new entry on every
     // dictation and reads none. OpenRouter turns the marker into an explicit breakpoint after
-    // the stable prefix (explicit OpenAI caching covers GPT-5.6 and later). Other vendors get
-    // no marker. In a run through OpenRouter with this request shape, six calls per model, a
+    // the system message (explicit OpenAI caching covers GPT-5.6 and later). Other vendors get
+    // no marker. In a run through OpenRouter with the vocabulary still in the system message,
+    // six calls per model, a
     // marked qwen/qwen3.8-flash request wrote about 3,480 cache tokens on every call and read
     // none, while an unmarked one read 3,328; deepseek/deepseek-v4.1-flash and
     // xiaomi/mimo-v2.6-flash read theirs with or without a marker; an older OpenAI model,
@@ -151,15 +152,12 @@ struct OpenRouterProvider: CleanupProvider {
         model.hasPrefix("anthropic/") || model.hasPrefix("openai/")
     }
 
-    /// The advisory changes per dictation, so it sits after the marked prefix without a marker.
+    /// The system message holds nothing of the dictation, so the whole of it is the marked part.
     private static func systemContent(for prompt: CleanupPrompt) -> OpenRouterRequest.Content {
         guard sendsCacheMarker(prompt.model) else {
             return .text(prompt.systemText)
         }
-        return .parts(
-            [OpenRouterRequest.Part(text: prompt.stablePrefix, cacheControl: OpenRouterRequest.CacheControl())]
-                + (prompt.advisorySuffix.map { [OpenRouterRequest.Part(text: $0, cacheControl: nil)] } ?? [])
-        )
+        return .parts([OpenRouterRequest.Part(text: prompt.systemText, cacheControl: OpenRouterRequest.CacheControl())])
     }
 
     /// Names a cleanup failure on the readable log: which failure, the provider's

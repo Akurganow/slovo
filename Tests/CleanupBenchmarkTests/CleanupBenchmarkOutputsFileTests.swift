@@ -44,11 +44,11 @@ struct CleanupBenchmarkOutputsFileTests {
 
     /// Stated sensitivity: a prompt digest that ignores a sample's vocabulary or hints lets a resume
     /// keep outputs made under other vocabularies or hints, so each must change it, a changed
-    /// expansion or locale included (the vocabulary and advisory blocks are part of what is
-    /// sent); a sample with neither keeps the plain prompt digest, so no earlier file is refused → RED.
+    /// expansion or locale included (the vocabulary and advisory blocks are part of the user
+    /// message); a sample with neither keeps the plain prompt digest, so no earlier file is refused → RED.
     /// The ids-and-raws digest carries no vocabulary or hints: every variant has the digest of
-    /// `["t", "x"]`, so a vocabulary folded into it → RED. A vocabulary moved from one sample to the
-    /// other sends the same system message from another sample, so a digest of the messages alone,
+    /// `["t", "x"]`, so a vocabulary folded into it → RED. A vocabulary moved from one sample to another
+    /// with the same raw sends the same user message from another sample, so a digest of the messages alone,
     /// without each carrying sample's id, keeps the file → RED.
     @Test
     func digestsFollowTheVocabularyAndHintsAndStayTheSameWithoutThem() {
@@ -78,7 +78,7 @@ struct CleanupBenchmarkOutputsFileTests {
         func pair(vocabularyOnFirst: Bool) -> String {
             CleanupBenchmarkOutputsBinding(samples: [
                 CleanupBenchmarkSample(id: "a", raw: "x", references: ["x"], vocabulary: vocabularyOnFirst ? vocabulary : []),
-                CleanupBenchmarkSample(id: "b", raw: "y", references: ["y"], vocabulary: vocabularyOnFirst ? [] : vocabulary),
+                CleanupBenchmarkSample(id: "b", raw: "x", references: ["x"], vocabulary: vocabularyOnFirst ? [] : vocabulary),
             ], judgeSHA256: nil, style: .casual).promptSHA256
         }
         #expect(pair(vocabularyOnFirst: true) != pair(vocabularyOnFirst: false))

@@ -9,12 +9,12 @@ struct PromptBuilderTests {
         Term(term: name, expansion: expansion, lang: .en, weight: weight)
     }
 
-    private static func plainSystemText(style: WritingStyle = .casual, vocabulary: [Term] = []) -> String {
+    private static func plainUserText(style: WritingStyle = .casual, vocabulary: [Term] = []) -> String {
         PromptBuilder().buildPrompt(
             raw: "hello",
             config: CleanupConfig(writingStyle: style),
             context: PersonalizationContext(vocabulary: vocabulary)
-        ).systemText
+        ).userText
     }
 
     /// Terms are listed weight-descending, whatever order the context arrives in — the
@@ -23,7 +23,7 @@ struct PromptBuilderTests {
     /// being `w9, w7, w5, w3, w1` → RED.
     @Test
     func rendersVocabularyByWeightDescending() {
-        let systemText = Self.plainSystemText(vocabulary: [
+        let userText = Self.plainUserText(vocabulary: [
             Self.term("w5", weight: 5),
             Self.term("w3", weight: 3),
             Self.term("w9", weight: 9),
@@ -31,11 +31,11 @@ struct PromptBuilderTests {
             Self.term("w7", weight: 7),
         ])
 
-        #expect(systemText.contains("in parentheses where known: w9, w7, w5, w3, w1"))
+        #expect(userText.contains("in parentheses where known: w9, w7, w5, w3, w1"))
     }
 
     /// The cleanup prompt carries the WHOLE vocabulary — there is no term budget to
-    /// spend, only the ~1k tokens of system prefix it costs. 60 terms is more than the
+    /// spend, only the tokens it adds to each request. 60 terms is more than the
     /// retired 50-term cap and more than any plausible round-number cap, so a silently
     /// reintroduced one cannot hide here. Names are zero-padded so that no term is a
     /// substring of another: unpadded, "term-6" would be found inside "term-60" and a
@@ -49,15 +49,15 @@ struct PromptBuilderTests {
         let names = (1...60).map { String(format: "term-%03d", $0) }
         let vocabulary = names.map { Self.term($0, weight: 1) }
 
-        let systemText = Self.plainSystemText(vocabulary: vocabulary)
+        let userText = Self.plainUserText(vocabulary: vocabulary)
 
-        let missing = names.filter { !systemText.contains($0) }
+        let missing = names.filter { !userText.contains($0) }
         #expect(missing.isEmpty, "all 60 terms must render; missing \(missing.count): \(missing)")
     }
 
     /// Equal weights must not leave the rendered order to `sorted`'s unspecified tie
-    /// behavior: the block is a cache prefix, so a reshuffle between dictations costs
-    /// a cache miss wherever prefix caching applies. This pins THIS side's own
+    /// behavior: a reshuffle would change the user message between dictations with the
+    /// same vocabulary, and the benchmark's prompt digest with it. This pins THIS side's own
     /// ordering — the store's SQL ORDER BY is a separate decision under a separate
     /// collation, and the two are deliberately not compared. `Bravo` makes the tie
     /// case-sensitive: `Bravo`/`bravo` differ only in one byte, the case an
@@ -67,7 +67,7 @@ struct PromptBuilderTests {
     /// `zulu, delta, charlie, bravo, alpha, Bravo` → RED.
     @Test
     func equalWeightTermsRenderInTermOrder() {
-        let systemText = Self.plainSystemText(vocabulary: [
+        let userText = Self.plainUserText(vocabulary: [
             Self.term("delta", weight: 4),
             Self.term("charlie", weight: 4),
             Self.term("zulu", weight: 9),
@@ -76,7 +76,7 @@ struct PromptBuilderTests {
             Self.term("Bravo", weight: 4),
         ])
 
-        #expect(systemText.contains("in parentheses where known: zulu, Bravo, alpha, bravo, charlie, delta"))
+        #expect(userText.contains("in parentheses where known: zulu, Bravo, alpha, bravo, charlie, delta"))
     }
 
     /// A kept term travels with the expansion the user recorded — the only production
@@ -88,13 +88,13 @@ struct PromptBuilderTests {
     /// "recorded meaning in parentheses" framing from the header → RED.
     @Test
     func vocabularyEntriesCarryTheRecordedExpansion() {
-        let systemText = Self.plainSystemText(vocabulary: [
+        let userText = Self.plainUserText(vocabulary: [
             Self.term("RCV", weight: 9, expansion: "RingCentral Video / RingCentral Meet"),
             Self.term("PTT", weight: 7, expansion: ""),
             Self.term("Slovo", weight: 5),
         ])
 
-        #expect(systemText.contains(
+        #expect(userText.contains(
             "Correct spellings of the speaker's terms, each with its recorded meaning in parentheses where known: "
                 + "RCV (RingCentral Video / RingCentral Meet), PTT, Slovo"
         ))
@@ -109,30 +109,30 @@ struct PromptBuilderTests {
     /// Slovo"), or drop the empty-entry filter ("…), , Slovo") → RED.
     @Test
     func vocabularyEntriesAreTrimmedAndBlankTermsSkipped() {
-        let systemText = Self.plainSystemText(vocabulary: [
+        let userText = Self.plainUserText(vocabulary: [
             Self.term("  RCV  ", weight: 9, expansion: "  RingCentral Video  "),
             Self.term("   ", weight: 7, expansion: "Push To Talk"),
             Self.term("Slovo", weight: 5),
         ])
 
-        #expect(systemText.contains("in parentheses where known: RCV (RingCentral Video), Slovo"))
+        #expect(userText.contains("in parentheses where known: RCV (RingCentral Video), Slovo"))
     }
 
     /// A speaker with no vocabulary must never be told to correct toward an empty list,
     /// so every line of the block — not just its tag — has to be absent.
-    /// Stated sensitivity: emit the vocabulary block unconditionally, or hoist any one
-    /// of its six lines into a block every prompt receives → RED.
+    /// Stated sensitivity: emit the vocabulary block unconditionally, or emit any one
+    /// of its six lines into the user message without it → RED.
     @Test
     func noVocabularyBlockWhenVocabularyEmpty() {
-        let systemText = Self.plainSystemText()
+        let userText = Self.plainUserText()
 
-        #expect(!systemText.contains("<vocabulary>"))
-        #expect(!systemText.contains("Correct spellings of the speaker's terms"))
-        #expect(!systemText.contains("Preserve these terms verbatim wherever the transcript already spells them correctly."))
-        #expect(!systemText.contains("replace it with the spelling given here"))
-        #expect(!systemText.contains("An ordinary word in its everyday sense"))
-        #expect(!systemText.contains(PromptBuilderFixtures.parentheticalGuardLine))
-        #expect(!systemText.contains("Never introduce a term from this list that the speaker did not say."))
+        #expect(!userText.contains("<vocabulary>"))
+        #expect(!userText.contains("Correct spellings of the speaker's terms"))
+        #expect(!userText.contains("Preserve these terms verbatim wherever the transcript already spells them correctly."))
+        #expect(!userText.contains("replace it with the spelling given here"))
+        #expect(!userText.contains("An ordinary word in its everyday sense"))
+        #expect(!userText.contains(PromptBuilderFixtures.parentheticalGuardLine))
+        #expect(!userText.contains("Never introduce a term from this list that the speaker did not say."))
     }
 
     /// Stated sensitivity: hard-coding a provider model in the prompt builder
@@ -160,7 +160,7 @@ struct PromptBuilderTests {
         )
         let systemText = prompt.systemText
 
-        #expect(prompt.input == "<transcript>\(raw)</transcript>",
+        #expect(prompt.userText == "<transcript>\(raw)</transcript>",
                 "real input must match the few-shot <transcript> format byte-for-byte")
         #expect(systemText.contains("<output>1, 2, 3, проверяем, 1, 2, 3.</output>"))
         #expect(!systemText.contains("<output>\(raw)</output>"))
@@ -194,9 +194,9 @@ struct PromptBuilderTests {
             context: PersonalizationContext(vocabulary: []),
             hints: CleanupHints()
         )
-        let systemText = prompt.systemText
+        let userText = prompt.userText
 
-        #expect(!systemText.contains("Advisory context"))
+        #expect(!userText.contains("Advisory context"))
     }
 
     private static let advisoryHeader = [
@@ -221,6 +221,12 @@ struct PromptBuilderTests {
         )
     }
 
+    /// The advisory block of the user message: the one of its blank-line-separated blocks that
+    /// opens with the advisory tag. Nil when the user message has none.
+    private static func advisory(of prompt: CleanupPrompt) -> String? {
+        prompt.userText.components(separatedBy: "\n\n").first { $0.hasPrefix("<advisory>") }
+    }
+
     /// Stated sensitivity: drop the collision lines, emit them for a word the term
     /// does not match, list them in vocabulary order instead of transcript order, or
     /// leave the header off an advisory that has no hints → RED.
@@ -231,7 +237,7 @@ struct PromptBuilderTests {
             terms: ["ADS", "COP", "GitHub", "Rooms"]
         )
 
-        #expect(prompt.advisory == [
+        #expect(Self.advisory(of: prompt) == [
             "<advisory>",
             Self.advisoryHeader,
             Self.collisionLine(word: "rooms", term: "Rooms"),
@@ -247,10 +253,10 @@ struct PromptBuilderTests {
     @Test
     func aTermWrittenAsListedGivesNoLineAndATermListedTwiceGivesOne() {
         let exact = Self.prompt(raw: "COP and cop again", terms: ["COP"])
-        #expect(!exact.systemText.contains("<advisory>"))
+        #expect(Self.advisory(of: exact) == nil)
 
         let repeated = Self.prompt(raw: "cop and cop again", terms: ["COP", "COP"])
-        #expect(repeated.advisory == [
+        #expect(Self.advisory(of: repeated) == [
             "<advisory>",
             Self.advisoryHeader,
             Self.collisionLine(word: "cop", term: "COP"),
@@ -258,7 +264,7 @@ struct PromptBuilderTests {
         ].joined(separator: "\n"))
 
         let reordered = Self.prompt(raw: "cop, then ads, then cop again", terms: ["COP", "ADS"])
-        #expect(reordered.advisory == [
+        #expect(Self.advisory(of: reordered) == [
             "<advisory>",
             Self.advisoryHeader,
             Self.collisionLine(word: "cop", term: "COP"),
@@ -273,9 +279,8 @@ struct PromptBuilderTests {
     func noCollisionAndNoHintsGivesNoAdvisoryBlock() {
         let prompt = Self.prompt(raw: "We booked a table at COP.", terms: ["ADS", "COP"])
 
-        #expect(prompt.prefixBlocks.count == 2)
-        #expect(prompt.advisory == nil)
-        #expect(!prompt.systemText.contains("<advisory>"))
+        #expect(prompt.userText.hasPrefix("<vocabulary>\n"))
+        #expect(Self.advisory(of: prompt) == nil)
     }
 
     /// Stated sensitivity: ignore the term's own spacing or punctuation, or skip
@@ -284,7 +289,7 @@ struct PromptBuilderTests {
     func multiWordAndPunctuatedTermsCollideOnlyAtWordBoundariesInAnotherCase() {
         let prompt = Self.prompt(raw: "we use open  ai and Node.JS", terms: ["Open AI", "node.js"])
 
-        #expect(prompt.advisory == [
+        #expect(Self.advisory(of: prompt) == [
             "<advisory>",
             Self.advisoryHeader,
             Self.collisionLine(word: "open ai", term: "Open AI"),
@@ -293,7 +298,7 @@ struct PromptBuilderTests {
         ].joined(separator: "\n"))
 
         let exact = Self.prompt(raw: "we use Open AI and node.js", terms: ["Open AI", "node.js"])
-        #expect(!exact.systemText.contains("<advisory>"))
+        #expect(Self.advisory(of: exact) == nil)
     }
 
     /// A dictation with a keyboard language AND a colliding word carries both in one
@@ -306,7 +311,7 @@ struct PromptBuilderTests {
     func collisionLinesFollowTheHintLines() {
         let prompt = Self.prompt(raw: "the ads", terms: ["ADS"], hints: CleanupHints(inputLocale: "ru"))
 
-        #expect(prompt.advisory == [
+        #expect(Self.advisory(of: prompt) == [
             "<advisory>",
             Self.advisoryHeader,
             "Keyboard input language at dictation time: Russian (ru).",
@@ -330,21 +335,11 @@ struct PromptBuilderTests {
             context: PersonalizationContext(vocabulary: [])
         )
 
-        #expect(!prompt.systemText.contains("Advisory context"))
+        #expect(!prompt.userText.contains("Advisory context"))
     }
 
-    /// The system message is the prefix blocks, then the advisory, each pair joined by one
-    /// blank line. Providers send exactly this text, and the benchmark hashes it.
-    /// Stated sensitivity: join with a single newline, or put the advisory first → RED.
-    @Test(arguments: [("C", "A\n\nB\n\nC"), (String?.none, "A\n\nB")])
-    func systemTextJoinsThePrefixThenTheAdvisoryByABlankLine(advisory: String?, expected: String) {
-        let prompt = CleanupPrompt(model: "m", prefixBlocks: ["A", "B"], advisory: advisory, input: "x")
-
-        #expect(prompt.systemText == expected)
-    }
-
-    /// The advisory names the standard language, not the catalogue's synonym ("Moldovan" for ro),
-    /// and a translate target names its script where a language has two.
+    /// The advisory in the user message names the standard language, not the catalogue's synonym
+    /// ("Moldovan" for ro), and a translate target names its script where a language has two.
     /// Stated sensitivity: resolve the advisory language through the catalogue's displayName →
     /// "Moldovan (ro)" and the Romanian expectation reddens; drop the "Cyrillic" qualifier → RED;
     /// drop "ht", "lb" or "pa" from the standard names, drop "pa" from the script names, or look up
@@ -356,7 +351,7 @@ struct PromptBuilderTests {
             config: CleanupConfig(writingStyle: .casual),
             context: PersonalizationContext(vocabulary: []),
             hints: CleanupHints(inputLocale: "ro")
-        ).systemText
+        ).userText
         #expect(advisory.contains("Keyboard input language at dictation time: Romanian (ro)."))
         #expect(!advisory.contains("Moldovan"))
 
@@ -373,7 +368,7 @@ struct PromptBuilderTests {
                 config: CleanupConfig(writingStyle: .casual),
                 context: PersonalizationContext(vocabulary: []),
                 hints: CleanupHints(inputLocale: code)
-            ).systemText
+            ).userText
             #expect(advisory.contains("Keyboard input language at dictation time: \(name) (\(code))."))
         }
         let punjabi = PromptBuilder().buildPrompt(

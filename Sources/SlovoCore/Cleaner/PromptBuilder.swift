@@ -3,33 +3,17 @@ import Foundation
 /// Provider-neutral cleanup prompt built from config and personalization.
 public struct CleanupPrompt: Sendable, Equatable {
     public let model: String
-    /// Instructions, then the vocabulary: the part a provider may cache.
-    public let prefixBlocks: [String]
-    /// The per-dictation advisory block, nil when there is none.
-    public let advisory: String?
-    public let input: String
+    /// The system message: the instruction block. It is the same for every dictation of one
+    /// style and mode and, for a translation, one target.
+    public let systemText: String
+    /// The user message: the vocabulary block, the advisory block and the transcript in its tags,
+    /// joined by a blank line. A block that does not exist is left out.
+    public let userText: String
 
-    public init(model: String, prefixBlocks: [String], advisory: String?, input: String) {
+    public init(model: String, systemText: String, userText: String) {
         self.model = model
-        self.prefixBlocks = prefixBlocks
-        self.advisory = advisory
-        self.input = input
-    }
-
-    /// The part of the system message a provider may cache.
-    var stablePrefix: String {
-        prefixBlocks.joined(separator: "\n\n")
-    }
-
-    /// The per-dictation part, opening with the blank line, so the cached prefix is the
-    /// same with or without an advisory.
-    var advisorySuffix: String? {
-        advisory.map { "\n\n" + $0 }
-    }
-
-    /// The system message: the prefix blocks, then the advisory, joined by a blank line.
-    public var systemText: String {
-        stablePrefix + (advisorySuffix ?? "")
+        self.systemText = systemText
+        self.userText = userText
     }
 }
 
@@ -59,23 +43,22 @@ public struct PromptBuilder: Sendable {
         buildPrompt(raw: raw, config: config, context: context, hints: CleanupHints())
     }
 
-    /// Builds the cleanup prompt, appending one soft-worded advisory block when the
+    /// Builds the cleanup prompt, adding one soft-worded advisory block when the
     /// hints carry a locale, or when a transcript word only shares its letters with
-    /// a vocabulary term. The block is supplementary context — it is appended after
-    /// the instruction and vocabulary blocks.
+    /// a vocabulary term. The block is supplementary context — it stands in the user
+    /// message before the transcript.
     public func buildPrompt(
         raw: String,
         config: CleanupConfig,
         context: PersonalizationContext,
         hints: CleanupHints
     ) -> CleanupPrompt {
-        // The WHOLE vocabulary. It costs ~1k tokens of system prefix per request.
-        // Terms run weight-descending, ties broken on the term.
+        // The WHOLE vocabulary, weight-descending, ties broken on the term.
         //
         // The tie-break is TOTAL by scalar, not `<`: Swift's sort is not
         // contractually stable, so a comparator reporting equality for two
-        // canonically-equivalent-but-byte-different terms would let them swap between
-        // runs and break the byte-stable prefix. Rows that render blank are dropped
+        // canonically-equivalent-but-byte-different terms could swap between
+        // runs and change the text. Rows that render blank are dropped
         // rather than listed as empty entries.
         let sortedTerms = context.vocabulary
             .sorted { lhs, rhs in
@@ -87,21 +70,17 @@ public struct PromptBuilder: Sendable {
             .map(\.vocabularyEntry)
             .filter { !$0.isEmpty }
 
-        // Block order is the prompt's cache prefix: the stable instruction block first,
-        // then the slow-moving vocabulary, then the per-dictation advisory.
-        var prefixBlocks = [instructions(for: config)]
-        if !keptEntries.isEmpty {
-            prefixBlocks.append(vocabularyBlock(entries: keptEntries))
-        }
+        let vocabulary = keptEntries.isEmpty ? nil : vocabularyBlock(entries: keptEntries)
         let collisions = vocabularyCollisionLines(raw: raw, terms: sortedTerms.map(\.trimmedTerm))
         let advisory = advisoryBlock(for: hints, collisionLines: collisions)
             .map { "<advisory>\n\($0)\n</advisory>" }
 
         return CleanupPrompt(
             model: config.model,
-            prefixBlocks: prefixBlocks,
-            advisory: advisory,
-            input: "<transcript>\(raw)</transcript>"
+            systemText: instructions(for: config),
+            userText: [vocabulary, advisory, "<transcript>\(raw)</transcript>"]
+                .compactMap(\.self)
+                .joined(separator: "\n\n")
         )
     }
 
@@ -208,7 +187,8 @@ public struct PromptBuilder: Sendable {
         let language = config.translate
             ? Self.translation(into: PromptBuilder.translationTargetName(for: code), as: style)
             : Self.keepLanguage(as: style)
-        let dictation = PromptSection(tag: "dictation", lines: language.dictation)
+        // The dictation block goes out under the tag `<context>`; docs/architecture.md says why.
+        let dictation = PromptSection(tag: "context", lines: language.dictation)
         let task = PromptSection(tag: "task", lines: [language.directive] + style.rules)
         return assemble(
             sections: [Self.role, dictation, task, Self.outputRules, language.rules],

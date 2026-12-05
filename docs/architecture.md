@@ -214,15 +214,19 @@ status of 400 or more to `.refused`. The `kind` of a `cleanup.failure` line is
 the error's `logToken`, except `undecodable` for a 200 reply it could not read,
 so the readable line tells an unreadable reply from a refusal.
 
-`CleanupPrompt` splits the system message at its cache boundary: `prefixBlocks`
-(instructions, then vocabulary) and the per-dictation `advisory`. `systemText`
-joins them with a blank line, and the benchmark's prompt hash covers it.
-`stablePrefix` is the cached part. `advisorySuffix` is the per-dictation part,
-and it opens with the blank line, so the cached prefix does not change with the
-advisory. For Anthropic and OpenAI model ids, `OpenRouterProvider` sends them as
-text parts, with the one-hour `cache_control` marker on the first. Other models
-get the plain `systemText` string. The constant `session_id` `slovo-cleanup` is
-OpenRouter's sticky-routing key.
+`CleanupPrompt` holds two texts. `systemText` is the instruction block, the same for
+every dictation of one style, mode and translation target. `userText` is the
+vocabulary block, the advisory block and the transcript in its tags, joined by blank
+lines; a block that does not exist is left out. The two per-dictation blocks stand
+beside the transcript, and the instruction block's dictation block is sent under the
+tag `<context>`. Both were chosen by measurement: with the two blocks in the system
+message, or with that block tagged `<dictation>`, `anthropic/claude-haiku-5.5` answered
+some dictations addressed to an agent instead of cleaning them (runs through
+OpenRouter; pull request 276 holds the record). The benchmark's prompt hash covers
+`systemText` and, for a sample that carries a vocabulary or hints, its whole request.
+For Anthropic and OpenAI model ids, `OpenRouterProvider` sends `systemText` as one
+text part with the one-hour `cache_control` marker. Other models get the plain
+string. The constant `session_id` `slovo-cleanup` is OpenRouter's sticky-routing key.
 
 `CleanupDefaults.deadline` is the one deadline: 10 seconds. Each transport
 enforces it. `OpenRouterProvider` sets both timers of its shared ephemeral
