@@ -1,8 +1,8 @@
 import SwiftUI
 import SlovoCore
 
-/// Settings → Cleanup: the cleanup step (model, writing style, translate target),
-/// the OpenRouter API key, and the spell-check language hints.
+/// Settings → Cleanup: the cleanup step (model, writing style, translate target)
+/// and the OpenRouter API key.
 @MainActor
 struct CleanupSettingsPane: View {
     // Unowned, not strong: AppDelegate (the only conformer) is an app-lifetime
@@ -42,8 +42,6 @@ struct CleanupSettingsPane: View {
             cleanupSection
                 .disabled(!availability.isOn)
             apiKeySection
-            spellCheckHintsSection
-                .disabled(!availability.isOn)
         }
         .formStyle(.grouped)
         .frame(width: 420)
@@ -190,16 +188,6 @@ struct CleanupSettingsPane: View {
             Button("Remove Key", role: .destructive, action: removeSavedKey)
         } message: {
             Text("Cleanup will turn off until you add a key again.")
-        }
-    }
-
-    private var spellCheckHintsSection: some View {
-        // The input-language hint has no toggle; only the checker pass is user-gated.
-        Section("Language Hints") {
-            Toggle(isOn: store.binding(\.useSpellCheckHints)) {
-                Text("Use System Spell and Grammar Hints")
-                Text("Your Mac's checker guides cleanup to the right words; grammar is English-only.")
-            }
         }
     }
 

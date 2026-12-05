@@ -88,7 +88,6 @@ struct ConfigStoreRecoveryTests {
         row("cleanup.openRouterModel", "7") { $0.openRouterModel = Config.defaultOpenRouterModel },
         row("cleanup.writingStyle", #""veryCasual""#) { $0.writingStyle = .casual },
         row("cleanup.writingStyle", #""chatty""#) { $0.writingStyle = .casual },
-        row("cleanup.useSpellCheckHints", "1") { $0.useSpellCheckHints = true },
         row("mutesSystemAudioWhileDictating", #""off""#) { $0.mutesSystemAudioWhileDictating = true },
         row("playsDictationSoundCues", #""off""#) { $0.playsDictationSoundCues = true },
         row("automaticallyInstallsUpdates", #""off""#) { $0.automaticallyInstallsUpdates = true },
@@ -104,7 +103,6 @@ struct ConfigStoreRecoveryTests {
         row("cleanup", #""x""#) {
             $0.cleanupEnabled = false
             $0.writingStyle = .casual
-            $0.useSpellCheckHints = true
             $0.openRouterModel = Config.defaultOpenRouterModel
         },
     ]
@@ -139,7 +137,6 @@ struct ConfigStoreRecoveryTests {
         absent("cleanup") {
             $0.cleanupEnabled = true
             $0.writingStyle = .casual
-            $0.useSpellCheckHints = true
             $0.openRouterModel = Config.defaultOpenRouterModel
         },
         null("language") { $0.language = .auto },
@@ -151,7 +148,6 @@ struct ConfigStoreRecoveryTests {
         null("cleanup") {
             $0.cleanupEnabled = true
             $0.writingStyle = .casual
-            $0.useSpellCheckHints = true
             $0.openRouterModel = Config.defaultOpenRouterModel
         },
         Row(
@@ -248,14 +244,19 @@ struct ConfigStoreRecoveryTests {
         ))
     }
 
-    /// A stored blob that still carries the retired keep-warm key, whatever it holds,
-    /// loads every other field as stored and reports nothing.
-    /// Stated sensitivity: read the key again, with its old range check → `-1`, `3601`
-    /// and `"45"` are reported as recovered → RED; decode with a container that rejects a
+    /// A stored blob that still carries a retired key (the keep-warm seconds, the
+    /// spell-and-grammar switch), whatever it holds, loads every other field as stored
+    /// and reports nothing.
+    /// Stated sensitivity: read a retired key again, with a range or type check that
+    /// records it → the `-1`, `3601` and `"45"` rows (keep-warm) or the `"1"` row
+    /// (switch) are reported as recovered → RED; decode with a container that rejects a
     /// key it does not know → the blob resets to defaults → RED.
-    @Test(arguments: ["45", "-1", "3601", #""45""#])
-    func retiredKeepWarmKeyIsIgnoredWhateverItHolds(json: String) throws {
-        try expect(Row(edits: [Edit("keepWarmSeconds", json)], recovered: [], expected: { _ in }))
+    @Test(
+        arguments: ["keepWarmSeconds", "cleanup.useSpellCheckHints"],
+        ["45", "-1", "3601", #""45""#, "true", "false", #""1""#]
+    )
+    func retiredKeyIsIgnoredWhateverItHolds(path: String, json: String) throws {
+        try expect(Row(edits: [Edit(path, json)], recovered: [], expected: { _ in }))
     }
 
     /// A saved config reads back whole and without a recovered key, so an encoder

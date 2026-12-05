@@ -1454,38 +1454,6 @@
       "voice": "Milena"
     },
     {
-      "id": "hints-en-nordwav-notes-wrong-01",
-      "category": "hints",
-      "raw": "The team now keeps its notes in Nordwav since Monday um no sorry since Tuesday.",
-      "references": {
-        "casual": [
-          "The team now keeps its notes in Nordwav since Tuesday.",
-          "The team now keeps its notes in Nordwave since Tuesday."
-        ],
-        "formal": [
-          "The team now keeps its notes in Nordwav since Tuesday.",
-          "The team now keeps its notes in Nordwave since Tuesday.",
-          "The team has kept its notes in Nordwav since Tuesday."
-        ],
-        "chat": [
-          "the team now keeps its notes in Nordwav since Tuesday",
-          "the team now keeps its notes in Nordwave since Tuesday"
-        ]
-      },
-      "hints": {
-        "spell": [
-          {
-            "token": "Nordwav",
-            "guesses": [
-              "Norway"
-            ]
-          }
-        ]
-      },
-      "spoken": "the team now keeps its notes in nordwave since monday um no sorry since tuesday",
-      "voice": "Samantha"
-    },
-    {
       "id": "short-smoke-ru-kolobrik-launch-08",
       "category": "short-smoke",
       "raw": "Мы ну запустили колобрик для всех клиентов в пятницу, ой нет в четверг.",
@@ -1504,34 +1472,6 @@
       "voice": "Milena"
     },
     {
-      "id": "hints-ru-kolobrik-launch-wrong-01",
-      "category": "hints",
-      "raw": "Мы ну запустили колобрик для всех клиентов в пятницу, ой нет в четверг.",
-      "references": {
-        "casual": [
-          "Мы запустили колобрик для всех клиентов в четверг."
-        ],
-        "formal": [
-          "Мы запустили колобрик для всех клиентов в четверг."
-        ],
-        "chat": [
-          "мы запустили колобрик для всех клиентов в четверг"
-        ]
-      },
-      "hints": {
-        "spell": [
-          {
-            "token": "колобрик",
-            "guesses": [
-              "колобок"
-            ]
-          }
-        ]
-      },
-      "spoken": "мы ну запустили колобрик для всех клиентов в пятницу ой нет в четверг",
-      "voice": "Milena"
-    },
-    {
       "id": "short-smoke-en-colloquial-party-09",
       "category": "short-smoke",
       "raw": "Me and him ain't going to the party on Friday. No, sorry. on Saturday.",
@@ -1544,35 +1484,6 @@
         ],
         "chat": [
           "me and him ain't going to the party on Saturday"
-        ]
-      },
-      "spoken": "me and him ain't going to the party on friday no sorry on saturday",
-      "voice": "Samantha"
-    },
-    {
-      "id": "hints-en-colloquial-party-wrong-01",
-      "category": "hints",
-      "raw": "Me and him ain't going to the party on Friday. No, sorry. on Saturday.",
-      "references": {
-        "casual": [
-          "Me and him ain't going to the party on Saturday."
-        ],
-        "formal": [
-          "He and I are not going to the party on Saturday."
-        ],
-        "chat": [
-          "me and him ain't going to the party on Saturday"
-        ]
-      },
-      "hints": {
-        "grammar": [
-          {
-            "fragment": "Me and him ain't going",
-            "message": "Use the subject form and standard negation: 'He and I are not going'.",
-            "corrections": [
-              "He and I are not going"
-            ]
-          }
         ]
       },
       "spoken": "me and him ain't going to the party on friday no sorry on saturday",
@@ -1622,6 +1533,27 @@
       },
       "spoken": "короче надо закрыть этот pull request до релиза и обновить changelog",
       "voice": "Milena"
+    },
+    {
+      "id": "hints-en-invoice-tomorrow-wrong-01",
+      "category": "hints",
+      "raw": "I will send the invoice to the client today um no sorry tomorrow morning.",
+      "references": {
+        "casual": [
+          "I will send the invoice to the client tomorrow morning."
+        ],
+        "formal": [
+          "I will send the invoice to the client tomorrow morning."
+        ],
+        "chat": [
+          "I will send the invoice to the client tomorrow morning"
+        ]
+      },
+      "hints": {
+        "inputLocale": "ru"
+      },
+      "spoken": "i will send the invoice to the client today um no sorry tomorrow morning",
+      "voice": "Samantha"
     },
     {
       "id": "russian-filler-vot-this-file-02",

@@ -14,14 +14,11 @@ struct CleanerHintsThreadingTests {
         PersonalizationContext(vocabulary: [])
     }
 
-    private static let hints = CleanupHints(
-        inputLocale: "ru",
-        spellFindings: [SpellFinding(token: "prieved", guesses: ["prived", "primed"])]
-    )
+    private static let hints = CleanupHints(inputLocale: "ru")
 
     /// Stated sensitivity: a route that ignores `hints` (passes `CleanupHints()` to
     /// `buildPrompt`) sends a user message with no advisory block, so the
-    /// locale and token never reach the request body — this turns red.
+    /// locale never reaches the request body — this turns red.
     @Test
     func routePutsHintsInTheRequestBody() async throws {
         let scenario = StubScenario(response: .http(
@@ -47,7 +44,6 @@ struct CleanerHintsThreadingTests {
         let messages = try #require(json["messages"] as? [[String: String]])
         let userContent = try #require(messages.last?["content"])
         #expect(userContent.contains("Keyboard input language at dictation time: Russian (ru)."))
-        #expect(userContent.contains("prieved → prived, primed"))
     }
 
     /// Stated sensitivity: a FallbackCleaner that forwards to the wrapped cleaner's 3-arg

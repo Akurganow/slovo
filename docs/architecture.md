@@ -120,9 +120,8 @@ standalone WhisperKit package). What leaves the Mac is listed in
   selector on `AppState` (see App State); the store publishes synchronously, so
   the Settings pane and the menu reflect a change within one runloop turn.
 - `PersonalizationSource` supplies local vocabulary hints.
-- `InputSourceLanguageReading` and `SpellCheckHintProviding` supply on-device
-  cleanup hints — the active keyboard language and system spell-check
-  suggestions — as advisory context for the cleanup prompt.
+- `InputSourceLanguageReading` supplies the on-device cleanup hint — the
+  active keyboard language — as advisory context for the cleanup prompt.
 - `Orchestrator` owns the runtime state transitions (`DictationFsm`).
   `HotkeyEdgeSequencer` orders production key edges and stamps those sent while
   an earlier edge is still in flight, which the key-down arm refuses. `deliver`
@@ -162,12 +161,12 @@ keeps the old scope until the answer replaces it; a failed fetch resets the
 scope to unknown. The occasions are listed in [docs/privacy.md](privacy.md),
 "Cloud Cleanup".
 
-Before each cleanup, Slovo adds advisory on-device hints to the prompt — the
-active keyboard language and, when enabled, system spell and grammar findings —
-which the model may use but never must. The prompt also lists every vocabulary
-term. When the transcript holds a term only in another letter case (the
-everyday word "ads" against the term ADS), the advisory also names that text, so
-the model keeps it as transcribed unless the sentence uses it as the name. What
+Before each cleanup, Slovo adds an advisory on-device hint to the prompt — the
+active keyboard language — which the model may use but never must. The prompt
+also lists every vocabulary term. When the transcript holds a term only in
+another letter case (the everyday word "ads" against the term ADS), the advisory
+also names that text, so the model keeps it as transcribed unless the sentence
+uses it as the name. What
 the request carries is listed in [docs/privacy.md](privacy.md), "Data Paths".
 
 Both prompts (cleanup and translate) are built by `PromptBuilder` as one

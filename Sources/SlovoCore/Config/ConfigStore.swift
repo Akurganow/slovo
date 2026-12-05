@@ -101,8 +101,7 @@ public enum ConfigStore {
             cleanup = StoredCleanup(
                 enabled: config.cleanupEnabled,
                 openRouterModel: config.openRouterModel,
-                writingStyle: config.writingStyle,
-                useSpellCheckHints: config.useSpellCheckHints
+                writingStyle: config.writingStyle
             )
         }
     }
@@ -117,7 +116,6 @@ public enum ConfigStore {
         let enabled: Bool
         let openRouterModel: String
         let writingStyle: WritingStyle
-        let useSpellCheckHints: Bool
     }
 
     /// A stored blob read field by field. A missing or `null` key takes its default
@@ -202,7 +200,6 @@ public enum ConfigStore {
                 writingStyle: cleanup.value("writingStyle", String.self, default: defaults.writingStyle) {
                     $0 == ConfigStore.legacyVeryCasualStyle ? .chat : WritingStyle(rawValue: $0)
                 },
-                useSpellCheckHints: cleanup.value("useSpellCheckHints", default: defaults.useSpellCheckHints),
                 mutesSystemAudioWhileDictating: top.value(
                     "mutesSystemAudioWhileDictating", default: defaults.mutesSystemAudioWhileDictating
                 ),
