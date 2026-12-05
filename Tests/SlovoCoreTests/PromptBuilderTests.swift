@@ -184,38 +184,8 @@ struct PromptBuilderTests {
         #expect(systemText.contains("что было решено, а что просто обсуждалось.</output>"))
     }
 
-    /// Stated sensitivity: dropping the advisory append (so hints never reach the
-    /// prompt) makes the present-case assertions go red. Restoring the old spell sentence
-    /// ("a suggestion serves to fix a misspelled common word") makes the clause expectation go red.
-    @Test
-    func advisoryBlockCarriesLocaleAndSpellFindings() {
-        let hints = CleanupHints(
-            inputLocale: "ru",
-            spellFindings: [
-                SpellFinding(token: "recieve", guesses: ["receive", "relieve"]),
-                SpellFinding(token: "teh", guesses: ["the"]),
-            ]
-        )
-        let prompt = PromptBuilder().buildPrompt(
-            raw: "hello",
-            config: CleanupConfig(writingStyle: .casual),
-            context: PersonalizationContext(vocabulary: []),
-            hints: hints
-        )
-        let systemText = prompt.systemText
-
-        #expect(systemText.contains("Advisory context: it may be wrong"))
-        #expect(systemText.contains("Keyboard input language at dictation time: Russian (ru)."))
-        #expect(systemText.contains("recieve → receive, relieve"))
-        #expect(systemText.contains("teh → the"))
-        #expect(systemText.contains("stays unchanged"))
-        #expect(systemText.contains("Use a suggestion to fix a misspelled common word"))
-        // The advisory is supplementary context, wrapped in its provenance tag.
-        #expect(prompt.advisory?.hasPrefix("<advisory>\nAdvisory context: it may be wrong") == true)
-    }
-
     /// Stated sensitivity: appending the advisory block unconditionally makes this
-    /// no-hints (toggle off AND no locale) case go red.
+    /// no-hints (no locale, no collision) case go red.
     @Test
     func noAdvisoryBlockWhenHintsEmpty() {
         let prompt = PromptBuilder().buildPrompt(
@@ -229,100 +199,11 @@ struct PromptBuilderTests {
         #expect(!systemText.contains("Advisory context"))
     }
 
-    /// Stated sensitivity: appending the spell sentences unconditionally makes this
-    /// locale-only (spell toggle off, findings empty) case go red — the locale line
-    /// must survive while the spell sentences must not appear.
-    @Test
-    func localeLineRemainsButSpellSentencesAbsentWhenNoFindings() {
-        let prompt = PromptBuilder().buildPrompt(
-            raw: "hello",
-            config: CleanupConfig(writingStyle: .casual),
-            context: PersonalizationContext(vocabulary: []),
-            hints: CleanupHints(inputLocale: "en", spellFindings: [])
-        )
-        let systemText = prompt.systemText
-
-        #expect(systemText.contains("Keyboard input language at dictation time: English (en)."))
-        #expect(!systemText.contains("flagged these tokens"))
-    }
-
-    /// Stated sensitivity: dropping the grammar rendering from the advisory block (so
-    /// grammar findings are gathered but never reach the model) turns this red.
-    @Test
-    func advisoryBlockCarriesGrammarFindings() {
-        let hints = CleanupHints(
-            inputLocale: nil,
-            spellFindings: [],
-            grammarFindings: [
-                GrammarFinding(
-                    fragment: "is",
-                    message: "The word ‘is’ may not agree with the rest of the sentence.",
-                    corrections: ["am", "are"]
-                ),
-            ]
-        )
-        let prompt = PromptBuilder().buildPrompt(
-            raw: "hello",
-            config: CleanupConfig(writingStyle: .casual),
-            context: PersonalizationContext(vocabulary: []),
-            hints: hints
-        )
-        let systemText = prompt.systemText
-
-        #expect(systemText.contains("Advisory context: it may be wrong"))
-        #expect(systemText.contains("is: The word ‘is’ may not agree with the rest of the sentence."))
-        #expect(systemText.contains("(suggested: am, are)"))
-        // Grammar advice must stay as soft as the spelling advice: the checker
-        // misfires on dictated speech and must never license a rewrite.
-        #expect(systemText.contains("A sentence the speaker clearly meant keeps its wording"))
-    }
-
-    /// Stated sensitivity: a grammar finding whose fragment could not be resolved must
-    /// still advise via its message; prefixing an empty fragment would emit a stray
-    /// ": " — this turns red.
-    @Test
-    func grammarFindingWithoutFragmentRendersMessageAlone() {
-        let hints = CleanupHints(
-            grammarFindings: [
-                GrammarFinding(fragment: "", message: "Consider ‘an’ instead", corrections: ["an"]),
-            ]
-        )
-        let prompt = PromptBuilder().buildPrompt(
-            raw: "hello",
-            config: CleanupConfig(writingStyle: .casual),
-            context: PersonalizationContext(vocabulary: []),
-            hints: hints
-        )
-        let systemText = prompt.systemText
-
-        #expect(systemText.contains("flagged these fragments: Consider ‘an’ instead (suggested: an)"))
-        #expect(!systemText.contains(": : "), "an unresolved fragment must not emit a stray separator")
-    }
-
-    /// Stated sensitivity: rendering the grammar sentences unconditionally makes this
-    /// grammar-free case go red — the spelling half must survive alone, since Apple
-    /// ships grammar rules for English only and most dictations have none.
-    @Test
-    func grammarSentencesAbsentWhenNoGrammarFindings() {
-        let prompt = PromptBuilder().buildPrompt(
-            raw: "hello",
-            config: CleanupConfig(writingStyle: .casual),
-            context: PersonalizationContext(vocabulary: []),
-            hints: CleanupHints(spellFindings: [SpellFinding(token: "teh", guesses: ["the"])])
-        )
-        let systemText = prompt.systemText
-
-        #expect(systemText.contains("teh → the"))
-        #expect(!systemText.contains("grammar checker"))
-    }
-
-    private static let advisoryHeaderLines = [
+    private static let advisoryHeader = [
         "Advisory context: it may be wrong, so use it only if it helps, and never force it.",
         "It informs the cleanup and asks nothing.",
         "The output is still only the processed text.",
-    ]
-
-    private static let advisoryHeader = advisoryHeaderLines.joined(separator: "\n")
+    ].joined(separator: "\n")
 
     private static func collisionLine(word: String, term: String) -> String {
         "The transcript's word \"\(word)\" shares its letters with the listed term \(term); "
@@ -415,18 +296,28 @@ struct PromptBuilderTests {
         #expect(!exact.systemText.contains("<advisory>"))
     }
 
-    /// Stated sensitivity: put the collision lines before the hint lines, or drop them
-    /// when hints exist → RED.
+    /// A dictation with a keyboard language AND a colliding word carries both in one
+    /// advisory block: the header, the four keyboard-language lines, then the collision
+    /// line.
+    /// Stated sensitivity: delete the locale branch of `advisoryBlock`, drop
+    /// `collisionLines` from its join, or put the collision lines before the hint
+    /// lines → RED.
     @Test
     func collisionLinesFollowTheHintLines() {
         let prompt = Self.prompt(raw: "the ads", terms: ["ADS"], hints: CleanupHints(inputLocale: "ru"))
-        let lines = (prompt.advisory ?? "").split(separator: "\n").map(String.init)
 
-        #expect(lines.first == "<advisory>")
-        #expect(Array(lines.dropFirst().prefix(Self.advisoryHeaderLines.count)) == Self.advisoryHeaderLines)
-        #expect(lines.contains("Keyboard input language at dictation time: Russian (ru)."))
-        #expect(lines.dropLast().last == Self.collisionLine(word: "ads", term: "ADS"))
-        #expect(lines.last == "</advisory>")
+        #expect(prompt.advisory == [
+            "<advisory>",
+            Self.advisoryHeader,
+            "Keyboard input language at dictation time: Russian (ru).",
+            "Treat Russian as the most likely language of this dictation.",
+            "If a short or ambiguous transcript reads like a mistranscription into a similar-sounding language, "
+                + "prefer reading it as Russian.",
+            "This is a prior: genuine code-switching and words the speaker clearly dictated in another language "
+                + "stay as dictated.",
+            Self.collisionLine(word: "ads", term: "ADS"),
+            "</advisory>",
+        ].joined(separator: "\n"))
     }
 
     /// Stated sensitivity: the existing 3-arg overload must keep producing NO

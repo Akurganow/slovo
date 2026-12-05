@@ -169,8 +169,7 @@ cannot exist on a green `main`.
   macOS 15 floor check (oldest-OS-only)").
 - **Effects outside the process.** Microphone capture, the Accessibility
   and Input Monitoring grants, the global key tap, insertion into the
-  focused app, muting system output, the request to the system spell and
-  grammar checker with its ignore list, the read of the keyboard input
+  focused app, muting system output, the read of the keyboard input
   source, the Keychain, the cleanup provider's network call and the update
   feed are proven only by a live run of a built app: the owner's check of a
   dev build (`AGENTS.md`, "Standing owner directives", 3).

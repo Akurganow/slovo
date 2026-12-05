@@ -77,7 +77,6 @@ struct AppStateTests {
 
         let unshown: [(inout AppState) -> Void] = [
             { $0.config.writingStyle = .formal },
-            { $0.config.useSpellCheckHints = false },
             { $0.config.usesVocabularyBias = true },
             { $0.config.language = .ru },
             { $0.config.automaticallyInstallsUpdates = false },

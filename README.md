@@ -73,11 +73,9 @@ tuned.
   delays cleanup. Error accompanies the red failure glyph. Intentional
   cancellation stays silent. Cue loudness follows the macOS system alert volume,
   and Slovo has no separate volume control.
-- Cleanup hints: your active keyboard language and the system spell and grammar
-  checker nudge the model toward the right words. Slovo gathers them on your Mac,
-  then sends them to OpenRouter with the transcript as advisory context. Turn
-  off **Use System Spell and Grammar Hints** in **Settings → Cleanup** (on by
-  default) to stop the spell and grammar hints. Grammar hints are English-only.
+- Cleanup hints: your active keyboard language nudges the model toward the
+  language you dictate in. Slovo reads it on your Mac, then sends it to
+  OpenRouter with the transcript as advisory context.
   [docs/privacy.md](docs/privacy.md), "Data Paths", lists what is sent.
 - OpenRouter API key stored in macOS Keychain. Add it through the menu-bar
   **Add OpenRouter Key…** window or **Settings → Cleanup**. A **Remove Key…**
@@ -103,7 +101,7 @@ tuned.
   after a launch.
   - **General**: hotkeys, language, microphone, mute, cues, bias, login, updates.
   - **Cleanup**: the switch, model, **Writing Style** (**Formal**, **Casual** or
-    **Chat**; Casual by default), target, key, hints.
+    **Chat**; Casual by default), target, key.
   - **Vocabulary**: your terms.
   - **About**: the quick guide and version, described below.
 - **Vocabulary Bias (Experimental)**, off by default, also passes the

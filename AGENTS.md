@@ -132,7 +132,7 @@ Clarifications:
   naming both devices. A change applies from the next dictation; a dictation in progress
   keeps its device.
 - **Settings during a hold.** A dictation keeps the settings it had when its
-  recording began: cleanup on or off, spell and grammar hints, cleanup model,
+  recording began: cleanup on or off, cleanup model,
   writing style, target language, mute while dictating, vocabulary bias and
   recognition language. A change made during a hold applies from the next
   dictation. A hold that began with cleanup on sends its transcript for cleanup
