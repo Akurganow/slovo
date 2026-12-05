@@ -212,10 +212,14 @@ For Anthropic models the provider holds a cached form of the instructions, which
 carry no vocabulary and nothing dictated, in memory, not at rest, for at least an hour after the last dictation
 that read it, and deletes it promptly, though not immediately, once that hour
 has passed (Anthropic documentation, "Prompt caching", "Data retention"; no
-published revision). For OpenAI
-models it keeps it while OpenAI keeps the entry, at least 30 minutes after the
-last read on GPT-5.6 and later, and possibly longer (OpenAI documentation, "Prompt
-caching", "Cache lifetime"; no published revision).
+published revision). For OpenAI models the cached entry can cover the whole
+request, the vocabulary, the advisory and the transcript included: OpenAI adds its
+own breakpoint at the end of the user message, and the marker does not turn it
+off. OpenAI keeps the entry as key-value tensors, not as text, shared with no
+other organization, at least 30 minutes after the last read on GPT-5.6 and later,
+and possibly longer (OpenAI documentation, "Prompt caching", "What is the prompt
+cache?", "How caching works", "Cache location" and "Cache lifetime"; no published
+revision).
 
 A dictation set to translate by the translate key is translated in the same
 request; there is no second request. Raw audio still never leaves.
