@@ -260,11 +260,7 @@ struct CleanupBenchmarkTests {
     /// sample's values to the next → RED.
     @Test
     func sampleVocabularyAndHintsReachTheCandidateAndAPlainSampleCarriesNone() async {
-        let hints = CleanupHints(
-            inputLocale: "en",
-            spellFindings: [SpellFinding(token: "Zorp", guesses: ["Zorn"])],
-            grammarFindings: [GrammarFinding(fragment: "me and him", message: "Check the pronouns.", corrections: ["he and I"])]
-        )
+        let hints = CleanupHints(inputLocale: "en")
         let samples = [
             CleanupBenchmarkSample(
                 id: "carrying", category: .vocabulary, raw: "Zorp me and him.", references: ["x"],

@@ -120,9 +120,8 @@ standalone WhisperKit package). What leaves the Mac is listed in
   selector on `AppState` (see App State); the store publishes synchronously, so
   the Settings pane and the menu reflect a change within one runloop turn.
 - `PersonalizationSource` supplies local vocabulary hints.
-- `InputSourceLanguageReading` and `SpellCheckHintProviding` supply on-device
-  cleanup hints — the active keyboard language and system spell-check
-  suggestions — as advisory context for the cleanup prompt.
+- `InputSourceLanguageReading` supplies the on-device cleanup hint — the
+  active keyboard language — as advisory context for the cleanup prompt.
 - `Orchestrator` owns the runtime state transitions (`DictationFsm`).
   `HotkeyEdgeSequencer` orders production key edges and stamps those sent while
   an earlier edge is still in flight, which the key-down arm refuses. `deliver`
@@ -162,12 +161,12 @@ keeps the old scope until the answer replaces it; a failed fetch resets the
 scope to unknown. The occasions are listed in [docs/privacy.md](privacy.md),
 "Cloud Cleanup".
 
-Before each cleanup, Slovo adds advisory on-device hints to the prompt — the
-active keyboard language and, when enabled, system spell and grammar findings —
-which the model may use but never must. The prompt also lists every vocabulary
-term. When the transcript holds a term only in another letter case (the
-everyday word "ads" against the term ADS), the advisory also names that text, so
-the model keeps it as transcribed unless the sentence uses it as the name. What
+Before each cleanup, Slovo adds an advisory on-device hint to the prompt — the
+active keyboard language — which the model may use but never must. The prompt
+also lists every vocabulary term. When the transcript holds a term only in
+another letter case (the everyday word "ads" against the term ADS), the advisory
+also names that text, so the model keeps it as transcribed unless the sentence
+uses it as the name. What
 the request carries is listed in [docs/privacy.md](privacy.md), "Data Paths".
 
 Both prompts (cleanup and translate) are built by `PromptBuilder` as one
@@ -215,9 +214,19 @@ status of 400 or more to `.refused`. The `kind` of a `cleanup.failure` line is
 the error's `logToken`, except `undecodable` for a 200 reply it could not read,
 so the readable line tells an unreadable reply from a refusal.
 
-`CleanupPrompt` splits the system message at its cache boundary: `prefixBlocks`
-(instructions, then vocabulary) and the per-dictation `advisory`. `systemText`
-joins them with a blank line, and the benchmark's prompt hash covers it.
+`CleanupPrompt` holds two texts. `systemText` is the instruction block, the same for
+every dictation of one style, mode and translation target. `userText` is the
+vocabulary block, the advisory block and the transcript in its tags, joined by blank
+lines; a block that does not exist is left out. The two per-dictation blocks stand
+beside the transcript, and the instruction block's dictation block is sent under the
+tag `<context>`. Both were chosen by measurement: with the two blocks in the system
+message, or with that block tagged `<dictation>`, `anthropic/claude-haiku-5.5` answered
+some dictations addressed to an agent instead of cleaning them (runs through
+OpenRouter; pull request 276 holds the record). The benchmark's prompt hash covers
+`systemText` and, for a sample that carries a vocabulary or hints, its whole request.
+For Anthropic and OpenAI model ids, `OpenRouterProvider` sends `systemText` as one
+text part with the one-hour `cache_control` marker. Other models get the plain
+string. The constant `session_id` `slovo-cleanup` is OpenRouter's sticky-routing key.
 
 `CleanupDefaults.deadline` is the one deadline: 10 seconds. Each transport
 enforces it. `OpenRouterProvider` sets both timers of its shared ephemeral

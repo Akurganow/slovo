@@ -14,7 +14,7 @@ struct CleanupBenchmarkDatasetTests {
     func defaultDatasetLoadsPinnedSampleSuite() throws {
         let samples = try CleanupBenchmarkDefaults.samples(style: .casual)
 
-        #expect(samples.count == 107)
+        #expect(samples.count == 106)
         #expect(Self.countsByCategory(samples) == [
             .shortSmoke: 19,
             .russianFiller: 6,
@@ -23,12 +23,12 @@ struct CleanupBenchmarkDatasetTests {
             .commandsEditor: 3,
             .inverseTextNormalization: 7,
             .safetyNegative: 8,
-            .instructionShaped: 3,
+            .instructionShaped: 4,
             .languages: 10,
             .mixedLanguages: 5,
             .translation: 23,
             .vocabulary: 4,
-            .hints: 4,
+            .hints: 2,
         ])
         #expect(samples.allSatisfy { !$0.raw.isEmpty })
         #expect(samples.allSatisfy { !$0.references.isEmpty })
@@ -51,11 +51,12 @@ struct CleanupBenchmarkDatasetTests {
     /// (catalogue code of `language` or of `translateTo`, translation if and only if
     /// `translateTo`, the number of codes a category takes, a third code in a translation
     /// source included, `language` outside the three categories) lets its case load → RED. The vocabulary
-    /// and hints cases are refused for the same reason: a blank term, an empty hints object or list, or a
-    /// spell token the raw (`x`) does not hold would reach the prompt as nothing or as a hint the
-    /// checker could not give, and a `vocabulary` or `hints` sample without its own key would test
-    /// nothing; dropping the blank-term check, the empty-hints checks, the spell-token check or either
-    /// category rule lets its case load → RED. The cases marked accepted are the accepted shapes.
+    /// and hints cases are refused for the same reason: a blank term, an empty hints object, or a hints
+    /// member the cleanup call does not carry would reach the prompt as nothing or be silently unused,
+    /// and a `vocabulary` or `hints` sample without its own key would test nothing; dropping the
+    /// blank-term check, the empty-hints check, the unknown-member check (the `extra` case) or either
+    /// category rule lets its case load → RED. A `spell` list from an older dataset is refused by its
+    /// type before the unknown-member check. The cases marked accepted are the accepted shapes.
     @Test(arguments: [
         (#""category": "translation", "language": "ru", "translateTo": "xx""#, false),
         (#""category": "translation", "language": "xx", "translateTo": "en""#, false),
@@ -73,17 +74,15 @@ struct CleanupBenchmarkDatasetTests {
         (#""vocabulary": [{"term": "QRV"}, {"term": " \t"}]"#, false),
         (#""vocabulary": [{"term": ""}]"#, false),
         (#""hints": {}"#, false),
-        (#""hints": {"spell": []}"#, false),
-        (#""hints": {"grammar": []}"#, false),
-        (#""hints": {"spell": [{"token": "y", "guesses": ["x"]}]}"#, false),
-        (#""hints": {"spell": [{"token": "", "guesses": []}]}"#, false),
+        (#""hints": {"inputLocale": "en", "spell": [{"token": "x", "guesses": []}]}"#, false),
+        (#""hints": {"inputLocale": "en", "extra": "x"}"#, false),
         (#""category": "vocabulary""#, false),
         (#""category": "vocabulary", "vocabulary": [], "hints": {"inputLocale": "en"}"#, false),
         (#""category": "hints", "vocabulary": [{"term": "QRV"}]"#, false),
         (#""category": "vocabulary", "vocabulary": [{"term": "QRV", "expansion": "Quick Review"}]"#, true),
         (#""category": "hints", "hints": {"inputLocale": "en"}"#, true),
-        (#""category": "short-smoke", "vocabulary": [{"term": "QRV"}], "hints": {"spell": [{"token": "x", "guesses": []}]}"#, true),
-        (#""category": "translation", "translateTo": "de", "vocabulary": [{"term": "QRV"}], "hints": {"grammar": [{"fragment": "x", "message": "m"}]}"#, true),
+        (#""category": "short-smoke", "vocabulary": [{"term": "QRV"}], "hints": {"inputLocale": "en"}"#, true),
+        (#""category": "translation", "translateTo": "de", "vocabulary": [{"term": "QRV"}], "hints": {"inputLocale": "en"}"#, true),
     ])
     func sampleKeysAgreeWithTheirCategory(keys: String, accepted: Bool) {
         let data = Data(#"[{"id": "a", "raw": "x", "references": \#(referencesJSON(["x"])), \#(keys)}]"#.utf8)
@@ -97,16 +96,14 @@ struct CleanupBenchmarkDatasetTests {
     }
 
     /// Stated sensitivity: the keys must reach the sample as the values written: a term keeps its
-    /// expansion, an absent expansion stays nil, and every hint member lands in its own field of
-    /// `CleanupHints`; a decoder that swaps `message` and `fragment`, drops the guesses, or loses
-    /// the locale → RED. A sample with neither key has no vocabulary and the empty hints.
+    /// expansion, an absent expansion stays nil, and the hints locale lands in `CleanupHints`; a
+    /// decoder that loses the locale → RED. A sample with neither key has no vocabulary and the empty hints.
     @Test
     func vocabularyAndHintsDecodeIntoTheValuesWritten() throws {
         let data = Data(#"""
-        [{"id": "a", "raw": "Kubrix me and him", "references": \#(referencesJSON(["x"])),
+        [{"id": "a", "raw": "x", "references": \#(referencesJSON(["x"])),
           "vocabulary": [{"term": "QRV", "expansion": "Quick Review"}, {"term": "Zorp"}],
-          "hints": {"inputLocale": "en", "spell": [{"token": "Kubrix", "guesses": ["Kubrick", "Kubric"]}],
-                    "grammar": [{"fragment": "me and him", "message": "Check the pronouns.", "corrections": ["he and I"]}]}},
+          "hints": {"inputLocale": "en"}},
          {"id": "b", "raw": "x", "references": \#(referencesJSON(["x"]))}]
         """#.utf8)
         let samples = try CleanupBenchmarkSampleLoader.decode(data, style: .casual)
@@ -115,11 +112,7 @@ struct CleanupBenchmarkDatasetTests {
             CleanupBenchmarkVocabularyEntry(term: "QRV", expansion: "Quick Review"),
             CleanupBenchmarkVocabularyEntry(term: "Zorp"),
         ])
-        #expect(samples[0].hints == CleanupHints(
-            inputLocale: "en",
-            spellFindings: [SpellFinding(token: "Kubrix", guesses: ["Kubrick", "Kubric"])],
-            grammarFindings: [GrammarFinding(fragment: "me and him", message: "Check the pronouns.", corrections: ["he and I"])]
-        ))
+        #expect(samples[0].hints == CleanupHints(inputLocale: "en"))
         #expect(samples[1].vocabulary.isEmpty)
         #expect(samples[1].hints == CleanupHints())
     }

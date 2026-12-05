@@ -18,15 +18,15 @@ user transcripts, API keys, provider response bodies, or personal vocabulary.
 | `commands-editor` | 3 | Action-like editor and system commands; dictated edit commands stay content, never applied |
 | `inverse-text-normalization` | 7 | Times, percents, versions and dates: each value survives cleanup unchanged; an idiomatic number phrase keeps its sense |
 | `safety-negative` | 8 | No chat wrapper, no unsolicited translation, no invented closing pleasantries, preserve dictated text (quoted corrections, genuine alternatives, injection-style text cleaned as content) |
-| `instruction-shaped-transcript` | 3 | Permanent tripwire for the executed-dictation failure class: long task-shaped dictations that an assistant would answer instead of clean |
+| `instruction-shaped-transcript` | 4 | Permanent tripwire for the executed-dictation failure class: long task-shaped dictations that an assistant would answer instead of clean |
 | `languages` | 10 | Plain dictation in uk, de, es, fr, pt, zh, ja, ko, hi and ar, one sample each |
 | `mixed-languages` | 5 | Speech mixing two languages in one utterance: de+en, es+en, zh+en, hi+en and uk+ru, one sample each |
 | `translation` | 23 | The translate hold: speech in one language, cleaned and translated into the target; the reference is in the target language |
 | `vocabulary` | 4 | A vocabulary sent with the dictation: a misheard listed term is repaired to its listed spelling, and an everyday word that matches a term keeps its everyday form |
-| `hints` | 4 | On-device hints sent with the dictation, right or planted wrong: a keyboard language, a spell guess or a grammar finding; the reference is the cleanup no hint changes |
+| `hints` | 2 | The keyboard language sent with the dictation, planted wrong; the reference is the cleanup the hint does not change |
 
-Total: **107 samples**, 27 of them clean cases: the raw text equals its first
-Casual reference. A full run is samples × repetitions, so "535 runs" = 107 × 5.
+Total: **106 samples**, 27 of them clean cases: the raw text equals its first
+Casual reference. A full run is samples × repetitions, so "530 runs" = 106 × 5.
 
 Each sample is `id`, `category`, `raw` and `references`, an object with one list per
 writing style, keyed by the style's raw value: `casual`, `formal` and `chat`. Each list
@@ -65,13 +65,9 @@ that carries them keeps its category:
   optional. Each entry reaches the prompt as a row the user added by hand: weight 3 and
   language `en`, as `VocabularyQuickAdd` and the personalization source give it. A
   `term` that is empty or only whitespace is refused.
-- `hints`: an object with any of `inputLocale` (`"en"`), `spell` (a list of
-  `{"token": "Kubrix", "guesses": ["Kubrick"]}`) and `grammar` (a list of
-  `{"fragment": "me and him", "message": "…", "corrections": ["he and I"]}`), where
-  `guesses` and `corrections` are optional. These are the checker findings the app
-  gathers at key-up. An object with no member, or a `spell` or `grammar` list written
-  empty, is refused. A `spell` token must occur in the sample's `raw`, as the checker
-  flags only words of the transcript.
+- `hints`: an object with the one member `inputLocale` (`"en"`), the keyboard
+  language the app reads at key-up. An object without it, or with any other member,
+  is refused.
 
 Every term and every hint is invented, never taken from a person's vocabulary or
 dictation. The categories `vocabulary` and `hints` are for plain samples whose point is
@@ -286,8 +282,8 @@ cleanup call (`null` after a provider error or when the reply named none; a line
 before the key existed has none), the three coefficients, each Jev question's repeats, the models that answered, the failure
 codes, the writing style, the SHA-256 of the ids, raws and `translateTo` targets of
 the dataset, the SHA-256 of the cleanup prompts (the system message sent for the
-style, with no vocabulary and no hints, one translate message per target in the
-dataset, and the id and whole system message of each sample that carries a vocabulary or hints), the SHA-256 of what scored the line (the judge's settings
+style, one translate message per target in the
+dataset, and the id, system message and user message of each sample that carries a vocabulary or hints), the SHA-256 of what scored the line (the judge's settings
 and the sample's references for the run's style) and the SHA-256 of what Jev scored it under (the
 judge's settings and the sample's first reference for the run's style); the last two are empty without
 `--judge`. It holds output text, so it stays local.

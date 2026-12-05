@@ -3,22 +3,17 @@ import Foundation
 /// Provider-neutral cleanup prompt built from config and personalization.
 public struct CleanupPrompt: Sendable, Equatable {
     public let model: String
-    /// Instructions, then the vocabulary: the part a provider may cache.
-    public let prefixBlocks: [String]
-    /// The per-dictation advisory block, nil when there is none.
-    public let advisory: String?
-    public let input: String
+    /// The system message: the instruction block. It is the same for every dictation of one
+    /// style and mode and, for a translation, one target.
+    public let systemText: String
+    /// The user message: the vocabulary block, the advisory block and the transcript in its tags,
+    /// joined by a blank line. A block that does not exist is left out.
+    public let userText: String
 
-    public init(model: String, prefixBlocks: [String], advisory: String?, input: String) {
+    public init(model: String, systemText: String, userText: String) {
         self.model = model
-        self.prefixBlocks = prefixBlocks
-        self.advisory = advisory
-        self.input = input
-    }
-
-    /// The system message: the prefix blocks, then the advisory, joined by a blank line.
-    public var systemText: String {
-        (prefixBlocks + (advisory.map { [$0] } ?? [])).joined(separator: "\n\n")
+        self.systemText = systemText
+        self.userText = userText
     }
 }
 
@@ -48,25 +43,22 @@ public struct PromptBuilder: Sendable {
         buildPrompt(raw: raw, config: config, context: context, hints: CleanupHints())
     }
 
-    /// Builds the cleanup prompt, appending one soft-worded advisory block when the
-    /// hints carry a locale and/or spell findings, or when a transcript word only
-    /// shares its letters with a vocabulary term. The block is supplementary
-    /// context — it is appended after the instruction and vocabulary blocks.
+    /// Builds the cleanup prompt, adding one soft-worded advisory block when the
+    /// hints carry a locale, or when a transcript word only shares its letters with
+    /// a vocabulary term. The block is supplementary context — it stands in the user
+    /// message before the transcript.
     public func buildPrompt(
         raw: String,
         config: CleanupConfig,
         context: PersonalizationContext,
         hints: CleanupHints
     ) -> CleanupPrompt {
-        // The WHOLE vocabulary. It costs ~1k tokens of system prefix per request:
-        // free on providers that cache prefixes automatically, paid in full on
-        // Anthropic models, which need explicit cache_control breakpoints this code
-        // does not send. Terms run weight-descending, ties broken on the term.
+        // The WHOLE vocabulary, weight-descending, ties broken on the term.
         //
         // The tie-break is TOTAL by scalar, not `<`: Swift's sort is not
         // contractually stable, so a comparator reporting equality for two
-        // canonically-equivalent-but-byte-different terms would let them swap between
-        // runs and break the byte-stable prefix. Rows that render blank are dropped
+        // canonically-equivalent-but-byte-different terms could swap between
+        // runs and change the text. Rows that render blank are dropped
         // rather than listed as empty entries.
         let sortedTerms = context.vocabulary
             .sorted { lhs, rhs in
@@ -78,21 +70,17 @@ public struct PromptBuilder: Sendable {
             .map(\.vocabularyEntry)
             .filter { !$0.isEmpty }
 
-        // Block order is the prompt's cache prefix: the stable instruction block first,
-        // then the slow-moving vocabulary, then the per-dictation advisory.
-        var prefixBlocks = [instructions(for: config)]
-        if !keptEntries.isEmpty {
-            prefixBlocks.append(vocabularyBlock(entries: keptEntries))
-        }
+        let vocabulary = keptEntries.isEmpty ? nil : vocabularyBlock(entries: keptEntries)
         let collisions = vocabularyCollisionLines(raw: raw, terms: sortedTerms.map(\.trimmedTerm))
         let advisory = advisoryBlock(for: hints, collisionLines: collisions)
             .map { "<advisory>\n\($0)\n</advisory>" }
 
         return CleanupPrompt(
             model: config.model,
-            prefixBlocks: prefixBlocks,
-            advisory: advisory,
-            input: "<transcript>\(raw)</transcript>"
+            systemText: instructions(for: config),
+            userText: [vocabulary, advisory, "<transcript>\(raw)</transcript>"]
+                .compactMap(\.self)
+                .joined(separator: "\n\n")
         )
     }
 
@@ -153,13 +141,9 @@ public struct PromptBuilder: Sendable {
     /// The advisory hint block, or nil when there is nothing to advise. The keyboard
     /// language is presented as the most likely dictation language — a prior for
     /// resolving language ambiguity, never a license to translate or to flatten
-    /// code-switching. Spell and grammar signals stay soft: they must never force a
-    /// correct proper noun, technical term, or intentional code-switched word to
-    /// change, nor reword a sentence the speaker meant as dictated.
+    /// code-switching.
     private func advisoryBlock(for hints: CleanupHints, collisionLines: [String]) -> String? {
-        guard hints.inputLocale != nil || !hints.spellFindings.isEmpty || !hints.grammarFindings.isEmpty
-            || !collisionLines.isEmpty
-        else {
+        guard hints.inputLocale != nil || !collisionLines.isEmpty else {
             return nil
         }
         var lines = [
@@ -186,36 +170,6 @@ public struct PromptBuilder: Sendable {
                     + "stay as dictated."
             )
         }
-        if !hints.spellFindings.isEmpty {
-            let rendered = hints.spellFindings
-                .map { "\($0.token) → \($0.guesses.joined(separator: ", "))" }
-                .joined(separator: "; ")
-            lines.append("The on-device spell checker flagged these tokens as possibly misspelled, with suggestions: \(rendered).")
-            lines += [
-                "Treat these as hints.",
-                "The checker does not know names, products or terms.",
-                "A token that is one, or an intentional code-switched word, stays unchanged.",
-                "Use a suggestion to fix a misspelled common word.",
-            ]
-        }
-        if !hints.grammarFindings.isEmpty {
-            let rendered = hints.grammarFindings
-                .map { finding -> String in
-                    let suggestion: String = finding.corrections.isEmpty
-                        ? ""
-                        : " (suggested: \(finding.corrections.joined(separator: ", ")))"
-                    let subject: String = finding.fragment.isEmpty ? "" : "\(finding.fragment): "
-                    return subject + finding.message + suggestion
-                }
-                .joined(separator: "; ")
-            lines.append("The on-device grammar checker flagged these fragments: \(rendered).")
-            lines += [
-                "Treat these as hints.",
-                "The checker does not know the speaker's intent and misfires on dictated speech.",
-                "Apply a fix where it is a genuine dictation artifact.",
-                "A sentence the speaker clearly meant keeps its wording.",
-            ]
-        }
         return (lines + collisionLines).joined(separator: "\n")
     }
 
@@ -233,7 +187,8 @@ public struct PromptBuilder: Sendable {
         let language = config.translate
             ? Self.translation(into: PromptBuilder.translationTargetName(for: code), as: style)
             : Self.keepLanguage(as: style)
-        let dictation = PromptSection(tag: "dictation", lines: language.dictation)
+        // The dictation block goes out under the tag `<context>`; docs/architecture.md says why.
+        let dictation = PromptSection(tag: "context", lines: language.dictation)
         let task = PromptSection(tag: "task", lines: [language.directive] + style.rules)
         return assemble(
             sections: [Self.role, dictation, task, Self.outputRules, language.rules],

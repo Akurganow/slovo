@@ -77,9 +77,6 @@ public struct Config: Equatable, Sendable {
     /// `CleanupAvailability` (app layer) and `CleanupConfig.runsCleaner`.
     public var cleanupEnabled: Bool
     public var writingStyle: WritingStyle
-    /// Advisory spell-check hints for cleanup, default on (spec Workstream 3). The
-    /// input-language hint has no toggle; only the spell pass does.
-    public var useSpellCheckHints: Bool
     /// Whether Slovo mutes system audio output while the push-to-talk key is held,
     /// default on (today's unconditional-mute behavior). A capture-stage setting, so
     /// it is not part of `cleanupConfig`.
@@ -103,7 +100,6 @@ public struct Config: Equatable, Sendable {
             provider: cleanupProvider,
             model: cleanupModel,
             writingStyle: writingStyle,
-            useSpellCheckHints: useSpellCheckHints,
             translationTargetLanguage: translationTargetLanguage,
             // Preference only — the key fact joins in the app layer.
             runsCleaner: cleanupEnabled
@@ -137,7 +133,6 @@ public struct Config: Equatable, Sendable {
         openRouterModel: String = Config.defaultOpenRouterModel,
         cleanupEnabled: Bool = true,
         writingStyle: WritingStyle = .casual,
-        useSpellCheckHints: Bool = true,
         mutesSystemAudioWhileDictating: Bool = true,
         playsDictationSoundCues: Bool = true,
         preferredInputDevice: InputDevice? = nil,
@@ -154,7 +149,6 @@ public struct Config: Equatable, Sendable {
         self.openRouterModel = openRouterModel
         self.cleanupEnabled = cleanupEnabled
         self.writingStyle = writingStyle
-        self.useSpellCheckHints = useSpellCheckHints
         self.mutesSystemAudioWhileDictating = mutesSystemAudioWhileDictating
         self.playsDictationSoundCues = playsDictationSoundCues
         self.preferredInputDevice = preferredInputDevice

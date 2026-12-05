@@ -186,7 +186,7 @@ extension CleanupBenchmarkSampleEntry: Decodable {
             target = resolved
         }
         let raw = try container.decode(String.self, forKey: .raw)
-        let (vocabulary, hints) = try Self.decodeVocabularyAndHints(category: category, raw: raw, from: container)
+        let (vocabulary, hints) = try Self.decodeVocabularyAndHints(category: category, from: container)
         let sample = CleanupBenchmarkSample(
             id: try container.decode(String.self, forKey: .id), category: category, raw: raw, references: [],
             language: language, translationTarget: target, vocabulary: vocabulary, hints: hints
@@ -194,11 +194,11 @@ extension CleanupBenchmarkSampleEntry: Decodable {
         self.init(sample: sample, references: references)
     }
 
-    /// A blank term or an empty hints object would reach the prompt as nothing, and a spell token
-    /// the raw does not hold would plant a hint the on-device checker could never produce.
+    /// A blank term or an empty hints object would reach the prompt as nothing. `hints` takes the
+    /// `inputLocale` member alone, so a member the cleanup call does not carry is refused rather
+    /// than ignored.
     private static func decodeVocabularyAndHints(
         category: CleanupBenchmarkCategory,
-        raw: String,
         from container: KeyedDecodingContainer<CodingKeys>
     ) throws -> ([CleanupBenchmarkVocabularyEntry], CleanupHints) {
         func refuse(_ key: CodingKeys, _ reason: String) -> DecodingError {
@@ -212,23 +212,14 @@ extension CleanupBenchmarkSampleEntry: Decodable {
             throw refuse(.vocabulary, "a vocabulary sample carries no vocabulary: add one or change its category")
         }
         var hints = CleanupHints()
-        if let object = try container.decodeIfPresent(CleanupBenchmarkHintsObject.self, forKey: .hints) {
-            guard object.inputLocale != nil || object.spell != nil || object.grammar != nil else {
-                throw refuse(.hints, "hints holds nothing: leave it out or give it a member")
+        if let members = try container.decodeIfPresent([String: String].self, forKey: .hints) {
+            if let unknown = members.keys.sorted().first(where: { $0 != "inputLocale" }) {
+                throw refuse(.hints, "hints member \"\(unknown)\" is not one the cleanup call carries: only inputLocale")
             }
-            guard object.spell?.isEmpty != true, object.grammar?.isEmpty != true else {
-                throw refuse(.hints, "hints holds an empty spell or grammar list: leave the member out")
+            guard let inputLocale = members["inputLocale"] else {
+                throw refuse(.hints, "hints holds nothing: leave it out or give it inputLocale")
             }
-            if let missing = object.spell?.first(where: { $0.token.isEmpty || !raw.contains($0.token) }) {
-                throw refuse(.hints, "spell token \"\(missing.token)\" does not occur in the raw")
-            }
-            hints = CleanupHints(
-                inputLocale: object.inputLocale,
-                spellFindings: (object.spell ?? []).map { SpellFinding(token: $0.token, guesses: $0.guesses ?? []) },
-                grammarFindings: (object.grammar ?? []).map {
-                    GrammarFinding(fragment: $0.fragment, message: $0.message, corrections: $0.corrections ?? [])
-                }
-            )
+            hints = CleanupHints(inputLocale: inputLocale)
         }
         guard category != .hints || hints != CleanupHints() else {
             throw refuse(.hints, "a hints sample carries no hints: add them or change its category")

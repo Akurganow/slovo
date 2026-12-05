@@ -22,10 +22,9 @@ public struct Dependencies: Sendable {
     /// Cleanup-failure observer (spec K8): assigned at composition, invoked by
     /// FallbackCleaner beside its degrade path. Optional and nil by default.
     public var onCleanupFailure: (@Sendable (CleanupError) -> Void)?
-    /// Optional on-device hint seams (Workstream 3). Nil in composition/tests that
-    /// do not gather hints, in which case the cleaner receives empty `CleanupHints`.
+    /// Optional keyboard-language reader. Nil in composition/tests that do not
+    /// gather hints, in which case the cleaner receives empty `CleanupHints`.
     public var inputSourceLanguage: (any InputSourceLanguageReading)?
-    public var spellCheckHints: (any SpellCheckHintProviding)?
     /// Optional sink for detected vocabulary misses. Nil in composition/tests
     /// that do not record usage, in which case dictations record nothing.
     public var termMissRecorder: (any TermMissRecording)?
@@ -43,7 +42,6 @@ public struct Dependencies: Sendable {
         settings: @escaping @Sendable () async -> DictationSettings,
         statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in },
         inputSourceLanguage: (any InputSourceLanguageReading)? = nil,
-        spellCheckHints: (any SpellCheckHintProviding)? = nil,
         termMissRecorder: (any TermMissRecording)? = nil
     ) {
         self.transcriber = transcriber
@@ -57,7 +55,6 @@ public struct Dependencies: Sendable {
         self.settings = settings
         self.statusReporter = statusReporter
         self.inputSourceLanguage = inputSourceLanguage
-        self.spellCheckHints = spellCheckHints
         self.termMissRecorder = termMissRecorder
     }
 
@@ -209,7 +206,7 @@ public actor Orchestrator {
             return
         }
         let context = PersonalizationContext(vocabulary: sessionVocabulary)
-        let hints = await gatherCleanupHints(for: transcript)
+        let hints = CleanupHints(inputLocale: await readInputSourceLanguage())
         // The hold's mode sets the per-call translate flag; the target rides in the settings.
         var config = sessionSettings.cleanup
         config.translate = (sessionMode == .translate)
@@ -248,39 +245,11 @@ public actor Orchestrator {
         await termMissTask?.value
     }
 
-    /// Gathers the on-device cleanup hints for a transcript at the clean step: the
-    /// locale first (a cheap main-actor hop), then the spell findings. Sequential and
-    /// each independently non-fatal — a missing seam or a failed read yields an empty
-    /// component and cleanup proceeds on the raw transcript.
-    private func gatherCleanupHints(for transcript: String) async -> CleanupHints {
-        let inputLocale = await readInputSourceLanguage()
-        let findings = await gatherSpellCheckFindings(for: transcript)
-        return CleanupHints(
-            inputLocale: inputLocale,
-            spellFindings: findings.spelling,
-            grammarFindings: findings.grammar
-        )
-    }
-
-    /// The active keyboard input language, read on the main actor (spec). The
-    /// input-source hint has no toggle; nil when no reader is wired or none found.
+    /// The active keyboard input language, read on the main actor; nil when no
+    /// reader is wired or none is found.
     private func readInputSourceLanguage() async -> String? {
         guard let reader = deps.inputSourceLanguage else { return nil }
         return await MainActor.run { reader.currentPrimaryLanguage() }
-    }
-
-    /// The spelling and grammar findings, gated by the toggle and the provider's
-    /// presence, ignoring the session vocabulary. `.empty` when there is nothing to
-    /// run. `NSSpellChecker.shared` is not main-actor-isolated (proven by the
-    /// strict-concurrency build), so the pass runs synchronously on this actor —
-    /// acceptable because the input is push-to-talk-bounded and the pass is dwarfed
-    /// by the network cleanup call. `async` so a threading change touches only this
-    /// body, never its callers.
-    private func gatherSpellCheckFindings(for transcript: String) async -> SpellCheckFindings {
-        guard sessionSettings.cleanup.useSpellCheckHints, let provider = deps.spellCheckHints else {
-            return .empty
-        }
-        return provider.findings(in: transcript, ignoring: sessionVocabulary.map(\.term))
     }
 
     /// Per-session feed outcome, accumulated locally in the pump and committed once

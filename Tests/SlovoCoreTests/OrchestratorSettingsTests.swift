@@ -14,14 +14,12 @@ struct OrchestratorSettingsTests {
 
     private static func settings(
         cleanupEnabled: Bool = true,
-        useSpellCheckHints: Bool = true,
         mutes: Bool = true,
         model: String = Config.defaultOpenRouterModel
     ) -> DictationSettings {
         let config = Config(
             openRouterModel: model,
             cleanupEnabled: cleanupEnabled,
-            useSpellCheckHints: useSpellCheckHints,
             mutesSystemAudioWhileDictating: mutes
         )
         return AppState(config: config, isOpenRouterKeyPresent: true).dictationSettings
@@ -32,7 +30,6 @@ struct OrchestratorSettingsTests {
         let cleaner = FakeCleaner(outcome: .success("CLEANED"))
         let injector = FakeInjector(outcome: .success)
         let audio = FakeSystemAudioController(muteReturns: OrchestratorSettingsTests.prior)
-        let spell = FakeSpellCheckHintProvider(findings: [SpellFinding(token: "teh", guesses: ["the"])])
 
         init(source: FakeSettingsSource) {
             orchestrator = PipelineFactory.makeOrchestrator(
@@ -45,8 +42,7 @@ struct OrchestratorSettingsTests {
                     recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
                     cueController: FakeDictationCueController(),
                     log: RedactionSafeLog(subsystem: "slovo", category: "settings-test"),
-                    settings: source.provider,
-                    spellCheckHints: spell
+                    settings: source.provider
                 )
             )
         }
@@ -80,22 +76,6 @@ struct OrchestratorSettingsTests {
         #expect(source.readCount == 1, "one dictation reads its settings once; got \(source.readCount)")
         #expect(rig.cleaner.calls.count == (firstIsOn ? 1 : 0))
         #expect(rig.injector.calls == [firstIsOn ? "CLEANED" : "raw"])
-    }
-
-    /// The first value decides the spell and grammar pass.
-    /// Stated sensitivity: read `deps.settings()` again in `gatherSpellCheckFindings` →
-    /// `readCount` is 2 and the second value skips the provider → RED.
-    @Test
-    func spellHintsAreDecidedByTheValueTheDictationRead() async {
-        let source = FakeSettingsSource(script: [
-            Self.settings(useSpellCheckHints: true), Self.settings(useSpellCheckHints: false),
-        ])
-        let rig = Rig(source: source)
-
-        await rig.dictate()
-
-        #expect(source.readCount == 1, "one dictation reads its settings once; got \(source.readCount)")
-        #expect(rig.spell.calls.count == 1, "the first value switched the spell pass on")
     }
 
     /// The first value decides the mute: on then off mutes once and restores once;

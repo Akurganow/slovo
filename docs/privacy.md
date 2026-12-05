@@ -10,7 +10,7 @@ everything Slovo sends off the Mac.
 |---|---|---|
 | Raw microphone audio | Local process memory | Never sent |
 | Whisper ASR model | App-owned cache under `~/Library/Application Support/slovo/models` | Loaded from the app cache with no request, except that a tokenizer file missing from the cache, or one that cannot be loaded, is fetched from Hugging Face inside that load; the download path asks Hugging Face only when the local load fails — see Speech Model |
-| Cleanup request: the transcript; every vocabulary term, with its expansion; the keyboard input language, when macOS reports one (no setting turns it off); while **Use System Spell and Grammar Hints** was on when the dictation's recording began, the words and fragments of the transcript the on-device checker flagged, with its suggestions; the cleanup model id and the writing style; when translating, the target language | Local process memory; the keyboard language and the checker's findings are computed at each dictation and not stored | Sent to OpenRouter for each dictation whose transcript has a non-whitespace character, when cleanup was on as the dictation's recording began — see Cloud Cleanup |
+| Cleanup request: the transcript; every vocabulary term, with its expansion; the keyboard input language, when macOS reports one (no setting turns it off); the cleanup model id and the writing style; when translating, the target language; a fixed session tag, `slovo-cleanup`, the same for every install, with no dictated content | Local process memory; the keyboard language is read at each dictation and not stored | Sent to OpenRouter for each dictation whose transcript has a non-whitespace character, when cleanup was on as the dictation's recording began — see Cloud Cleanup |
 | Personal vocabulary | Local SQLCipher-encrypted SQLite database | Only in the cleanup request; never logged |
 | Key-scope request: `GET /api/v1/models/user`, carrying the API key and no dictated content | — | Sent to OpenRouter on each occasion listed under Cloud Cleanup |
 | Cleaned text | Local process memory and target app field | Not logged |
@@ -207,6 +207,19 @@ OpenRouter, and the raw final transcript is pasted once at key-up. A setting
 changed during the hold applies from the next dictation, so a dictation that
 began with cleanup on sends its transcript even if the setting is switched off
 before key-up.
+
+For Anthropic models the provider holds a cached form of the instructions, which
+carry no vocabulary and nothing dictated, in memory, not at rest, for at least an hour after the last dictation
+that read it, and deletes it promptly, though not immediately, once that hour
+has passed (Anthropic documentation, "Prompt caching", "Data retention"; no
+published revision). For OpenAI models the cached entry can cover the whole
+request, the vocabulary, the advisory and the transcript included: OpenAI adds its
+own breakpoint at the end of the user message, and the marker does not turn it
+off. OpenAI keeps the entry as key-value tensors, not as text, shared with no
+other organization, at least 30 minutes after the last read on GPT-5.6 and later,
+and possibly longer (OpenAI documentation, "Prompt caching", "What is the prompt
+cache?", "How caching works", "Cache location" and "Cache lifetime"; no published
+revision).
 
 A dictation set to translate by the translate key is translated in the same
 request; there is no second request. Raw audio still never leaves.

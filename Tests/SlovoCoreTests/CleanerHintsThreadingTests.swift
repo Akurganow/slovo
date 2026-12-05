@@ -7,21 +7,18 @@ import SlovoTestSupport
 @Suite("Cleaner hint threading")
 struct CleanerHintsThreadingTests {
     private static var config: CleanupConfig {
-        CleanupConfig(model: "openai/gpt-6-luna", writingStyle: .casual)
+        CleanupConfig(model: "qwen/qwen3.8-flash", writingStyle: .casual)
     }
 
     private static var context: PersonalizationContext {
         PersonalizationContext(vocabulary: [])
     }
 
-    private static let hints = CleanupHints(
-        inputLocale: "ru",
-        spellFindings: [SpellFinding(token: "prieved", guesses: ["prived", "primed"])]
-    )
+    private static let hints = CleanupHints(inputLocale: "ru")
 
     /// Stated sensitivity: a route that ignores `hints` (passes `CleanupHints()` to
-    /// `buildPrompt`) sends a system message with no advisory block, so the
-    /// locale and token never reach the request body — this turns red.
+    /// `buildPrompt`) sends a user message with no advisory block, so the
+    /// locale never reaches the request body — this turns red.
     @Test
     func routePutsHintsInTheRequestBody() async throws {
         let scenario = StubScenario(response: .http(
@@ -45,9 +42,8 @@ struct CleanerHintsThreadingTests {
         let (_, body) = scenario.recordedRequests[0]
         let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
         let messages = try #require(json["messages"] as? [[String: String]])
-        let systemContent = try #require(messages.first?["content"])
-        #expect(systemContent.contains("Keyboard input language at dictation time: Russian (ru)."))
-        #expect(systemContent.contains("prieved → prived, primed"))
+        let userContent = try #require(messages.last?["content"])
+        #expect(userContent.contains("Keyboard input language at dictation time: Russian (ru)."))
     }
 
     /// Stated sensitivity: a FallbackCleaner that forwards to the wrapped cleaner's 3-arg

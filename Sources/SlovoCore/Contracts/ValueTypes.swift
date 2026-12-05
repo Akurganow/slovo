@@ -107,10 +107,6 @@ public struct CleanupConfig: Equatable, Sendable {
     public var provider: CleanupProviderID
     public var model: String
     public var writingStyle: WritingStyle
-    /// When on, the orchestrator runs the on-device spell pass and passes its
-    /// findings to the model as advisory hints. The input-language hint is
-    /// unaffected — it has no toggle.
-    public var useSpellCheckHints: Bool
     /// The persisted target language a translate pass renders into. Read ONLY when
     /// `translate` is on; ignored by a plain cleanup pass.
     public var translationTargetLanguage: Language
@@ -129,7 +125,6 @@ public struct CleanupConfig: Equatable, Sendable {
         provider: CleanupProviderID = .openRouter,
         model: String = CleanupDefaults.openRouterModel,
         writingStyle: WritingStyle,
-        useSpellCheckHints: Bool = true,
         translationTargetLanguage: Language = .en,
         translate: Bool = false,
         runsCleaner: Bool = true
@@ -137,7 +132,6 @@ public struct CleanupConfig: Equatable, Sendable {
         self.provider = provider
         self.model = model
         self.writingStyle = writingStyle
-        self.useSpellCheckHints = useSpellCheckHints
         self.translationTargetLanguage = translationTargetLanguage
         self.translate = translate
         self.runsCleaner = runsCleaner
