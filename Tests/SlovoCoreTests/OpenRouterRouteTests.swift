@@ -46,8 +46,11 @@ struct OpenRouterRouteTests {
     /// the configured routed model, sending an unauthenticated request, letting
     /// the provider's default reasoning mode stand (no `reasoning.effort: none` in
     /// the body), or sending any `max_tokens` in the body makes the recorded
-    /// request-shape assertions go RED. Adding any body field (a device or user
-    /// identifier, say) or any request header makes the exact key-set assertions RED.
+    /// request-shape assertions go RED. Adding any body field other than `session_id`
+    /// (a device or user identifier, say) or any request header makes the exact key-set
+    /// assertions RED. Dropping or changing `session_id`, dropping the `cache_control`
+    /// key from the system part, or sending the system message as a string or the user
+    /// message as parts makes the matching assertions RED.
     @Test
     func outboundRequestUsesOpenRouterChatCompletionsShapeAndConfiguredModel() async throws {
         let scenario = try StubScenario(response: .http(status: 200, headers: [:], body: Self.successBody(text: "cleaned")))
@@ -70,8 +73,9 @@ struct OpenRouterRouteTests {
                 "the request carries exactly the headers the cleaner sets, got \(sentHeaders.sorted())")
 
         let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
-        #expect(Set(json.keys) == ["model", "messages", "temperature", "reasoning"],
+        #expect(Set(json.keys) == ["model", "messages", "temperature", "reasoning", "session_id"],
                 "the body carries exactly these fields, got \(json.keys.sorted())")
+        #expect(json["session_id"] as? String == "slovo-cleanup")
         #expect(json["model"] as? String == "openai/gpt-6-luna")
         #expect(json["temperature"] as? Double == 0)
         #expect(json["max_tokens"] == nil,
@@ -82,11 +86,15 @@ struct OpenRouterRouteTests {
         )
         #expect(reasoning["effort"] as? String == "none")
         #expect(Set(reasoning.keys) == ["effort"])
-        let messages = try #require(json["messages"] as? [[String: String]])
+        let messages = try #require(json["messages"] as? [[String: Any]])
         #expect(messages.allSatisfy { Set($0.keys) == ["role", "content"] })
-        #expect(messages.map(\.["role"]) == ["system", "user"])
-        #expect(messages.first?["content"]?.contains("Return only the processed transcript") == true)
-        #expect(messages.last?["content"] == "<transcript>raw transcript</transcript>")
+        #expect(messages.map { $0["role"] as? String } == ["system", "user"])
+        let systemParts = try #require(messages.first?["content"] as? [[String: Any]])
+        let systemPart = try #require(systemParts.first)
+        #expect(Set(systemPart.keys) == ["type", "text", "cache_control"])
+        #expect(systemPart["type"] as? String == "text")
+        #expect((systemPart["text"] as? String)?.contains("Return only the processed transcript") == true)
+        #expect(messages.last?["content"] as? String == "<transcript>raw transcript</transcript>")
     }
 
     /// Stated sensitivity: pass `.shared` or any other session from the public init,
