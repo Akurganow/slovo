@@ -221,6 +221,29 @@ and possibly longer (OpenAI documentation, "Prompt caching", "What is the prompt
 cache?", "How caching works", "Cache location" and "Cache lifetime"; no published
 revision).
 
+For DeepSeek models, the DeepSeek API caches by default, on disk. Each request
+builds cache prefix units that end at the end of the user input and at the end of
+the model output, so the cached prefix can hold the vocabulary, the advisory and
+the transcript. An unused cache is cleared "usually within a few hours to a few
+days" (DeepSeek documentation, "Context Caching", "Cache Persistence and Hit
+Rules" and "Additional Notes", https://api-docs.deepseek.com/guides/kv_cache; no
+published revision). For Qwen models, Alibaba Cloud Model Studio keeps an implicit
+cache of a common prefix of at least 1,024 tokens, and the cache cannot be
+disabled. The documentation names no fixed validity period, says the system
+periodically clears data unused for a long time, and says cache data is isolated
+per account (Alibaba Cloud documentation, "Qwen Context Cache feature",
+"Implicit cache" and "FAQ", https://www.alibabacloud.com/help/en/model-studio/context-cache;
+revision "Last Updated: Dec 04, 2026"). For MiMo models, no caching documentation
+from Xiaomi could be read, so what is held, where and for how long is unknown.
+
+These descriptions cover each vendor's own service. OpenRouter serves these models
+through several third-party providers: for DeepSeek V4.1 Flash, DeepSeek's own API
+is not among them, and for Qwen 3.8 Flash they are Alibaba Cloud Int. and
+Featherless. What those providers cache is not documented (OpenRouter provider
+pages: https://openrouter.ai/deepseek/deepseek-v4.1-flash/providers,
+https://openrouter.ai/qwen/qwen3.8-flash/providers and
+https://openrouter.ai/xiaomi/mimo-v2.6-flash/providers; no published revision).
+
 A dictation set to translate by the translate key is translated in the same
 request; there is no second request. Raw audio still never leaves.
 
