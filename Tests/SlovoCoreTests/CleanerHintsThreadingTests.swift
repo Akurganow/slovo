@@ -29,7 +29,7 @@ struct CleanerHintsThreadingTests {
         let cleaner = CleanupRoute(
             providers: CleanupProviders(
                 openRouter: OpenRouterProvider(
-                    session: scenario.makeSession(),
+                    makeSession: { _ in scenario.makeSession() },
                     keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key"))
                 )
             ),

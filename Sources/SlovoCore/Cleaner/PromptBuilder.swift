@@ -9,11 +9,14 @@ public struct CleanupPrompt: Sendable, Equatable {
     /// The user message: the vocabulary block, the advisory block and the transcript in its tags,
     /// joined by a blank line. A block that does not exist is left out.
     public let userText: String
+    /// How long the request may take. The provider's transport enforces it.
+    public let deadline: TimeInterval
 
-    public init(model: String, systemText: String, userText: String) {
+    public init(model: String, systemText: String, userText: String, deadline: TimeInterval) {
         self.model = model
         self.systemText = systemText
         self.userText = userText
+        self.deadline = deadline
     }
 }
 
@@ -80,7 +83,9 @@ public struct PromptBuilder: Sendable {
             systemText: instructions(for: config),
             userText: [vocabulary, advisory, "<transcript>\(raw)</transcript>"]
                 .compactMap(\.self)
-                .joined(separator: "\n\n")
+                .joined(separator: "\n\n"),
+            // From the raw transcript alone: the vocabulary and advisory blocks add input, not output.
+            deadline: CleanupDefaults.deadline(forTranscript: raw)
         )
     }
 

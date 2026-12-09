@@ -4,8 +4,9 @@ import os
 /// Reaches a cleanup model through OpenRouter's OpenAI-compatible Chat
 /// Completions API.
 struct OpenRouterProvider: CleanupProvider {
-    // Internal so a test reads the session the init chose.
-    let session: URLSession
+    // Internal so a test calls the factory the production init chose. The provider invalidates
+    // each session it returns.
+    let makeSession: @Sendable (TimeInterval) -> URLSession
     private let keyProvider: OpenRouterKeyProvider
 
     // Latency mark and failure sink for the post-key-up cleanup step, on the same
@@ -25,27 +26,30 @@ struct OpenRouterProvider: CleanupProvider {
     // (https://openrouter.ai/docs/guides/best-practices/prompt-caching.md; no published revision).
     private static let sessionID = "slovo-cleanup"
 
-    // The resource timer bounds the whole request: an idle timer alone lets a trickling
-    // reply hold the pipeline, and every press is refused until it ends. Both timers
-    // take the one number so it states the request's deadline; the resource timer
-    // alone already fires first. Apple's NSURLSession.h (macOS 27.2 SDK),
-    // timeoutIntervalForResource: "The resource timer starts when the request is
-    // initiated and counts until either the request completes or this timeout interval
-    // is reached, whichever comes first."
-    private static let cleanupSession: URLSession = {
+    // One session per request: the resource timer bounds the whole request, and it belongs to
+    // the session's configuration. An idle timer alone lets a trickling reply hold the
+    // pipeline, and every press is refused until it ends. Both timers take the one number so
+    // it states the request's deadline; the resource timer alone already fires first.
+    // Apple's NSURLSession.h (macOS 27.2 SDK),
+    // timeoutIntervalForResource: "This property determines the resource timeout interval for
+    // all tasks within sessions based on this configuration." and "The resource timer starts
+    // when the request is initiated and counts until either the request completes or this
+    // timeout interval is reached, whichever comes first."
+    // No disk cache: a cleanup reply holds the user's words.
+    private static func cleanupSession(deadline: TimeInterval) -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = CleanupDefaults.deadline
-        configuration.timeoutIntervalForResource = CleanupDefaults.deadline
+        configuration.timeoutIntervalForRequest = deadline
+        configuration.timeoutIntervalForResource = deadline
         return URLSession(configuration: configuration)
-    }()
-
-    init(keyProvider: OpenRouterKeyProvider) {
-        self.init(session: Self.cleanupSession, keyProvider: keyProvider)
     }
 
-    // Internal so tests can pass a stub session.
-    init(session: URLSession, keyProvider: OpenRouterKeyProvider) {
-        self.session = session
+    init(keyProvider: OpenRouterKeyProvider) {
+        self.init(makeSession: Self.cleanupSession(deadline:), keyProvider: keyProvider)
+    }
+
+    // Internal so tests can pass a stub session factory.
+    init(makeSession: @escaping @Sendable (TimeInterval) -> URLSession, keyProvider: OpenRouterKeyProvider) {
+        self.makeSession = makeSession
         self.keyProvider = keyProvider
     }
 
@@ -79,6 +83,8 @@ struct OpenRouterProvider: CleanupProvider {
         urlRequest.setValue("Slovo", forHTTPHeaderField: "X-Title")
         urlRequest.httpBody = try JSONEncoder().encode(body)
 
+        let session = makeSession(prompt.deadline)
+        defer { session.finishTasksAndInvalidate() }
         let data: Data
         let response: URLResponse
         // Latency mark: the OpenRouter round-trip — the network portion of the
