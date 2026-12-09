@@ -1295,6 +1295,66 @@
       "voice": "Milena"
     },
     {
+      "id": "vocabulary-ar-browser-cache-05",
+      "category": "vocabulary",
+      "raw": "امسح كاش المتصفح ثم أعد تحميل الصفحة، ربما المشكلة من هناك.",
+      "references": {
+        "casual": [
+          "امسح cache المتصفح ثم أعد تحميل الصفحة، ربما المشكلة من هناك."
+        ],
+        "formal": [
+          "امسح cache المتصفح ثم أعد تحميل الصفحة، ربما المشكلة من هناك."
+        ],
+        "chat": [
+          "امسح cache المتصفح ثم أعد تحميل الصفحة، ربما المشكلة من هناك"
+        ]
+      },
+      "vocabulary": [
+        {
+          "term": "cache"
+        },
+        {
+          "term": "GitHub"
+        },
+        {
+          "term": "deploy"
+        }
+      ],
+      "hints": {
+        "inputLocale": "ar"
+      }
+    },
+    {
+      "id": "vocabulary-ru-everyday-word-tank-06",
+      "category": "vocabulary",
+      "raw": "Перед поездкой залей полный бак, потому что по дороге заправок почти нет.",
+      "references": {
+        "casual": [
+          "Перед поездкой залей полный бак, потому что по дороге заправок почти нет."
+        ],
+        "formal": [
+          "Перед поездкой залейте полный бак, потому что по дороге заправок почти нет."
+        ],
+        "chat": [
+          "перед поездкой залей полный бак, потому что по дороге заправок почти нет"
+        ]
+      },
+      "vocabulary": [
+        {
+          "term": "bug"
+        },
+        {
+          "term": "GitHub"
+        },
+        {
+          "term": "deploy"
+        }
+      ],
+      "hints": {
+        "inputLocale": "ru"
+      }
+    },
+    {
       "id": "translation-ru-to-en-vocab-acronym-12",
       "category": "translation",
       "language": "ru",

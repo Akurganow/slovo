@@ -22,11 +22,11 @@ user transcripts, API keys, provider response bodies, or personal vocabulary.
 | `languages` | 10 | Plain dictation in uk, de, es, fr, pt, zh, ja, ko, hi and ar, one sample each |
 | `mixed-languages` | 5 | Speech mixing two languages in one utterance: de+en, es+en, zh+en, hi+en and uk+ru, one sample each |
 | `translation` | 23 | The translate hold: speech in one language, cleaned and translated into the target; the reference is in the target language |
-| `vocabulary` | 4 | A vocabulary sent with the dictation: a misheard listed term is repaired to its listed spelling, and an everyday word that matches a term keeps its everyday form |
+| `vocabulary` | 6 | A vocabulary sent with the dictation: a misheard listed term is repaired to its listed spelling, and an everyday word that matches a term keeps its everyday form |
 | `hints` | 2 | The keyboard language sent with the dictation, planted wrong; the reference is the cleanup the hint does not change |
 
-Total: **106 samples**, 27 of them clean cases: the raw text equals its first
-Casual reference. A full run is samples × repetitions, so "530 runs" = 106 × 5.
+Total: **108 samples**, 28 of them clean cases: the raw text equals its first
+Casual reference. A full run is samples × repetitions, so "540 runs" = 108 × 5.
 
 Each sample is `id`, `category`, `raw` and `references`, an object with one list per
 writing style, keyed by the style's raw value: `casual`, `formal` and `chat`. Each list
