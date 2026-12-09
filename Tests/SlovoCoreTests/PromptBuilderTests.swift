@@ -227,10 +227,21 @@ struct PromptBuilderTests {
             + "keep it as transcribed unless the sentence uses it as the name \(term)."
     }
 
-    private static func prompt(raw: String, terms: [String], hints: CleanupHints = CleanupHints()) -> CleanupPrompt {
+    private static func soundAlikeLine(words: String, term: String) -> String {
+        "The transcript contains \"\(words)\", which sounds like the listed term \(term); "
+            + "write \(term) where the sentence uses it as that term, "
+            + "and read it as the ordinary word where the sentence uses it in its everyday sense."
+    }
+
+    private static func prompt(
+        raw: String,
+        terms: [String],
+        hints: CleanupHints = CleanupHints(),
+        config: CleanupConfig = CleanupConfig(writingStyle: .casual)
+    ) -> CleanupPrompt {
         PromptBuilder().buildPrompt(
             raw: raw,
-            config: CleanupConfig(writingStyle: .casual),
+            config: config,
             context: PersonalizationContext(vocabulary: terms.enumerated().map { index, term in
                 Term(term: term, expansion: nil, lang: .en, weight: 100 - index)
             }),
@@ -290,14 +301,17 @@ struct PromptBuilderTests {
         ].joined(separator: "\n"))
     }
 
+    /// A term written right, with an ending or a neighbour, is no sound-alike either.
     /// Stated sensitivity: emit the advisory whenever the vocabulary is non-empty
-    /// instead of only when a word collides → RED.
+    /// instead of only when a word collides or sounds like a term, or read `gite` as another
+    /// word for Git → RED.
     @Test
     func noCollisionAndNoHintsGivesNoAdvisoryBlock() {
         let prompt = Self.prompt(raw: "We booked a table at COP.", terms: ["ADS", "COP"])
 
         #expect(prompt.userText.hasPrefix("<vocabulary>\n"))
         #expect(Self.advisory(of: prompt) == nil)
+        #expect(Self.advisory(of: Self.prompt(raw: "I use Git a lot, gite too", terms: ["Git"])) == nil)
     }
 
     /// Stated sensitivity: ignore the term's own spacing or punctuation, or skip
@@ -338,6 +352,90 @@ struct PromptBuilderTests {
             "This is a prior: genuine code-switching and words the speaker clearly dictated in another language "
                 + "stay as dictated.",
             Self.collisionLine(word: "ads", term: "ADS"),
+            "</advisory>",
+        ].joined(separator: "\n"))
+    }
+
+    /// The line of a sound-alike word reads as specified, after the keyboard-language lines.
+    /// The words keep the transcript's letter case and lose its doubled space.
+    /// Stated sensitivity: change a word of the line, fold the words to lower case, or leave their
+    /// whitespace as the transcript has it → RED.
+    @Test
+    func aSoundAlikeLineFollowsTheHintLines() {
+        let prompt = Self.prompt(raw: "we use Cuber  netties", terms: ["Kubernetes"], hints: CleanupHints(inputLocale: "ru"))
+
+        #expect(Self.advisory(of: prompt) == [
+            "<advisory>",
+            Self.advisoryHeader,
+            "Keyboard input language at dictation time: Russian (ru).",
+            "Treat Russian as the most likely language of this dictation.",
+            "If a short or ambiguous transcript reads like a mistranscription into a similar-sounding language, "
+                + "prefer reading it as Russian.",
+            "This is a prior: genuine code-switching and words the speaker clearly dictated in another language "
+                + "stay as dictated.",
+            Self.soundAlikeLine(words: "Cuber netties", term: "Kubernetes"),
+            "</advisory>",
+        ].joined(separator: "\n"))
+    }
+
+    /// A sound-alike line alone, with no keyboard language, opens the advisory block.
+    /// Stated sensitivity: open the block only for a locale or a collision line → RED.
+    @Test
+    func aSoundAlikeLineAloneOpensTheAdvisoryBlock() {
+        let prompt = Self.prompt(raw: "we use kubernetis", terms: ["Kubernetes"])
+
+        #expect(Self.advisory(of: prompt) == [
+            "<advisory>",
+            Self.advisoryHeader,
+            Self.soundAlikeLine(words: "kubernetis", term: "Kubernetes"),
+            "</advisory>",
+        ].joined(separator: "\n"))
+    }
+
+    /// The sound-alike word comes first in the transcript, so only the block order puts the
+    /// collision line before it.
+    /// Stated sensitivity: join the sound-alike lines before the collision lines → RED.
+    @Test
+    func collisionLinesPrecedeSoundAlikeLines() {
+        let prompt = Self.prompt(raw: "kubernetis and the ads", terms: ["Kubernetes", "ADS"])
+
+        #expect(Self.advisory(of: prompt) == [
+            "<advisory>",
+            Self.advisoryHeader,
+            Self.collisionLine(word: "ads", term: "ADS"),
+            Self.soundAlikeLine(words: "kubernetis", term: "Kubernetes"),
+            "</advisory>",
+        ].joined(separator: "\n"))
+    }
+
+    /// Stated sensitivity: list the lines in the order of the vocabulary, or drop the repeat check
+    /// of `soundAlikeLines` (the second `claud` adds its line again) → RED.
+    @Test
+    func soundAlikeLinesFollowTheTranscriptAndARepeatedWordGivesOne() {
+        let prompt = Self.prompt(raw: "claud ran kubernetis, then claud again", terms: ["Kubernetes", "Claude"])
+
+        #expect(Self.advisory(of: prompt) == [
+            "<advisory>",
+            Self.advisoryHeader,
+            Self.soundAlikeLine(words: "claud", term: "Claude"),
+            Self.soundAlikeLine(words: "kubernetis", term: "Kubernetes"),
+            "</advisory>",
+        ].joined(separator: "\n"))
+    }
+
+    /// Stated sensitivity: build the sound-alike lines only for a plain dictation → RED.
+    @Test
+    func aTranslateRequestCarriesTheSameLine() {
+        let prompt = Self.prompt(
+            raw: "we use kubernetis",
+            terms: ["Kubernetes"],
+            config: CleanupConfig(writingStyle: .casual, translationTargetLanguage: Language(rawValue: "de"), translate: true)
+        )
+
+        #expect(Self.advisory(of: prompt) == [
+            "<advisory>",
+            Self.advisoryHeader,
+            Self.soundAlikeLine(words: "kubernetis", term: "Kubernetes"),
             "</advisory>",
         ].joined(separator: "\n"))
     }
