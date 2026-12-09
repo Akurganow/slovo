@@ -75,7 +75,10 @@ standalone WhisperKit package). What leaves the Mac is listed in
   End sent into muted output would not be heard — and later failures append Error
   behind it. macOS alert volume owns loudness; Slovo stores no volume value.
 - `WhisperKitTranscriber` feeds audio into WhisperKit's live transcriber and
-  finalizes only its unfinished tail at key-up. Slovo guards that tail against
+  finalizes only its unfinished tail at key-up: it interrupts the live pass in
+  flight, waits at most for the model call it is in, and decodes from what the
+  last completed pass confirmed. An interrupted pass leaves no live text.
+  Slovo guards that tail against
   a hallucinated ending when it is shorter than one model window and live
   recognition already holds text for it. The condition concerns the tail, not
   the whole recording, so a long dictation confirmed up to its last few seconds

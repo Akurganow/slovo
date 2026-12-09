@@ -247,6 +247,9 @@ is a file's content, the entry names the file.
 - The live recognition session connects the audio bridge, the loop-exit signal,
   the tail planner, the terminal-hallucination guard and the tail decode. No test
   can build it without a real model engine.
+- At key-up the live session stops the live loop, cancels its task and only then
+  waits for it, so the pass in flight is interrupted. Every plan that returns
+  text runs a final decode, so no text comes from an interrupted pass.
 - A late microphone callback from a stopped session is rejected. Each tap
   callback carries its session's token, and teardown rejects a stale token before
   it clears the session.

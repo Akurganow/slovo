@@ -57,7 +57,6 @@ struct WhisperKitLiveTranscriptionTests {
         let state = WhisperKitStreamState(
             confirmedText: "confirmed ",
             unconfirmedText: "old tail",
-            processedSampleCount: 32_000,
             confirmedEndSeconds: 1.25
         )
 
@@ -82,7 +81,6 @@ struct WhisperKitLiveTranscriptionTests {
         let state = WhisperKitStreamState(
             confirmedText: "confirmed ",
             unconfirmedText: "stale guess",
-            processedSampleCount: 32_000,
             confirmedEndSeconds: 1.25
         )
 
@@ -106,7 +104,6 @@ struct WhisperKitLiveTranscriptionTests {
         let state = WhisperKitStreamState(
             confirmedText: "confirmed ",
             unconfirmedText: "tail words",
-            processedSampleCount: 32_000,
             confirmedEndSeconds: 1.25
         )
 
@@ -116,8 +113,9 @@ struct WhisperKitLiveTranscriptionTests {
         #expect(span.liveText == "tail words")
     }
 
-    /// Sensitivity: treating a sub-second utterance as already complete returns an
-    /// empty snapshot instead of scheduling its one required final decode.
+    /// Sensitivity: an early exit in `plan` for a recording shorter than one
+    /// second (returning `.noAudio` or `.silent` for it) skips its one required
+    /// final decode.
     @Test
     func subsecondUtteranceIsFinalizedFromTheBeginning() {
         #expect(
@@ -128,28 +126,6 @@ struct WhisperKitLiveTranscriptionTests {
                 relativeEnergy: [0.4, 0.4],
                 state: WhisperKitStreamState()
             ) == .decode(confirmedPrefix: "", liveTail: "", fromSeconds: 0)
-        )
-    }
-
-    /// Sensitivity: always decoding on key-up performs a redundant pass even when
-    /// the live loop already covered every sample.
-    @Test
-    func fullyProcessedAudioReusesTheLiveResult() {
-        let state = WhisperKitStreamState(
-            confirmedText: "привет ",
-            unconfirmedText: "hello",
-            processedSampleCount: 32_000,
-            confirmedEndSeconds: 1.1
-        )
-
-        #expect(
-            WhisperKitTailFinalization.plan(
-                totalSampleCount: 32_000,
-                tailSampleCount: 14_400,
-                minimumDecodableTailSampleCount: 16_000,
-                relativeEnergy: [0.6, 0.6],
-                state: state
-            ) == .reuse("привет hello")
         )
     }
 
@@ -236,22 +212,6 @@ struct WhisperKitLiveTranscriptionTests {
         ) { _ in "" }
 
         #expect(result == "привет мир и точка")
-    }
-
-    /// Sensitivity: decoding a fully processed stream invokes the closure; returning
-    /// an empty string instead of the live result fails the transcript assertion.
-    @Test
-    func tailPlanExecutorReusesLiveTextWithoutDecoding() async {
-        var decodeCount = 0
-        let result = await WhisperKitTailFinalization.resolve(
-            plan: .reuse("привет hello")
-        ) { _ in
-            decodeCount += 1
-            return "unexpected"
-        }
-
-        #expect(result == "привет hello")
-        #expect(decodeCount == 0)
     }
 
     /// Sensitivity: removing the retry, or issuing the retry with bias still on,
