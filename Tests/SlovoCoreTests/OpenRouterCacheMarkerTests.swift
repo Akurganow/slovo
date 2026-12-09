@@ -10,7 +10,7 @@ struct OpenRouterCacheMarkerTests {
     /// split into more than one part, or sent without the marker -> RED.
     @Test(arguments: ["anthropic/claude-haiku-5.5", "openai/gpt-6-luna"])
     func markedModelsSendTheSystemMessageAsOneMarkedPart(model: String) async throws {
-        let prompt = CleanupPrompt(model: model, systemText: "instructions block", userText: "<transcript>raw</transcript>")
+        let prompt = CleanupPrompt(model: model, systemText: "instructions block", userText: "<transcript>raw</transcript>", deadline: 10)
 
         let json = try await sentRequest(for: prompt)
         let messages = try #require(json["messages"] as? [[String: Any]])
@@ -25,7 +25,7 @@ struct OpenRouterCacheMarkerTests {
     /// included) -> RED.
     @Test(arguments: ["qwen/qwen3.8-flash", "deepseek/deepseek-v4.1-flash"])
     func unmarkedModelsSendThePlainSystemString(model: String) async throws {
-        let prompt = CleanupPrompt(model: model, systemText: "instructions block", userText: "<transcript>raw</transcript>")
+        let prompt = CleanupPrompt(model: model, systemText: "instructions block", userText: "<transcript>raw</transcript>", deadline: 10)
 
         let json = try await sentRequest(for: prompt)
         let messages = try #require(json["messages"] as? [[String: Any]])
@@ -41,7 +41,7 @@ struct OpenRouterCacheMarkerTests {
             body: Data(#"{"choices":[{"message":{"role":"assistant","content":"cleaned"}}]}"#.utf8)
         ))
         let provider = OpenRouterProvider(
-            session: scenario.makeSession(),
+            makeSession: { _ in scenario.makeSession() },
             keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key"))
         )
 

@@ -95,10 +95,22 @@ public enum WritingStyle: String, Codable, Equatable, Sendable, CaseIterable {
 public enum CleanupDefaults {
     public static let openRouterModel = "openai/gpt-6-luna"
 
-    /// The longest a cleanup request may take. A press is refused until the
-    /// previous dictation ends, so a request that never answers must end by
-    /// itself. Each provider's transport enforces it.
-    public static let deadline: TimeInterval = 10
+    /// The longest a cleanup request may take for a transcript. A press is refused until the
+    /// previous dictation ends, so a request that never answers must end by itself, and the
+    /// answer is not streamed, so it must arrive whole inside the deadline. Each provider's
+    /// transport enforces it.
+    ///
+    /// The base covers what every request costs whatever its length: the connection and the
+    /// wait for the model to start. The rate gives a slow but live provider time to write an
+    /// answer as long as the transcript. The cap exists because nothing limits a transcript's
+    /// length. The unit is UTF-8 bytes, which needs no word splitting and so works for any
+    /// script.
+    public static func deadline(forTranscript transcript: String) -> TimeInterval {
+        let base: TimeInterval = 10
+        let secondsPerThousandBytes: TimeInterval = 5
+        let cap: TimeInterval = 60
+        return min(cap, base + secondsPerThousandBytes * TimeInterval(transcript.utf8.count) / 1_000)
+    }
 }
 
 /// Tunables for a single cleanup pass.

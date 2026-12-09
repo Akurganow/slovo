@@ -17,6 +17,23 @@ struct PromptBuilderTests {
         ).userText
     }
 
+    /// The deadline follows the raw transcript alone: the vocabulary block adds input, not output.
+    /// Stated sensitivity: computing it from the user message, which holds the vocabulary block
+    /// and the transcript tags, makes it exceed the transcript's own deadline -> RED.
+    @Test
+    func deadlineIsThatOfTheRawTranscriptAloneWithAVocabularyPresent() {
+        let raw = String(repeating: "word ", count: 400)
+
+        let prompt = PromptBuilder().buildPrompt(
+            raw: raw,
+            config: CleanupConfig(writingStyle: .casual),
+            context: PersonalizationContext(vocabulary: (0..<30).map { Self.term("term-\($0)", weight: $0) })
+        )
+
+        #expect(prompt.userText.utf8.count > raw.utf8.count)
+        #expect(prompt.deadline == CleanupDefaults.deadline(forTranscript: raw))
+    }
+
     /// Terms are listed weight-descending, whatever order the context arrives in — the
     /// model reads the head as the most important spellings.
     /// Stated sensitivity: drop or reverse the weight sort → the rendered list stops

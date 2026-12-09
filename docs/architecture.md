@@ -231,9 +231,13 @@ For Anthropic and OpenAI model ids, `OpenRouterProvider` sends `systemText` as o
 text part with the one-hour `cache_control` marker. Other models get the plain
 string. The constant `session_id` `slovo-cleanup` is OpenRouter's sticky-routing key.
 
-`CleanupDefaults.deadline` is the one deadline: 10 seconds. Each transport
-enforces it. `OpenRouterProvider` sets both timers of its shared ephemeral
-session to it, so one cleanup request holds a dictation for at most 10 seconds.
+`CleanupDefaults.deadline(forTranscript:)` gives the deadline of a cleanup request: a
+base, plus a rate per UTF-8 byte of the raw transcript, up to a cap. The numbers stand
+beside the function, each with what it covers. `PromptBuilder` sets it on
+`CleanupPrompt.deadline` from the raw transcript alone, and each transport enforces it.
+`OpenRouterProvider` builds one ephemeral session per request with both timers set to it
+and invalidates the session when the request ends, so one cleanup request holds a
+dictation for at most that long.
 
 ### The provider tag
 

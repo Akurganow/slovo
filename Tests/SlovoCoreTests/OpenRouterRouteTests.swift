@@ -35,7 +35,7 @@ struct OpenRouterRouteTests {
     ) -> CleanupRoute {
         CleanupRoute(
             providers: CleanupProviders(
-                openRouter: OpenRouterProvider(session: scenario.makeSession(), keyProvider: keyProvider)
+                openRouter: OpenRouterProvider(makeSession: { _ in scenario.makeSession() }, keyProvider: keyProvider)
             ),
             promptBuilder: PromptBuilder(),
             log: log
@@ -97,14 +97,37 @@ struct OpenRouterRouteTests {
         #expect(messages.last?["content"] as? String == "<transcript>raw transcript</transcript>")
     }
 
-    /// Stated sensitivity: pass `.shared` or any other session from the public init,
-    /// drop the resource-timeout line, or build it from the default configuration -> RED.
+    /// Stated sensitivity: pass `.shared` or any session without the deadline from the production
+    /// init, drop the resource-timeout line, build the session from the default configuration,
+    /// or ignore the deadline argument -> RED.
     @Test
-    func cleanupSessionEndsEveryRequestAfterTenSeconds() {
+    func productionInitBuildsASessionThatEndsTheRequestAtItsDeadline() {
         let provider = OpenRouterProvider(keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key")))
-        #expect(provider.session.configuration.timeoutIntervalForResource == 10)
+        let session = provider.makeSession(25)
+        defer { session.invalidateAndCancel() }
+        #expect(session.configuration.timeoutIntervalForResource == 25)
         // No disk cache: a cleanup reply holds the user's words.
-        #expect((provider.session.configuration.urlCache?.diskCapacity ?? 0) == 0)
+        #expect((session.configuration.urlCache?.diskCapacity ?? 0) == 0)
+    }
+
+    /// Stated sensitivity: calling the session factory with a constant instead of the prompt's
+    /// own deadline -> RED.
+    @Test
+    func providerBuildsItsSessionFromThePromptDeadline() async throws {
+        let scenario = try StubScenario(response: .http(status: 200, headers: [:], body: Self.successBody(text: "cleaned")))
+        let requested = Mutex<[TimeInterval]>([])
+        let provider = OpenRouterProvider(
+            makeSession: { deadline in
+                requested.withLock { $0.append(deadline) }
+                return scenario.makeSession()
+            },
+            keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key"))
+        )
+        let prompt = CleanupPrompt(model: "m", systemText: "system", userText: "<transcript>raw</transcript>", deadline: 37)
+
+        _ = try await provider.reply(to: prompt)
+
+        #expect(requested.withLock { $0 } == [37])
     }
 
     /// Stated sensitivity: parsing only OpenAI Responses API `output_text`, or
@@ -350,10 +373,10 @@ struct OpenRouterRouteTests {
     func httpErrorStatusMapsToModelUnavailableOrRefused(status: Int, expected: String) async {
         let scenario = StubScenario(response: .http(status: status, headers: [:], body: Data()))
         let provider = OpenRouterProvider(
-            session: scenario.makeSession(),
+            makeSession: { _ in scenario.makeSession() },
             keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key"))
         )
-        let prompt = CleanupPrompt(model: "m", systemText: "system", userText: "<transcript>raw</transcript>")
+        let prompt = CleanupPrompt(model: "m", systemText: "system", userText: "<transcript>raw</transcript>", deadline: 10)
 
         do {
             _ = try await provider.reply(to: prompt)

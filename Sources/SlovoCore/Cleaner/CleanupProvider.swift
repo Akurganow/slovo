@@ -1,6 +1,6 @@
 /// One way to reach a cleanup model. An adapter maps the prompt to its own
 /// request format and sampling settings, sends it over its own transport,
-/// enforces `CleanupDefaults.deadline`, and maps every failure to
+/// enforces `CleanupPrompt.deadline`, and maps every failure to
 /// `CleanupError`.
 public protocol CleanupProvider: Sendable {
     /// The model's answer to `prompt`, as it came. Throws `CleanupError` for

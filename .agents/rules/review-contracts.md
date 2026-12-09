@@ -288,6 +288,8 @@ is a file's content, the entry names the file.
   ends every key save or removal. The delegate's live default provider is the
   Keychain provider, `makeLive` receives that same provider, and the composition
   exposes none.
+- The OpenRouter provider builds one network session for each cleanup request it sends
+  and invalidates it when the request ends, however it ends.
 
 ## Packaging and plist
 
