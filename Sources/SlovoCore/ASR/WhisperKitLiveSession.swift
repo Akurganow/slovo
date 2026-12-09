@@ -197,7 +197,6 @@ final class WhisperKitStreamStatus: @unchecked Sendable {
             latestState = WhisperKitStreamState(
                 confirmedText: WhisperKitTranscriptText.compose(state.confirmedSegments.map(\.text)),
                 unconfirmedText: WhisperKitTranscriptText.compose(state.unconfirmedSegments.map(\.text)),
-                processedSampleCount: state.lastBufferSize,
                 confirmedEndSeconds: state.lastConfirmedSegmentEndSeconds
             )
         }
@@ -333,13 +332,12 @@ actor WhisperKitLiveSession: SpeechStreamingSession {
             state: streamState
         )
         // Latency mark: attribute the key-up tail-finalization step — the case name
-        // alone (never the transcript carried by `.reuse`/`.decode`) and the decode
+        // alone (never the transcript carried by `.decode`) and the decode
         // wall time, timed around the existing `resolve` await.
         let planCase: String
         switch plan {
         case .noAudio: planCase = "noAudio"
         case .silent: planCase = "silent"
-        case .reuse: planCase = "reuse"
         case .decode: planCase = "decode"
         }
         var biasRetried = false
@@ -441,8 +439,12 @@ actor WhisperKitLiveSession: SpeechStreamingSession {
 
     private func stopStream() async throws {
         await streamTranscriber.stopStreamTranscription()
-        // Latency mark: how long key-up waits for the in-flight streaming-decode
-        // task to drain, timed around the existing task await.
+        // Cuts the wait to the model call in flight. An interrupted pass writes no
+        // segments (WhisperKit 1.1.1 source, docs/references/asr-whisperkit.md), so
+        // `finish()` reads the state the last completed pass left.
+        streamTask?.cancel()
+        // Latency mark: how long key-up waits for the interrupted streaming-decode
+        // task to exit, timed around the existing task await.
         let drainStartUptime = ProcessInfo.processInfo.systemUptime
         await streamTask?.value
         let drainMs = Int((ProcessInfo.processInfo.systemUptime - drainStartUptime) * 1_000)

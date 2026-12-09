@@ -3,7 +3,6 @@ import Foundation
 struct WhisperKitStreamState: Equatable, Sendable {
     var confirmedText = ""
     var unconfirmedText = ""
-    var processedSampleCount = 0
     var confirmedEndSeconds: Float = 0
 }
 
@@ -210,7 +209,6 @@ enum WhisperKitTailFinalization {
     enum Plan: Equatable, Sendable {
         case noAudio
         case silent
-        case reuse(String)
         case decode(confirmedPrefix: String, liveTail: String, fromSeconds: Float)
     }
 
@@ -238,19 +236,14 @@ enum WhisperKitTailFinalization {
         state: WhisperKitStreamState
     ) -> Plan {
         // `.noAudio` first: a dead microphone must not read as an intentional
-        // silent hold. `.silent` before `.reuse`: a gated hold's lone streamed
-        // pass is hallucination-prone, so its text must never be reused.
+        // silent hold. A silent hold never decodes: a gated hold's lone streamed
+        // pass is hallucination-prone, so neither its text nor a decode of that
+        // audio may be returned.
         guard totalSampleCount > 0 else { return .noAudio }
         guard !isSilentHold(
             relativeEnergy: relativeEnergy,
             threshold: silentHoldEnergyThreshold
         ) else { return .silent }
-        guard state.processedSampleCount < totalSampleCount else {
-            return .reuse(WhisperKitTranscriptText.compose([
-                state.confirmedText,
-                state.unconfirmedText,
-            ]))
-        }
         return .decode(
             confirmedPrefix: state.confirmedText,
             // An empty decode of a DECODABLE tail is the decoder's verdict —
@@ -273,8 +266,6 @@ enum WhisperKitTailFinalization {
         switch plan {
         case .noAudio, .silent:
             return ""
-        case .reuse(let text):
-            return text.trimmingCharacters(in: .whitespacesAndNewlines)
         case .decode(let confirmedPrefix, let liveTail, let fromSeconds):
             let tail = try await decode(fromSeconds)
             // WhisperKit decodes zero windows for a sub-second tail and returns
