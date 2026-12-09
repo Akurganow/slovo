@@ -439,7 +439,8 @@ under permissive licenses compatible with the GPLv3: WhisperKit
 GRDB.swift (MIT, taken from Zetetic's SQLCipher-enabled distribution),
 SQLCipher Community Edition (BSD-3-Clause), Settings (MIT), Sparkle (MIT,
 with four external notices for bsdiff, sais-lite, ed25519, and
-SUSignatureVerifier), and the modified AbdrTar Bank Elhaz “Lower & Soft”
+SUSignatureVerifier), a Swift rewrite of Apache Commons Codec's Double
+Metaphone (Apache-2.0), and the modified AbdrTar Bank Elhaz “Lower & Soft”
 sound cues (CC0 1.0). Applicable copyright and permission notices, plus the
 audio sources and transformation recipe, are in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), which also ships inside the
