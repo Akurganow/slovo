@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.41.1] - 2026-12-09
+
+### Changed
+
+- Stop waiting for the live recognition pass at key-up (#284)
+
 ## [0.41.0] - 2026-12-05
 
 ### Added
