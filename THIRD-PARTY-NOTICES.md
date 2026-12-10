@@ -317,9 +317,9 @@ Source: <https://github.com/apache/commons-codec>, release 1.23.0, tag
 
 Slovo does not link Commons Codec. It ships a Swift rewrite of
 `src/main/java/org/apache/commons/codec/language/DoubleMetaphone.java`
-(`Sources/SlovoCore/Personalization/DoubleMetaphone*.swift`), and its tests use words
+(`Sources/SlovoCore/Personalization/DoubleMetaphone.swift`), and its tests use words
 from `DoubleMetaphoneTest.java` and `DoubleMetaphone2Test.java` of the same release. The
-rewrite is a modified work: its file headers list the changes (no four-character cap on
+rewrite is a modified work: its file header lists the changes (no four-character cap on
 codes, a set of non-empty codes, a character without a rule repeating the previous step,
 and a few simplifications). The algorithm is Lawrence Philips' Double Metaphone.
 

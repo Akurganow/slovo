@@ -3,7 +3,7 @@ import Foundation
 /// Finds a vocabulary term in text at word boundaries, exactly (`normalize`, `fold`,
 /// `contains`, `firstMatch`) and approximately across scripts (`latinFold`, `nearMatch`).
 /// Term-miss detection uses both; the cleanup prompt's collision lines use the exact search,
-/// and `SoundAlikeSearch` reads words by sound through `fold`, `latinFold` and `isAlphanumeric`.
+/// and `SoundAlikeSearch` reuses its folds.
 enum TermSearch {
     /// NFC + whitespace runs collapsed to single spaces (which subsumes
     /// trimming), letter case kept.

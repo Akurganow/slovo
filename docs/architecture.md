@@ -175,11 +175,12 @@ as several, or in another script), the advisory quotes those words beside the te
 and tells the model to write the term where the sentence uses it as that term and to
 keep the ordinary word where it does not. `SoundAlikeSearch` finds them: it compares
 the Double Metaphone codes of the term and of runs of consecutive transcript words,
-both transliterated to Latin letters, so the comparison reads any script that
-separates words with spaces. Words the transcript already spells as the term are no
-find, and a script written without spaces between words (Chinese or Japanese, for
-example) is not read. The search only advises; the model decides, and a
-dictation with no such word sends the same request as before. The advisory holds
+both transliterated to Latin letters by the system's Any-Latin transform
+(`TermSearch.latinFold`). A word the transform leaves without Latin letters gets no
+code, and a script written without spaces between words (Chinese or Japanese, for
+example) is not read. Words the transcript already spells as the term are no find.
+The search only advises; the model decides, and a dictation with no such word gets
+no sound-alike line. The advisory holds
 the keyboard-language lines first, then the letter-case lines, then the
 sound-alike lines. What the request carries is listed in
 [docs/privacy.md](privacy.md), "Data Paths".

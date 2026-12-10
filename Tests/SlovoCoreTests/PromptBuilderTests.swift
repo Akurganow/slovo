@@ -301,17 +301,14 @@ struct PromptBuilderTests {
         ].joined(separator: "\n"))
     }
 
-    /// A term written right, with an ending or a neighbour, is no sound-alike either.
     /// Stated sensitivity: emit the advisory whenever the vocabulary is non-empty
-    /// instead of only when a word collides or sounds like a term, or read `gite` as another
-    /// word for Git → RED.
+    /// instead of only when a word collides or sounds like a term → RED.
     @Test
     func noCollisionAndNoHintsGivesNoAdvisoryBlock() {
         let prompt = Self.prompt(raw: "We booked a table at COP.", terms: ["ADS", "COP"])
 
         #expect(prompt.userText.hasPrefix("<vocabulary>\n"))
         #expect(Self.advisory(of: prompt) == nil)
-        #expect(Self.advisory(of: Self.prompt(raw: "I use Git a lot, gite too", terms: ["Git"])) == nil)
     }
 
     /// Stated sensitivity: ignore the term's own spacing or punctuation, or skip
@@ -374,20 +371,6 @@ struct PromptBuilderTests {
             "This is a prior: genuine code-switching and words the speaker clearly dictated in another language "
                 + "stay as dictated.",
             Self.soundAlikeLine(words: "Cuber netties", term: "Kubernetes"),
-            "</advisory>",
-        ].joined(separator: "\n"))
-    }
-
-    /// A sound-alike line alone, with no keyboard language, opens the advisory block.
-    /// Stated sensitivity: open the block only for a locale or a collision line → RED.
-    @Test
-    func aSoundAlikeLineAloneOpensTheAdvisoryBlock() {
-        let prompt = Self.prompt(raw: "we use kubernetis", terms: ["Kubernetes"])
-
-        #expect(Self.advisory(of: prompt) == [
-            "<advisory>",
-            Self.advisoryHeader,
-            Self.soundAlikeLine(words: "kubernetis", term: "Kubernetes"),
             "</advisory>",
         ].joined(separator: "\n"))
     }

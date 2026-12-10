@@ -43,13 +43,17 @@ struct SoundAlikeSearchTests {
         #expect(Self.found("I used kit", ["Git", "Kit"]).isEmpty)
     }
 
-    /// Two spaces between the written words must not hide the place: the places are read in the
-    /// whitespace-collapsed transcript.
+    /// Two spaces between the written words must not hide the written occurrence: the occurrences
+    /// are read in the whitespace-collapsed transcript. Quotes around the written term are no part of
+    /// a word.
     /// Stated sensitivity: drop the second half of `isTerm` (`$0.encloses(bounds)`) → the first `Open`
-    /// is read as Open AI → RED.
+    /// is read as Open AI → RED. Start a token's offset at its piece's start, before the leading
+    /// punctuation → the offsets of `Open` in `"Open AI"` begin at the quote, `Open` no longer lies
+    /// inside the written occurrence and is read as Open AI → RED.
     @Test
     func aPieceOfTheTermWrittenRightDrawsNoCandidateButTheSameWordElsewhereDoes() {
         #expect(Self.found("We use Open  AI, not open", ["Open AI"]) == ["Open AI<-open"])
+        #expect(Self.found("We use \"Open AI\" daily", ["Open AI"]).isEmpty)
     }
 
     /// Stated sensitivity: take the windows of one term from the longest down (iterate `matched`
@@ -72,21 +76,30 @@ struct SoundAlikeSearchTests {
         #expect(found.first.map { String(raw[$0.range]) } == "ta ta")
     }
 
+    /// The Devanagari word before `Claude` ends in a vowel sign that joins the letter before it, so
+    /// its scalar count is one more than its character count.
     /// Stated sensitivity: key a token by its folded text instead of its transliteration (drop
-    /// `latinFold` from `Token.key`) → neither script is read → RED. Cut a token's edge at the last
+    /// `latinFold` from `soundKey`) → neither script is read → RED. Cut a token's edge at the last
     /// letter without its mark (the Devanagari vowel sign `े` is a mark of the letter before it) →
-    /// the range stops short → RED.
+    /// the range stops short → RED. Count the offsets in `Character`s instead of Unicode scalars →
+    /// the offsets of `Claude` in `हमने Claude चलाया` are one short, it no longer matches the written
+    /// occurrence and is read as Claude → RED.
     @Test
     func aLatinTermHeardInCyrillicAndInDevanagariIsFound() {
         #expect(Self.found("мы запустили куберне тес вчера", ["Kubernetes"]) == ["Kubernetes<-куберне тес"])
         #expect(Self.found("हमने क्लोडे। और", ["Claude"]) == ["Claude<-क्लोडे"])
+        #expect(Self.found("हमने Claude चलाया", ["Claude"]).isEmpty)
     }
 
-    /// Stated sensitivity: drop the first half of `applyScriptRule` (the `windowScripts == ["LATIN"]`
-    /// filter) → the Latin `git` is read as `гит` → RED.
+    /// An emoji between the words is no letter, so it adds no script to the window.
+    /// Stated sensitivity: drop the first half of `applyScriptRule` (the `windowScripts != ["LATIN"]`
+    /// filter) → the Latin `git` is read as `гит` → RED. Count marks as letters again (add the three
+    /// mark categories to `letterCategories`) → the variation selector of `❤️` gives the window the
+    /// script `VARIATION`, and `git ❤️ hub` is read as `гитхаб` → RED.
     @Test
     func aLatinWordIsNoSpellingOfATermWithOtherLetters() {
         #expect(Self.found("push to git now", ["гит"]).isEmpty)
+        #expect(Self.found("push to git ❤️ hub now", ["гитхаб"]).isEmpty)
     }
 
     /// Stated sensitivity: drop the rival test of the second half (keep a candidate whatever overlaps
@@ -98,8 +111,8 @@ struct SoundAlikeSearchTests {
         #expect(Self.found("он написал гид", ["Git"]) == ["Git<-гид"])
     }
 
-    /// Stated sensitivity: let `scripts(of:)` pass over a Hangul letter (skip names that start with
-    /// `HANGUL`) → the Hangul term has no script, the rival test fails and both terms are kept → RED.
+    /// Stated sensitivity: drop `.otherLetter` from `letterCategories` → Hangul letters have no
+    /// script, the rival test fails and both terms are kept → RED.
     @Test
     func aHangulTermAndAHangulWindowHaveTheirScript() {
         #expect(Self.found("클라우드 썼다", ["Claude", "클로드"]) == ["클로드<-클라우드"])

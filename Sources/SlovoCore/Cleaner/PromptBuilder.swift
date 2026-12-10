@@ -164,8 +164,7 @@ public struct PromptBuilder: Sendable {
     /// The advisory hint block, or nil when there is nothing to advise. The keyboard
     /// language is presented as the most likely dictation language — a prior for
     /// resolving language ambiguity, never a license to translate or to flatten
-    /// code-switching. The vocabulary lines (the collision lines, then the sound-alike lines)
-    /// follow the hint lines.
+    /// code-switching. The vocabulary lines follow the hint lines.
     private func advisoryBlock(for hints: CleanupHints, vocabularyLines: [String]) -> String? {
         guard hints.inputLocale != nil || !vocabularyLines.isEmpty else {
             return nil
