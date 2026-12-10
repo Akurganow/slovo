@@ -236,11 +236,31 @@ result for that model.
 - A candidate's sample is within slack when, for each coefficient, its slack is at
   most the entry's on that sample plus the coefficient's floor (the floors are in
   `judge.json`).
-- A candidate passes when, overall, in every category and in every language, the
-  samples not within slack number at most the allowance's share of the row's
-  samples (`judge.json`), and never fewer than one. A row of a few samples
-  therefore tolerates one miss, a row of four samples fails on two, and a row of
-  one sample cannot fail.
+- A candidate passes when every row passes. The rows are its samples overall, each
+  category and each language. A row passes when the samples not within slack number at
+  most the row's allowed misses, `max(1, floor(share × samples))`. The share is
+  `bar.overallAllowance` for the overall row and `bar.groupAllowance` for each
+  category and language row (`judge.json`). The least a row allows is one miss, so a
+  row of one sample cannot fail. In words: a model fails a style when more than
+  `overallAllowance` of all samples got worse, or when more than `groupAllowance` of
+  one category or language got worse.
+  - `groupAllowance` is 0.5. The category drop the bar exists to catch is a row where
+    more than half of the samples got worse, so the number is that definition.
+  - `overallAllowance` is 0.10. It was chosen from three runs of one prompt
+    (workflow runs 47555754637 at `9bcb0bf`, 48315394104 at `fc5d89e` and 48420263285 at
+    `e8befeb`): judged against one another, they differed on at most 8 of 106 samples
+    per model and style. The second run ended red with no result for one model, which
+    is compared in the other two runs only. It is a
+    choice made on three runs, not a property of the benchmark. To recheck it, judge
+    the baselines of two same-prompt runs against each other and count the overall
+    misses. When same-prompt runs fail the overall row and the answers read fine,
+    raise it.
+  - Neither number is part of a baseline entry, so changing one leaves the recorded
+    baselines valid.
+  - Worked example, which follows from the settings and the dataset's size and moves
+    with them: the dataset's 106 samples allow 10 misses overall. A row of four allows
+    two misses and fails on three. A row of three allows one miss and fails on two.
+
   A language row holds the samples of that `language` in `languages` and
   `mixed-languages` (`uk`, `de+en`), after the category rows. `translation` has
   no row per target: most targets have one or two samples, and a two-sample row fails
@@ -270,13 +290,14 @@ other output on a messy one.
 | `--baseline PATH` | Applies the bar (needs `--judge`; `--repetitions` defaults to `bar.repetitions` in `judge.json`). Every candidate needs an entry, its own or the fallback's. |
 | `--baseline-candidate ID` | The fallback entry for a candidate with none. |
 | `--write-baseline PATH` | Writes an entry for each candidate whose runs are all complete (an output, no failure, all three coefficients) and keeps the entries of the other models of the cleanup list; any other entry, such as that of a model that left the list, is dropped (needs `--judge`). A candidate with incomplete runs gets no entry; stderr says how many runs are missing. |
-| `--outputs-file PATH` | Opt-in, local, and the resume record (below). |
+| `--outputs-file PATH` | Opt-in. The record of every answer, and the resume record (below). |
 
 `--providers catalog --judge --baseline PATH` judges every catalog model in one
 run, each against its own entry.
 
 The outputs file is append-only JSON Lines, written in the order runs finish. A line is
-added when a run's cleanup finishes and again when it is judged: sample index and id (from 1), candidate,
+added when a run's cleanup finishes and again when it is judged, and a resumed run adds more.
+A run can therefore have more than one line, and the last one wins. A line holds: sample index and id (from 1), candidate,
 repetition (from 1), output (`null` after a provider error), duration, the cost of the
 cleanup call (`null` after a provider error or when the reply named none; a line written
 before the key existed has none), the three coefficients, each Jev question's repeats, the models that answered, the failure
@@ -286,8 +307,10 @@ style, one translate message per target in the
 dataset, and the id, system message and user message of each sample that carries a vocabulary or hints), the SHA-256 of what scored the line (the judge's settings
 and the sample's references for the run's style) and the SHA-256 of what Jev scored it under (the
 judge's settings and the sample's first reference for the run's style); the last two are empty without
-`--judge`. It holds output text, so it stays local.
-Naming an existing file resumes it, the last line of a run winning:
+`--judge`. It holds the model's output text, and neither the raw transcript nor the reference text. The tool writes it
+only where `--outputs-file` names, and prints none of it. The workflow's run uploads its
+file as an artifact (`docs/release-ci.md`, "Cleanup benchmark").
+Naming an existing file resumes it:
 
 - A run with all three coefficients and no failure is not repeated.
 - A run with an output but no full score is judged again without the cleaner.
@@ -339,7 +362,7 @@ release that changes a file able to change cleanup output,
 
 `judge.json` holds the judge's settings: the Jev model, path, repeats and
 questions, the embedding model, prefix and provider-routing object, and the bar's
-floors, allowance, repetitions and `dropWorst`. `embedding.provider.order` names the one provider every
+floors, `overallAllowance`, `groupAllowance`, repetitions and `dropWorst`. `embedding.provider.order` names the one provider every
 embeddings request goes to, with fallbacks off, so every run scores with the same
 weights.
 
@@ -417,4 +440,4 @@ Use `--failure-breakdown` and
 `--category-breakdown` to inspect failures by sample index, failure code, and
 category without exposing payload text. The `category` column of both tables also
 holds a language code in the rows that follow the categories.
-Only `--outputs-file` writes output text.
+Only `--outputs-file` writes output text, and only into the file it names.

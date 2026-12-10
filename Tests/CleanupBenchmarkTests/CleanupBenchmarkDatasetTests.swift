@@ -193,18 +193,22 @@ struct CleanupBenchmarkDatasetTests {
 
     /// Stated sensitivity: settings with no repeats, no questions or no translation questions (a
     /// translation sample would then be asked nothing), no repetition left after
-    /// dropping the worst, or an allowance or a floor outside 0...1 leave every output
-    /// unscored, every sample without a slack, a bar that never fails, or a trap in the miss
-    /// count (an allowance of 1e20), with no error; dropping any guard lets one of these
-    /// decode, so they are no longer refused before any paid call.
+    /// dropping the worst, or an allowance of either kind or a floor outside 0...1 leave every
+    /// output unscored, every sample without a slack, a bar that never fails, or a trap in the
+    /// miss count (an allowance of 1e20), with no error; dropping any guard, the overall
+    /// allowance's or the group allowance's included, lets one of these decode, so they are no
+    /// longer refused before any paid call.
     @Test(arguments: [
         BadJudgeSettings(repeats: 0),
         BadJudgeSettings(questions: "{}"),
         BadJudgeSettings(translationQuestions: "{}"),
         BadJudgeSettings(repetitions: 2),
         BadJudgeSettings(dropWorst: -1),
-        BadJudgeSettings(allowance: 5),
-        BadJudgeSettings(allowance: 1e20),
+        BadJudgeSettings(overallAllowance: 5),
+        BadJudgeSettings(overallAllowance: 1e20),
+        BadJudgeSettings(groupAllowance: 5),
+        BadJudgeSettings(groupAllowance: 1e20),
+        BadJudgeSettings(groupAllowance: -0.5),
         BadJudgeSettings(floor: 1.5),
         BadJudgeSettings(floor: -0.1),
     ])
@@ -213,8 +217,8 @@ struct CleanupBenchmarkDatasetTests {
         {"jev": {"model": "m", "path": "/p", "repeats": \(settings.repeats), "questions": \(settings.questions),
                   "translationQuestions": \(settings.translationQuestions)},
          "embedding": {"model": "e", "path": "/e", "prefix": "", "provider": {"order": [], "allow_fallbacks": false}},
-         "bar": {"floors": {"jev": \(settings.floor), "embedding": 0.1, "fuzzy": 0.1}, "allowance": \(settings.allowance),
-                 "repetitions": \(settings.repetitions), "dropWorst": \(settings.dropWorst)}}
+         "bar": {"floors": {"jev": \(settings.floor), "embedding": 0.1, "fuzzy": 0.1}, "overallAllowance": \(settings.overallAllowance),
+                 "groupAllowance": \(settings.groupAllowance), "repetitions": \(settings.repetitions), "dropWorst": \(settings.dropWorst)}}
         """
         #expect(throws: CleanupBenchmarkCommandError.invalidJudgeSettings) {
             try CleanupBenchmarkJudgeSettings.decode(Data(json.utf8))
@@ -228,7 +232,8 @@ struct CleanupBenchmarkDatasetTests {
         var translationQuestions = #"{"q": {"type": "noul", "instructions": "?"}}"#
         var repetitions = 5
         var dropWorst = 2
-        var allowance = 0.05
+        var overallAllowance = 0.10
+        var groupAllowance = 0.5
         var floor = 0.1
     }
 

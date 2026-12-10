@@ -166,7 +166,8 @@ Casual, `Benchmarks/cleanup/baseline-formal.json` and
 (`docs/release-ci.md`, "Cleanup benchmark"). Latency, failed calls, the
 means, the cleanup and judge cost and the verdicts are in the run's report: its
 job log, and `report.csv` in the `cleanup-baseline-<style>` artifact of the style,
-kept for seven days.
+kept for 90 days. The artifact also holds `outputs.jsonl`, the tool's outputs file with
+every answer's output text.
 The earlier result tables, scored by the removed lexical gate, are in this file's
 version-control history.
 

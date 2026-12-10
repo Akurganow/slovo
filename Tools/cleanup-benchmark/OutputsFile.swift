@@ -3,8 +3,8 @@ import SlovoCore
 import Synchronization
 
 /// The opt-in `--outputs-file`: append-only JSON Lines, one line each time a run
-/// finishes its cleanup and each time it is judged. It holds output text, so it
-/// stays local, and it is the resume record: for each run the last line wins. Each
+/// finishes its cleanup and each time it is judged. It holds output text, and it is
+/// the resume record: for each run the last line wins. Each
 /// line carries what it was written under (`CleanupBenchmarkOutputsBinding`).
 enum CleanupBenchmarkOutputsFile {
     private struct Line: Codable {

@@ -109,7 +109,8 @@ public enum CleanupBenchmarkBarError: Error, Equatable, CustomStringConvertible,
 }
 
 /// Absorbs float error in two places: a slack compared with its limit, and
-/// `allowance × samples` rounded down to a miss count (`0.05 × 60` is `3.0000000000000004`).
+/// an allowance share times the samples rounded down to a miss count (a product a hair below a whole
+/// number would lose a miss).
 private let floatTolerance = 1e-9
 
 public struct CleanupBenchmarkVerdictRow: Equatable, Sendable {
@@ -142,8 +143,9 @@ public struct CleanupBenchmarkVerdict: Equatable, Sendable {
 /// repetitions after the `dropWorst` largest are dropped; a baseline entry and a
 /// candidate are measured the same way. A sample is within slack when, for every
 /// coefficient, the candidate's slack is at most the entry's plus the coefficient's floor.
-/// A candidate passes when the samples not within slack number at most the allowance's
-/// share of the row's samples, and at least one, overall, in every category and in every language of the two language categories.
+/// A candidate passes when the samples not within slack number at most `overallAllowance`
+/// of all samples overall, and at most `groupAllowance` of the row's samples in every category
+/// and in every language of the two language categories; every row allows at least one miss.
 public enum CleanupBenchmarkBar {
     private typealias Coefficient = KeyPath<CleanupBenchmarkScores, Double?>
     private typealias Floors = CleanupBenchmarkJudgeSettings.Bar.Floors
@@ -246,7 +248,7 @@ public enum CleanupBenchmarkBar {
         settings: CleanupBenchmarkJudgeSettings.Bar
     ) -> CleanupBenchmarkVerdict {
         let own = runs.filter { $0.candidateName == candidateName }
-        func row(_ label: String?, _ group: [CleanupBenchmarkRun]) -> CleanupBenchmarkVerdictRow {
+        func row(_ label: String?, _ group: [CleanupBenchmarkRun], share: Double) -> CleanupBenchmarkVerdictRow {
             let bySample = Dictionary(grouping: group, by: \.sampleId)
             var misses = 0
             var droppedOutside = 0
@@ -262,7 +264,7 @@ public enum CleanupBenchmarkBar {
             }
             // At least one miss is always allowed, so a small row is not failed by a single
             // sample. A row with no samples has no verdict to pass.
-            let allowedMisses = max(1, Int((settings.allowance * Double(bySample.count) + floatTolerance).rounded(.down)))
+            let allowedMisses = max(1, Int((share * Double(bySample.count) + floatTolerance).rounded(.down)))
             return CleanupBenchmarkVerdictRow(
                 label: label,
                 samples: bySample.count,
@@ -276,7 +278,8 @@ public enum CleanupBenchmarkBar {
         return CleanupBenchmarkVerdict(
             candidateName: candidateName,
             baselineName: baselineName,
-            rows: [row(nil, own)] + own.rowGroups().map { row($0.label, $0.runs) }
+            rows: [row(nil, own, share: settings.overallAllowance)]
+                + own.rowGroups().map { row($0.label, $0.runs, share: settings.groupAllowance) }
         )
     }
 }
