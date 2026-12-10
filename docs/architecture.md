@@ -177,8 +177,10 @@ keep the ordinary word where it does not. `SoundAlikeSearch` finds them: it comp
 the Double Metaphone codes of the term and of runs of consecutive transcript words,
 both transliterated to Latin letters by the system's Any-Latin transform
 (`TermSearch.latinFold`). A word the transform leaves without Latin letters gets no
-code, and a script written without spaces between words (Chinese or Japanese, for
-example) is not read. Words the transcript already spells as the term are no find.
+code. A word is the text between two spaces, so in a script written without spaces
+between words (Chinese or Japanese, for example) a whole run is compared as one
+word: a short run can match a term, a phrase matches only when all of it sounds
+like the term. Words the transcript already spells as the term are no find.
 The search only advises; the model decides, and a dictation with no such word gets
 no sound-alike line. The advisory holds
 the keyboard-language lines first, then the letter-case lines, then the
