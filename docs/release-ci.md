@@ -400,12 +400,19 @@ otherwise it is a stale-baseline pull request.
      Neither settles it.
   3. Find the samples that got worse in the failed row. The pull request's diff of the
      style's baseline file holds them: a sample got worse when one of its three slacks
-     rose by more than that coefficient's floor in `Benchmarks/cleanup/judge.json`. A
-     sample's category and language are in `Benchmarks/cleanup/slovo-cleanup-v1.json`,
-     by `id`.
+     rose by more than that coefficient's floor in `Benchmarks/cleanup/judge.json`. The
+     run judged against the baseline file at the commit it measured, which the pull
+     request's title names as a release or a short commit id, and the branch is cut
+     from `main` as it stood when the run ended. When `main`'s baseline file has changed
+     between the two, compare the branch's file with the file at the measured commit
+     instead. A sample's category and language are in
+     `Benchmarks/cleanup/slovo-cleanup-v1.json`, by `id`.
   4. Read what the model wrote for those samples. Download the artifact
-     `cleanup-baseline-<style>` of that run and open its `outputs.jsonl`. For each
-     sample, candidate and repetition, the last line in the file counts. Read each
+     `cleanup-baseline-<style>` of that run and open its `outputs.jsonl`. A re-run of
+     the run replaces the artifact ("Re-running" below), and the pull request's branch
+     name ends in the attempt that opened it: when the run has a later attempt, the
+     artifact holds that attempt's answers, not this pull request's. For each sample,
+     candidate and repetition, the last line in the file counts. Read each
      `output` beside the sample's `raw` and its reference for the style in the dataset
      file, and decide by meaning: the answer is wrong (an answer to the dictation, an
      untranslated text, lost content) or only worded differently.
