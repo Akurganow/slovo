@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.42.0] - 2026-12-10
+
+### Added
+
+- Point cleanup at transcript words that sound like a vocabulary term (#289)
+
 ## [0.41.2] - 2026-12-09
 
 ### Fixed
