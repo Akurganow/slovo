@@ -5,7 +5,9 @@ import Testing
 @Suite("Cleanup benchmark bar")
 struct CleanupBenchmarkBarTests {
     private static let floors = CleanupBenchmarkJudgeSettings.Bar.Floors(jev: 0.15, embedding: 0.02, fuzzy: 0.05)
-    private static let bar = CleanupBenchmarkJudgeSettings.Bar(floors: floors, allowance: 0.05, repetitions: 5, dropWorst: 2)
+    private static let bar = CleanupBenchmarkJudgeSettings.Bar(
+        floors: floors, overallAllowance: 0.10, groupAllowance: 0.5, repetitions: 5, dropWorst: 2
+    )
 
     /// Every coefficient has recorded slack 0.10, so the floors decide.
     private static let flat = CleanupBenchmarkBaselineSample(fuzzy: 0.10, embedding: 0.10, jev: 0.10)
@@ -116,9 +118,8 @@ struct CleanupBenchmarkBarTests {
         #expect(!CleanupBenchmarkBar.isWithinSlack(Array(good.prefix(2)) + [unscored, unscored, unscored], baseline: Self.flat, bar: Self.bar))
     }
 
-    /// Stated sensitivity: counting runs in place of samples (5 run misses against 2 allowed
-    /// in 10 samples × 5 repetitions would fail one bad sample whole); counting the
-    /// allowance over runs lets a second bad sample through.
+    /// Stated sensitivity: counting runs in place of samples shows 5 misses for one bad sample
+    /// where the test expects 1, and 10 for two where it expects 2.
     @Test
     func rowsCountSamplesNotRuns() {
         let one = Self.verdict(Self.samples(.russianFiller, count: 10, badSamples: 1))
@@ -132,20 +133,52 @@ struct CleanupBenchmarkBarTests {
         #expect(!two.passed)
     }
 
-    /// Stated sensitivity: allowing zero misses in a small row fails four samples with one
-    /// miss; allowing one extra miss passes two of four.
+    /// Stated sensitivity: dropping the one-miss minimum from category rows fails a row of
+    /// one sample with its one miss; raising it to two passes two misses in a row of three.
+    /// The 60 clean samples of another category keep the overall row from deciding.
     @Test
     func smallRowToleratesOneMissAndNoMore() {
-        #expect(Self.verdict(Self.samples(.shortSmoke, count: 4, badSamples: 1)).passed)
-        #expect(!Self.verdict(Self.samples(.shortSmoke, count: 4, badSamples: 2)).passed)
+        func verdict(_ size: Int, misses: Int) -> CleanupBenchmarkVerdict {
+            Self.verdict(
+                Self.samples(.russianFiller, count: 60, badSamples: 0)
+                    + Self.samples(.shortSmoke, count: size, badSamples: misses, offset: 60)
+            )
+        }
+        func smoke(_ verdict: CleanupBenchmarkVerdict) -> CleanupBenchmarkVerdictRow? {
+            verdict.rows.first { $0.label == "short-smoke" }
+        }
+
+        #expect(smoke(verdict(1, misses: 1))?.passed == true)
+        #expect(smoke(verdict(3, misses: 1))?.passed == true)
+        #expect(smoke(verdict(3, misses: 2))?.passed == false)
     }
 
-    /// Stated sensitivity: a miss count rounded up moves the edge of a large row: 3
-    /// misses in 60 samples (the allowance's share) pass and a fourth fails.
+    /// Stated sensitivity: a miss count rounded half up passes 3 misses in a row of five
+    /// (half of five is 2.5); a group share of a third fails 2 misses. The 60 clean samples of
+    /// another category keep the overall row (6 allowed) out of it.
     @Test
-    func largeRowToleratesTheAllowancesShareOfMisses() {
-        #expect(Self.verdict(Self.samples(.russianFiller, count: 60, badSamples: 3)).passed)
-        #expect(!Self.verdict(Self.samples(.russianFiller, count: 60, badSamples: 4)).passed)
+    func aRowOfFiveToleratesTwoMissesAndFailsOnThree() {
+        func smoke(misses: Int) -> CleanupBenchmarkVerdictRow? {
+            Self.verdict(
+                Self.samples(.russianFiller, count: 60, badSamples: 0)
+                    + Self.samples(.shortSmoke, count: 5, badSamples: misses, offset: 60)
+            ).rows.first { $0.label == "short-smoke" }
+        }
+
+        #expect(smoke(misses: 2)?.allowedMisses == 2)
+        #expect(smoke(misses: 2)?.passed == true)
+        #expect(smoke(misses: 3)?.passed == false)
+    }
+
+    /// Stated sensitivity: a miss count rounded up passes 2 misses in 15 samples
+    /// (a tenth of 15 is 1.5); the group share (a half) in place of the overall share passes
+    /// them both (7 in 60, 2 in 15), since one category holds every sample.
+    @Test
+    func overallToleratesItsShareOfMisses() {
+        #expect(Self.verdict(Self.samples(.russianFiller, count: 60, badSamples: 6)).passed)
+        #expect(!Self.verdict(Self.samples(.russianFiller, count: 60, badSamples: 7)).passed)
+        #expect(Self.verdict(Self.samples(.russianFiller, count: 15, badSamples: 1)).passed)
+        #expect(!Self.verdict(Self.samples(.russianFiller, count: 15, badSamples: 2)).passed)
     }
 
     /// Stated sensitivity: skipping the category rows lets one collapsed category hide
@@ -162,27 +195,28 @@ struct CleanupBenchmarkBarTests {
         #expect(!result.passed)
     }
 
-    /// Stated sensitivity: a language of four samples that misses on two hides under its category
-    /// (56 samples of another language there allow three misses), so a verdict with no language
-    /// rows passes where it must fail; one miss in four stays within the allowance. A language
-    /// row that took the `translation` samples' `language` would add a row of its own, and one
-    /// that put the language rows before the categories would reorder the verdict.
+    /// Stated sensitivity: a language of four samples that misses on three hides under its category
+    /// (56 samples of another language there allow far more) and under the overall row (six allowed),
+    /// so a verdict with no language rows passes where it must fail; two misses in four stay within
+    /// the group share's half. A language row that took the `translation` samples' `language` would
+    /// hold five samples, not four, and one that put the language rows before the categories would
+    /// reorder the verdict.
     @Test
-    func aLanguageOfFourSamplesFailsOnTwoMissesAndFailsTheVerdict() {
+    func aLanguageOfFourSamplesFailsOnThreeMissesAndFailsTheVerdict() {
         func runs(badSamples: Int) -> [CleanupBenchmarkRun] {
             (0..<56).flatMap { Self.sample("de\($0)", .languages, language: "de") }
                 + (0..<4).flatMap { Self.sample("uk\($0)", .languages, bad: $0 < badSamples ? 5 : 0, language: "uk") }
                 + Self.sample("tr", .translation, bad: 0, language: "uk")
         }
+        let three = Self.verdict(runs(badSamples: 3))
         let two = Self.verdict(runs(badSamples: 2))
-        let one = Self.verdict(runs(badSamples: 1))
 
-        #expect(two.rows.map(\.label) == [nil, "languages", "translation", "de", "uk"])
-        #expect(two.rows.first { $0.label == "languages" }?.passed == true)
-        #expect(two.rows.first { $0.label == "uk" }?.passed == false)
-        #expect(two.rows.first { $0.label == "uk" }?.samples == 4)
-        #expect(!two.passed)
-        #expect(one.passed)
+        #expect(three.rows.map(\.label) == [nil, "languages", "translation", "de", "uk"])
+        #expect(three.rows.first { $0.label == "languages" }?.passed == true)
+        #expect(three.rows.first { $0.label == "uk" }?.passed == false)
+        #expect(three.rows.first { $0.label == "uk" }?.samples == 4)
+        #expect(!three.passed)
+        #expect(two.passed)
     }
 
     /// Stated sensitivity: a row of no samples that passes would let a candidate whose runs
@@ -301,7 +335,9 @@ struct CleanupBenchmarkBarTests {
         let settings = CleanupBenchmarkJudgeSettings(
             jev: committed.jev,
             embedding: committed.embedding,
-            bar: CleanupBenchmarkJudgeSettings.Bar(floors: Self.floors, allowance: 0.05, repetitions: 5, dropWorst: 2)
+            bar: CleanupBenchmarkJudgeSettings.Bar(
+                floors: Self.floors, overallAllowance: 0.10, groupAllowance: 0.5, repetitions: 5, dropWorst: 2
+            )
         )
         let runs = [0.9, 0.9, 0.9, 0.2, 0.2].map { Self.run("s", .shortSmoke, Self.scores(jev: $0)) }
 
@@ -323,7 +359,8 @@ struct CleanupBenchmarkBarTests {
             embedding: settings.embedding,
             bar: CleanupBenchmarkJudgeSettings.Bar(
                 floors: CleanupBenchmarkJudgeSettings.Bar.Floors(jev: 0.5, embedding: 0.5, fuzzy: 0.5),
-                allowance: 0.5,
+                overallAllowance: 0.5,
+                groupAllowance: 0.9,
                 repetitions: 3,
                 dropWorst: 1
             )

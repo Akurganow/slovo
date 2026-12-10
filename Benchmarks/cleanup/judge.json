@@ -101,7 +101,8 @@
       "embedding": 0.02,
       "fuzzy": 0.05
     },
-    "allowance": 0.05,
+    "overallAllowance": 0.10,
+    "groupAllowance": 0.5,
     "repetitions": 5,
     "dropWorst": 2
   }

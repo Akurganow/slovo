@@ -221,7 +221,7 @@ public enum CleanupBenchmarkCommandError: Error, CustomStringConvertible, Equata
                 + "write it again with --write-baseline to a path that does not exist yet"
         case .invalidJudgeSettings:
             return "judge.json needs at least one Jev repeat, at least one Jev question, a bar.dropWorst of 0 or more, "
-                + "a bar.repetitions above bar.dropWorst, and a bar.allowance and bar.floors from 0 to 1"
+                + "a bar.repetitions above bar.dropWorst, and a bar.overallAllowance, bar.groupAllowance and bar.floors from 0 to 1"
         }
     }
 }

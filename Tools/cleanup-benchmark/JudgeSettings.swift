@@ -73,8 +73,12 @@ public struct CleanupBenchmarkJudgeSettings: Codable, Equatable, Sendable {
         }
 
         public let floors: Floors
-        /// The share of a row's samples that may fall outside the slack (at least one is always allowed).
-        public let allowance: Double
+        /// The share of all samples that may fall outside the slack. Its value is a choice made on
+        /// same-prompt runs, not a property of the benchmark (`Benchmarks/cleanup/README.md`, "What a pass means").
+        public let overallAllowance: Double
+        /// The share of a category or language row that may fall outside the slack. Its value defines
+        /// the category drop the bar exists to catch.
+        public let groupAllowance: Double
         /// The repetitions of every run that writes or applies a baseline: one scheme for both.
         public let repetitions: Int
         /// Per sample and coefficient, this many of the largest slacks are dropped before the
@@ -94,13 +98,13 @@ public struct CleanupBenchmarkJudgeSettings: Codable, Equatable, Sendable {
         .path
 
     /// Rejects settings that would leave every output unscored (no repeats or no questions)
-    /// or a sample without a slack (no repetition left after dropping the worst), and an allowance
-    /// or a floor outside 0...1, which would turn the bar off or trap in the miss count.
+    /// or a sample without a slack (no repetition left after dropping the worst), and an allowance of
+    /// either kind or a floor outside 0...1, which would turn the bar off or trap in the miss count.
     public static func decode(_ data: Data) throws -> CleanupBenchmarkJudgeSettings {
         let settings = try JSONDecoder().decode(CleanupBenchmarkJudgeSettings.self, from: data)
         guard settings.jev.repeats >= 1, !settings.jev.questions.isEmpty, !settings.jev.translationQuestions.isEmpty,
               settings.bar.dropWorst >= 0, settings.bar.repetitions > settings.bar.dropWorst,
-              (0...1).contains(settings.bar.allowance),
+              (0...1).contains(settings.bar.overallAllowance), (0...1).contains(settings.bar.groupAllowance),
               [settings.bar.floors.jev, settings.bar.floors.embedding, settings.bar.floors.fuzzy].allSatisfy({ (0...1).contains($0) })
         else {
             throw CleanupBenchmarkCommandError.invalidJudgeSettings

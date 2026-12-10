@@ -415,7 +415,7 @@ public struct CleanupBenchmarkCommandDriver: Sendable {
       --write-baseline writes an entry for each candidate whose runs are all complete (an output, no failure, three
       coefficients) and keeps the entries of the other models of the cleanup list. Any other entry, such as that of a model
       that left the list, is dropped. A candidate with incomplete runs gets no entry; stderr says how many.
-      --outputs-file is append-only JSON Lines, local, with the candidates' output text. A line is added when a run's cleanup
+      --outputs-file is append-only JSON Lines with the candidates' output text. A line is added when a run's cleanup
       finishes and again when it is judged. Naming an existing file resumes it: complete runs are not repeated, a run with an
       output but no full score is judged again, a provider error is run again, an empty output is neither. A file written for other
       sample ids, raws or translation targets, under another cleanup prompt or by another --style, is refused; a run scored under other judge settings

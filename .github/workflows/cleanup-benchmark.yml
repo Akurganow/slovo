@@ -186,8 +186,9 @@ jobs:
           baseline="${RUNNER_TEMP}/baseline.json"
           report="${RUNNER_TEMP}/report.csv"
           failed="${RUNNER_TEMP}/failed-rows.tsv"
-          # The outputs file holds output text, so it stays on the runner: no step uploads
-          # or prints it. It is the tool's resume record (Benchmarks/cleanup/README.md).
+          # The outputs file holds each answer's output text and its scores. It is the
+          # tool's resume record (Benchmarks/cleanup/README.md), and the upload step keeps
+          # it as an artifact. No step prints it.
           outputs="${RUNNER_TEMP}/outputs.jsonl"
           outcome_file="${RUNNER_TEMP}/outcome.txt"
           # The tool prints aggregate CSV on stdout and its progress lines on stderr.
@@ -302,7 +303,11 @@ jobs:
             ${{ runner.temp }}/report.csv
             ${{ runner.temp }}/failed-rows.tsv
             ${{ runner.temp }}/outcome.txt
-          retention-days: 7
+            ${{ runner.temp }}/outputs.jsonl
+          # 90 days is the longest retention for a public repository: the setting
+          # ranges "between 1 day or 90 days" there (github/docs ae46c6d,
+          # data/reusables/actions/about-artifact-log-retention.md).
+          retention-days: 90
           # A re-run uploads this name again, and v7.0.2 fails on an existing name
           # unless `overwrite` is true (docs/release-ci.md, "When `publish` fails").
           overwrite: true
@@ -440,7 +445,7 @@ jobs:
             summary="The cleanup benchmark found the baseline of at least one style stale or missing for ${SUBJECT}: an entry was recorded on another dataset file, judge settings, bar scheme or style, or the style has no baseline file yet. That style was not compared. This branch holds entries recorded by a run without a baseline."
           else
             title="chore(benchmark): accept the degraded cleanup baseline for ${SUBJECT}"
-            summary="At ${SUBJECT}, a model failed the bar against its own recorded entry in at least one style. Each model and category below had more misses than the entry allows. This branch holds the entries of that run."
+            summary="At ${SUBJECT}, a model failed the bar against its own recorded entry in at least one style. Each model and row below had more misses than the bar allows. This branch holds the entries of that run."
           fi
           # The attempt number keeps a re-run from pushing to the branch its first attempt made.
           branch="benchmark/baseline-${SUBJECT}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"

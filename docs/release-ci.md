@@ -326,8 +326,9 @@ uploads its artifact. `record` runs once, after the legs, in the
 
 **The artifacts.** Each leg uploads `cleanup-baseline-<style>`. It holds
 `baseline.json`, the style's baseline with fresh entries, `report.csv`, the aggregate
-report, `failed-rows.tsv`, the verdict rows that failed, and `outcome.txt`, the leg's
-style and outcome (`record`, `degraded` or `stale`). A job output of one name keeps the
+report, `failed-rows.tsv`, the verdict rows that failed, `outcome.txt`, the leg's
+style and outcome (`record`, `degraded` or `stale`), and `outputs.jsonl`, the tool's
+outputs file: every answer's output text and scores, as JSON lines. A job output of one name keeps the
 value of the last matrix leg that set it (github/docs `6abed3d`,
 `data/reusables/actions/jobs/section-defining-outputs-for-jobs.md`), so the outcome
 travels in the artifact. `record` downloads all three, one directory per artifact name
@@ -336,8 +337,9 @@ travels in the artifact. `record` downloads all three, one directory per artifac
 outcome file only when it ends green, and `record` fails when any style's outcome file
 is missing. The verdict rows are one per
 model overall, one per category and one per language, a language row carrying its code
-in the `category` column. The artifacts are kept for seven days and are uploaded even
-after a red step. The job log of each leg shows the tool's progress lines while it
+in the `category` column. The artifacts are kept for 90 days, the longest retention
+for a public repository (the workflow cites the code host's documentation), and are
+uploaded even after a red step. The job log of each leg shows the tool's progress lines while it
 runs, and the report, with each candidate's cleanup cost, when it ends.
 
 **What a run does.** For each style, the tool's exit code decides that leg's outcome.
@@ -372,15 +374,57 @@ otherwise it is a stale-baseline pull request.
   for a stale baseline below, and opens a pull request into `main` headed
   `chore(benchmark): accept the degraded cleanup baseline for <release or short
   commit id>`. Its body names the outcome of each style, and each failed model and
-  category with its style and its misses against the allowed misses. Merging it
+  row with its style and its misses against the allowed misses. Merging it
   accepts the degradation, and closing it declines.
   Merging replaces the entry of every model in each changed style, not only the listed
   ones, and drops the entry of a model that left the cleanup list.
   With several baseline pull requests open, merge only the newest and close the
   older ones.
+
   The release note gains a section, "Cleanup benchmark: degradation", with the same
   lists, that links the pull request. A dispatch has no release, so the same text goes
   to the run summary.
+
+  A degradation pull request can be noise: two runs of one prompt differ on a few
+  samples, and the bar allows for that
+  ([`Benchmarks/cleanup/README.md`](../Benchmarks/cleanup/README.md), "What a pass
+  means"). Whoever gets one decides in this order:
+
+  1. Read the failed rows in the pull request body: model, style, row, misses, allowed
+     misses. The row `all` is the model's samples overall, and every other row is a
+     category or a language.
+  2. Look at what the release changed. The pull request body links the run under
+     `Run:`, and that run's `changes` job lists the files under "Changed since"; a
+     dispatched run lists none. A change to the prompt text or its examples makes a
+     drop plausible. A change to the request code alone makes noise more likely.
+     Neither settles it.
+  3. Find the samples that got worse in the failed row. The pull request's diff of the
+     style's baseline file holds them: a sample got worse when one of its three slacks
+     rose by more than that coefficient's floor in `Benchmarks/cleanup/judge.json`. The
+     run judged against the baseline file at the commit it measured, which the pull
+     request's title names as a release or a short commit id, and the branch is cut
+     from `main` as it stood when the run ended. When `main`'s baseline file has changed
+     between the two, compare the branch's file with the file at the measured commit
+     instead. A sample's category and language are in
+     `Benchmarks/cleanup/slovo-cleanup-v1.json`, by `id`.
+  4. Read what the model wrote for those samples. Download the artifact
+     `cleanup-baseline-<style>` of that run and open its `outputs.jsonl`. A re-run of
+     the run replaces the artifact ("Re-running" below), and the pull request's branch
+     name ends in the attempt that opened it: when the run has a later attempt, the
+     artifact holds that attempt's answers, not this pull request's. For each sample,
+     candidate and repetition, the last line in the file counts. Read each
+     `output` beside the sample's `raw` and its reference for the style in the dataset
+     file, and decide by meaning: the answer is wrong (an answer to the dictation, an
+     untranslated text, lost content) or only worded differently.
+  5. For wrong answers, fix the cause and close the pull request, or merge it to accept
+     the new level. For answers that are fine, close the pull request. The old
+     baseline stays.
+  6. When the answers leave it undecided, a second run comes last: a dispatch of the
+     workflow on `main`. It is a paid run and needs the owner's word. A second run that
+     passes commits its own values to `main` with no pull request, while `main` has not
+     moved. Close the open pull request then: it holds older values than `main`. The
+     bar allows for noise, so a real drop can pass one run: a passing second run does
+     not clear a change to the prompt.
 - **A stale baseline.** In at least one style, an entry was recorded on another
   dataset file, judge settings, bar scheme or style, or the style's baseline file does
   not exist yet. The tool refuses before any request, and a missing file never reaches
@@ -410,8 +454,7 @@ by a person with admin or write access, and no workflow does either:
    revision.
 
 **Failed calls.** The run writes the tool's outputs file to the runner's temporary
-directory, which no step uploads or prints, since it holds output text. When the tool
-exits 2, the step runs it again with the same file, up to twice. A resumed run redoes
+directory. The upload step keeps it, and no step prints it. When the tool exits 2, the step runs it again with the same file, up to twice. A resumed run redoes
 only provider errors and missing runs and keeps every finished one
 ([`Benchmarks/cleanup/README.md`](../Benchmarks/cleanup/README.md), the outputs file),
 so a few transient provider errors cost only their own calls. An exit 2 that survives
