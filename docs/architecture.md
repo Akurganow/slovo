@@ -169,8 +169,23 @@ active keyboard language — which the model may use but never must. The prompt
 also lists every vocabulary term. When the transcript holds a term only in
 another letter case (the everyday word "ads" against the term ADS), the advisory
 also names that text, so the model keeps it as transcribed unless the sentence
-uses it as the name. What
-the request carries is listed in [docs/privacy.md](privacy.md), "Data Paths".
+uses it as the name. When
+transcript words sound like a term (the recognizer's spelling of it as another word,
+as several, or in another script), the advisory quotes those words beside the term
+and tells the model to write the term where the sentence uses it as that term and to
+keep the ordinary word where it does not. `SoundAlikeSearch` finds them: it compares
+the Double Metaphone codes of the term and of runs of consecutive transcript words,
+both transliterated to Latin letters by the system's Any-Latin transform
+(`TermSearch.latinFold`). A word the transform leaves without Latin letters gets no
+code. A word is the text between two spaces, so in a script written without spaces
+between words (Chinese or Japanese, for example) a whole run is compared as one
+word: a short run can match a term, a phrase matches only when all of it sounds
+like the term. Words the transcript already spells as the term are no find.
+The search only advises; the model decides, and a dictation with no such word gets
+no sound-alike line. The advisory holds
+the keyboard-language lines first, then the letter-case lines, then the
+sound-alike lines. What the request carries is listed in
+[docs/privacy.md](privacy.md), "Data Paths".
 
 Both prompts (cleanup and translate) are built by `PromptBuilder` as one
 concatenation: the shared dictation block, the shared cleanup rules, the style

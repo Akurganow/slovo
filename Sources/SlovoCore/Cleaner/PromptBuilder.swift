@@ -47,9 +47,9 @@ public struct PromptBuilder: Sendable {
     }
 
     /// Builds the cleanup prompt, adding one soft-worded advisory block when the
-    /// hints carry a locale, or when a transcript word only shares its letters with
-    /// a vocabulary term. The block is supplementary context — it stands in the user
-    /// message before the transcript.
+    /// hints carry a locale, when a transcript word only shares its letters with
+    /// a vocabulary term, or when transcript words sound like one. The block is
+    /// supplementary context — it stands in the user message before the transcript.
     public func buildPrompt(
         raw: String,
         config: CleanupConfig,
@@ -74,8 +74,9 @@ public struct PromptBuilder: Sendable {
             .filter { !$0.isEmpty }
 
         let vocabulary = keptEntries.isEmpty ? nil : vocabularyBlock(entries: keptEntries)
-        let collisions = vocabularyCollisionLines(raw: raw, terms: sortedTerms.map(\.trimmedTerm))
-        let advisory = advisoryBlock(for: hints, collisionLines: collisions)
+        let terms = sortedTerms.map(\.trimmedTerm)
+        let vocabularyLines = vocabularyCollisionLines(raw: raw, terms: terms) + soundAlikeLines(raw: raw, terms: terms)
+        let advisory = advisoryBlock(for: hints, vocabularyLines: vocabularyLines)
             .map { "<advisory>\n\($0)\n</advisory>" }
 
         return CleanupPrompt(
@@ -143,12 +144,29 @@ public struct PromptBuilder: Sendable {
         return lines
     }
 
+    /// One line per run of transcript words that sounds like a vocabulary term (`SoundAlikeSearch`),
+    /// in the order the runs appear; a line equal to an earlier one is dropped.
+    private func soundAlikeLines(raw: String, terms: [String]) -> [String] {
+        var lines: [String] = []
+        for candidate in SoundAlikeSearch.candidates(inRaw: raw, terms: terms) {
+            let words = TermSearch.normalize(String(raw[candidate.range]))
+            let term = TermSearch.normalize(candidate.term)
+            let line = "The transcript contains \"\(words)\", which sounds like the listed term \(term); "
+                + "write \(term) where the sentence uses it as that term, "
+                + "and read it as the ordinary word where the sentence uses it in its everyday sense."
+            if !lines.contains(line) {
+                lines.append(line)
+            }
+        }
+        return lines
+    }
+
     /// The advisory hint block, or nil when there is nothing to advise. The keyboard
     /// language is presented as the most likely dictation language — a prior for
     /// resolving language ambiguity, never a license to translate or to flatten
-    /// code-switching.
-    private func advisoryBlock(for hints: CleanupHints, collisionLines: [String]) -> String? {
-        guard hints.inputLocale != nil || !collisionLines.isEmpty else {
+    /// code-switching. The vocabulary lines follow the hint lines.
+    private func advisoryBlock(for hints: CleanupHints, vocabularyLines: [String]) -> String? {
+        guard hints.inputLocale != nil || !vocabularyLines.isEmpty else {
             return nil
         }
         var lines = [
@@ -175,7 +193,7 @@ public struct PromptBuilder: Sendable {
                     + "stay as dictated."
             )
         }
-        return (lines + collisionLines).joined(separator: "\n")
+        return (lines + vocabularyLines).joined(separator: "\n")
     }
 
     /// One tagged block of instruction lines.

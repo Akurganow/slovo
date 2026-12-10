@@ -2,7 +2,8 @@ import Foundation
 
 /// Finds a vocabulary term in text at word boundaries, exactly (`normalize`, `fold`,
 /// `contains`, `firstMatch`) and approximately across scripts (`latinFold`, `nearMatch`).
-/// Term-miss detection uses both; the cleanup prompt uses the exact search.
+/// Term-miss detection uses both; the cleanup prompt's collision lines use the exact search,
+/// and `SoundAlikeSearch` reuses its folds.
 enum TermSearch {
     /// NFC + whitespace runs collapsed to single spaces (which subsumes
     /// trimming), letter case kept.
@@ -53,7 +54,7 @@ enum TermSearch {
         return !isAlphanumeric(text[index])
     }
 
-    private static func isAlphanumeric(_ character: Character) -> Bool {
+    static func isAlphanumeric(_ character: Character) -> Bool {
         character.isLetter || character.isNumber
     }
 

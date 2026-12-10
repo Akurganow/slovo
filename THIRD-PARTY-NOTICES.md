@@ -14,6 +14,7 @@ Components bundled in the shipped app:
 | Component | License |
 | --- | --- |
 | WhisperKit (argmax-oss-swift) | MIT (with an Apache-2.0 portion, swift-transformers) |
+| Apache Commons Codec `DoubleMetaphone` (rewritten in Swift) | Apache-2.0 |
 | GRDB.swift (Zetetic SQLCipher distribution) | MIT |
 | SQLCipher Community Edition | BSD-3-Clause |
 | Settings | MIT |
@@ -306,6 +307,39 @@ The full text of the Apache License, Version 2.0 follows.
 
    END OF TERMS AND CONDITIONS
 ```
+
+---
+
+## Apache Commons Codec (DoubleMetaphone)
+
+Source: <https://github.com/apache/commons-codec>, release 1.23.0, tag
+`rel/commons-codec-1.23.0`, commit `1147e788058ee67509616903cbe2ddd149e02a04`.
+
+Slovo does not link Commons Codec. It ships a Swift rewrite of
+`src/main/java/org/apache/commons/codec/language/DoubleMetaphone.java`
+(`Sources/SlovoCore/Personalization/DoubleMetaphone.swift`), and its tests use words
+from `DoubleMetaphoneTest.java` and `DoubleMetaphone2Test.java` of the same release. The
+rewrite is a modified work: its file header lists the changes (no four-character cap on
+codes, a set of non-empty codes, a character without a rule repeating the previous step,
+and a few simplifications). The algorithm is Lawrence Philips' Double Metaphone.
+
+The release's `NOTICE.txt`, reproduced unchanged:
+
+```
+Apache Commons Codec
+Copyright 2002-2026 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (https://www.apache.org/).
+```
+
+Licensed under the Apache License, Version 2.0; you may not use these files except in
+compliance with the License. You may obtain a copy of the License at
+<https://www.apache.org/licenses/LICENSE-2.0>. Unless required by applicable law or agreed
+to in writing, software distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. The full text of
+the Apache License, Version 2.0 is reproduced once in this file, under "swift-transformers"
+above.
 
 ---
 

@@ -14,7 +14,7 @@ struct CleanupBenchmarkDatasetTests {
     func defaultDatasetLoadsPinnedSampleSuite() throws {
         let samples = try CleanupBenchmarkDefaults.samples(style: .casual)
 
-        #expect(samples.count == 106)
+        #expect(samples.count == 108)
         #expect(Self.countsByCategory(samples) == [
             .shortSmoke: 19,
             .russianFiller: 6,
@@ -27,7 +27,7 @@ struct CleanupBenchmarkDatasetTests {
             .languages: 10,
             .mixedLanguages: 5,
             .translation: 23,
-            .vocabulary: 4,
+            .vocabulary: 6,
             .hints: 2,
         ])
         #expect(samples.allSatisfy { !$0.raw.isEmpty })
