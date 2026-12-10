@@ -199,8 +199,8 @@ struct CleanupBenchmarkBarTests {
     /// (56 samples of another language there allow far more) and under the overall row (six allowed),
     /// so a verdict with no language rows passes where it must fail; two misses in four stay within
     /// the group share's half. A language row that took the `translation` samples' `language` would
-    /// add a row of its own, and one that put the language rows before the categories would reorder
-    /// the verdict.
+    /// hold five samples, not four, and one that put the language rows before the categories would
+    /// reorder the verdict.
     @Test
     func aLanguageOfFourSamplesFailsOnThreeMissesAndFailsTheVerdict() {
         func runs(badSamples: Int) -> [CleanupBenchmarkRun] {

@@ -250,11 +250,10 @@ result for that model.
     (workflow runs 47555754637 at `9bcb0bf`, 48315394104 at `fc5d89e` and 48420263285 at
     `e8befeb`): judged against one another, they differed on at most 8 of 106 samples
     per model and style. The second run ended red with no result for one model, which
-    is compared in the other two runs only. It is a
-    choice made on three runs, not a property of the benchmark. To recheck it, judge
-    the baselines of two same-prompt runs against each other and count the overall
-    misses. When same-prompt runs fail the overall row and the answers read fine,
-    raise it.
+    is compared in the other two runs only. The value is a choice made on three runs,
+    not a property of the benchmark. To recheck it, judge the baselines of two
+    same-prompt runs against each other and count the overall misses. When same-prompt
+    runs fail the overall row and the answers read fine, raise it.
   - Neither number is part of a baseline entry, so changing one leaves the recorded
     baselines valid.
   - Worked example, which follows from the settings and the dataset's size and moves
