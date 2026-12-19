@@ -11,7 +11,7 @@ offers **Restart** in the menu to install it.
 
 ## Reporting A Vulnerability
 
-Please do not include secrets, transcripts, local vocabulary, personal data,
+Please do not include secrets, transcripts, vocabulary, personal data,
 private work terminology, or local database contents in a public issue.
 
 Report privately through GitHub's [private vulnerability reporting](https://github.com/Akurganow/slovo/security/advisories/new),

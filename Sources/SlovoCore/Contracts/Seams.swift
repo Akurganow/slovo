@@ -58,8 +58,8 @@ public enum TranscriptionError: Error, Equatable, Sendable {
 /// Rewrites a raw transcript into clean prose under the given config/context.
 /// `Sendable` so the `actor Orchestrator` can hold it (see `Transcriber`).
 public protocol Cleaner: Sendable {
-    /// Cleans with advisory on-device hints. The one requirement, so no cleaner can
-    /// inherit a default that drops them; one with no use for hints ignores the argument.
+    /// Cleans with language hints. The one requirement, so no cleaner can inherit a
+    /// default that drops them; one with no use for hints ignores the argument.
     func clean(
         _ raw: String,
         config: CleanupConfig,
@@ -75,7 +75,7 @@ public extension Cleaner {
     }
 }
 
-/// Why a cleanup attempt gave no text. Every case falls back to the spoken text.
+/// Why a cleanup attempt gave no text. Every case falls back to the raw transcript.
 public enum CleanupError: Error, Sendable {
     /// The provider cannot run yet: OpenRouter has no key.
     case missingKey

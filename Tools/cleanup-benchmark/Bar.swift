@@ -15,10 +15,10 @@ public struct CleanupBenchmarkBaselineSample: Codable, Equatable, Sendable {
     }
 }
 
-/// One model's recorded slack against the shared references, with the judge that
+/// One model's recorded slack against the shared references, with the benchmark judge that
 /// measured it.
 public struct CleanupBenchmarkBaselineEntry: Codable, Equatable, Sendable {
-    /// `CleanupBenchmarkJudgeSettings.judgeSHA256()` of the judge that measured it.
+    /// `CleanupBenchmarkJudgeSettings.judgeSHA256()` of the benchmark judge that measured it.
     public let judgeSHA256: String
     /// The response models that scored this candidate's runs: the dated Jev
     /// snapshots and the embedding models.
@@ -173,7 +173,7 @@ public enum CleanupBenchmarkBar {
     }
 
     /// The entry for one candidate from its runs over the dataset. Every run must be
-    /// complete: an empty output or a judge failure would raise a slack and loosen the bar
+    /// complete: an empty output or a benchmark judge failure would raise a slack and loosen the bar
     /// for good.
     public static func makeEntry(
         candidateName: String,

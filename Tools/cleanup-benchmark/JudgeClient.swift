@@ -6,7 +6,7 @@ public protocol CleanupBenchmarkTransport: Sendable {
     func post(path: String, body: Data) async throws -> Data
 }
 
-/// What the judge's calls throw. It carries the status only: response bodies can
+/// What the benchmark judge's calls throw. It carries the status only: response bodies can
 /// echo the request text.
 public enum CleanupBenchmarkJudgeError: Error, Equatable, CustomStringConvertible, Sendable {
     case httpStatus(Int)
@@ -32,7 +32,7 @@ public struct CleanupBenchmarkEmbeddings: Equatable, Sendable {
 
 public enum CleanupBenchmarkJevAnswer: Equatable, Sendable {
     case probability(Double)
-    /// The judge declined this question. It is a judge error, never a score.
+    /// The benchmark judge declined this question. It is a benchmark judge error, never a score.
     case refusal
 }
 
@@ -42,7 +42,7 @@ public struct CleanupBenchmarkJevDecision: Equatable, Sendable {
     public let cost: Double?
 }
 
-/// The OpenRouter calls the judge makes: embeddings and Jev decisions.
+/// The OpenRouter calls the benchmark judge makes: embeddings and Jev decisions.
 public struct CleanupBenchmarkJudgeClient: Sendable {
     private let transport: any CleanupBenchmarkTransport
     private let settings: CleanupBenchmarkJudgeSettings

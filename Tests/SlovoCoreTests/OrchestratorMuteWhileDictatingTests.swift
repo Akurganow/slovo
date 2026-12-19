@@ -4,7 +4,7 @@ import Testing
 @testable import SlovoCore
 import SlovoTestSupport
 
-// The mute-while-dictating switch, exercised through the REAL running composition
+// The Mute Audio While Dictating switch, exercised through the REAL running composition
 // (`PipelineFactory.makeOrchestrator` over the seam fakes — never a hand-wired
 // copy). The switch is a CAPTURE-stage flag: MUTE is gated on the flag the dictation
 // read when its recording began, while RESTORE stays gated ONLY on the stashed prior

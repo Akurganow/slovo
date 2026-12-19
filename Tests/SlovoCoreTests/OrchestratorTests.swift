@@ -69,8 +69,8 @@ struct OrchestratorTests {
 
     /// A failing cleaner ⇒ the RAW transcript is injected (never lose the words).
     /// Stated sensitivity: make `FallbackCleaner` return an empty string instead of
-    /// the spoken text for a `CleanupError` → the raw transcript is NOT injected → RED.
-    /// A rethrow stays green: the orchestrator's own catch inserts the spoken text too.
+    /// the raw transcript for a `CleanupError` → the raw transcript is NOT injected → RED.
+    /// A rethrow stays green: the orchestrator's own catch inserts the raw transcript too.
     @Test
     func failingCleanerDegradesToRawTranscript() async {
         let transcriber = FakeTranscriber(outcome: .success("hi"))
@@ -143,7 +143,7 @@ struct OrchestratorTests {
     }
 
     /// An unexpected cleaner error (not a `CleanupError`) escapes `FallbackCleaner`
-    /// and keeps the user's words: the spoken text is inserted, reported once as
+    /// and keeps the user's words: the raw transcript is inserted, reported once as
     /// `.cleanupUnavailableInsertedAsSpoken` with the Error cue after End, and the
     /// session returns to idle. The owner decided this, so an unexpected error ends
     /// like an expected cleanup failure.

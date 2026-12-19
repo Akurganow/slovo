@@ -23,7 +23,7 @@ private final class SerializedSink: @unchecked Sendable {
 
 /// A redaction-safe wrapper around `os.Logger`.
 ///
-/// Payload values (transcripts, dictionary terms, API error bodies, …) must
+/// Payload values (transcripts, vocabulary terms, API error bodies, …) must
 /// never reach a log sink in raw form. This wrapper exposes only redacting
 /// surfaces: static, non-payload `event(_:)` text, a payload `length`, and a
 /// stable correlation `hashed` value. The raw payload has no path to the sink.

@@ -4,7 +4,7 @@ import Testing
 @testable import SlovoCore
 import SlovoTestSupport
 
-// Cleanup-off sessions skip the cleaner and hints entirely, inject the raw
+// Raw mode sessions skip the cleaner and hints entirely, inject the raw
 // transcript, and ignore a translate hold.
 @Suite("Orchestrator cleanup toggle")
 struct OrchestratorCleanupToggleTests {

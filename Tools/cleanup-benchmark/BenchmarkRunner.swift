@@ -2,7 +2,7 @@ import Foundation
 import SlovoCore
 
 /// The three coefficients of one output against its sample's references (the best of them), each in
-/// 0...1 where 1 is identical. `embedding` and `jev` stay nil until the judge ran.
+/// 0...1 where 1 is identical. `embedding` and `jev` stay nil until the benchmark judge ran.
 public struct CleanupBenchmarkScores: Equatable, Sendable {
     public var fuzzy: Double?
     public var embedding: Double?
@@ -43,7 +43,7 @@ public struct CleanupBenchmarkRun: Equatable, Sendable {
     /// Nil when the provider failed.
     public let output: String?
     public var scores: CleanupBenchmarkScores
-    /// Coarse failure codes: `provider-error`, `empty-output`, and the judge's
+    /// Coarse failure codes: `provider-error`, `empty-output`, and the benchmark judge's
     /// `embedding-failed`, `jev-refusal`, `jev-request-failed`.
     public var failures: [String]
     /// What the provider charged for the cleanup call; nil after a provider error or when it named no cost.
@@ -94,12 +94,12 @@ public extension CleanupBenchmarkRun {
     static let emptyOutputCode = "empty-output"
 
     /// The candidate answered with nothing. That is its own failure: neither a repeat of
-    /// the judge nor a resume changes it.
+    /// the benchmark judge nor a resume changes it.
     var hasEmptyOutput: Bool {
         failures.contains(Self.emptyOutputCode)
     }
 
-    /// The run as a fuzzy-only report sees it: no embedding, Jev score or judge failure code.
+    /// The run as a fuzzy-only report sees it: no embedding, Jev score or benchmark judge failure code.
     func withoutJudgeResults() -> CleanupBenchmarkRun {
         var run = self
         run.scores = CleanupBenchmarkScores(fuzzy: scores.fuzzy)

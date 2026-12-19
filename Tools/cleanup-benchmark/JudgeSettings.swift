@@ -13,7 +13,7 @@ enum CleanupBenchmarkDigest {
     }
 }
 
-/// The judge's settings, read from `Benchmarks/cleanup/judge.json`.
+/// The benchmark judge's settings, read from `Benchmarks/cleanup/judge.json`.
 public struct CleanupBenchmarkJudgeSettings: Codable, Equatable, Sendable {
     public struct Jev: Codable, Equatable, Sendable {
         public let model: String
@@ -112,7 +112,7 @@ public struct CleanupBenchmarkJudgeSettings: Codable, Equatable, Sendable {
         return settings
     }
 
-    /// Identifies the judge that measured a baseline entry: the Jev and embedding
+    /// Identifies the benchmark judge that measured a baseline entry: the Jev and embedding
     /// sections, not the bar (a floor change needs no new baseline).
     public func judgeSHA256() throws -> String {
         struct Judge: Encodable {

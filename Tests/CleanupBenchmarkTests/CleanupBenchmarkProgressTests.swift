@@ -153,7 +153,7 @@ struct CleanupBenchmarkProgressTests {
         ])
     }
 
-    /// Stated sensitivity: a command that never hands its sink to the runner, the judge or the
+    /// Stated sensitivity: a command that never hands its sink to the runner, the benchmark judge or the
     /// baseline write leaves that stage silent; a baseline line that counts the candidates asked
     /// for, not the entries written, reads `written: 2` here → RED.
     @Test

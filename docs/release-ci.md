@@ -21,7 +21,7 @@ the [Conventional Commits](https://www.conventionalcommits.org/) since the last
   computes the next semantic version, stamps it, builds the signed app, then
   commits the version bump, tags `v<version>`, and publishes a GitHub Release.
 - **Nothing to release** — only `docs`, `chore`, `ci`, and similar. The run is
-  trunk verification: it still runs the full test gate and packages a signed
+  trunk verification: it still runs the gate and packages a signed
   artifact (under a unique dev stamp), but creates **no** tag and **no** release.
 
 Both the decision and the version number come from one
@@ -39,22 +39,22 @@ this way — a one-commit branch whose commit carried `docs:`.
 
 ## Trigger matrix
 
-| Trigger | Test gate | Signed + notarized + stapled app & DMG | Uploaded artifact (`slovo-macos`) | Version bump + tag + GitHub Release |
+| Trigger | Gate | Signed + notarized + stapled app & DMG | Uploaded artifact (`slovo-macos`) | Version bump + tag + GitHub Release |
 | --- | --- | --- | --- | --- |
-| push to `main`, releasable commits | yes | yes (computed version) | yes | **yes** (`v<version>` + DMG & zip) |
-| push to `main`, nothing releasable | yes | yes (unique dev stamp) | yes | no |
-| `workflow_dispatch` on `main` | yes | yes | yes | yes when releasable |
+| push to `main`, a release header | yes | yes (computed version) | yes | **yes** (`v<version>` + DMG & zip) |
+| push to `main`, no release header | yes | yes (unique dev stamp) | yes | no |
+| `workflow_dispatch` on `main` | yes | yes | yes | yes with a release header |
 | `pull_request` into `main` | yes ([swift.yml](../.github/workflows/swift.yml) only) | no | no | no |
 | pushing a `v*` tag | — the workflow has no tag trigger; tags are created only by the pipeline | | | |
 | `workflow_dispatch` of [dev-build.yml](../.github/workflows/dev-build.yml) on any branch, or labeling a PR `dev-build` | yes | signed app & DMG — no notarization, no staple | yes (`slovo-dev`, 7-day retention) | no |
 
-A release that changes a file that can change the cleanup output, and a manual
-dispatch on `main`, also start the [cleanup benchmark](#cleanup-benchmark), a workflow
+A release that changes a file that can change a cleanup answer, and a manual
+dispatch on `main`, also start the [post-release run](#cleanup-benchmark), a workflow
 of its own.
 
-The test gate is the reusable [swift.yml](../.github/workflows/swift.yml) workflow,
+The gate is the reusable [swift.yml](../.github/workflows/swift.yml) workflow,
 the same one that guards pull requests. What the gate runs, and how CI uses it, is
-in [docs/development.md](development.md), "Full Gate". The pipeline never runs on
+in [docs/development.md](development.md), "Gate". The pipeline never runs on
 `pull_request`, so fork code never sees signing secrets.
 
 ## Jobs and least privilege
@@ -68,7 +68,7 @@ in [docs/development.md](development.md), "Full Gate". The pipeline never runs o
 
 Signing secrets live only in the protected `release` environment and are reachable
 only from `package`. Write access to the repository is isolated to `publish` and to
-the `record` job of the [cleanup benchmark](#cleanup-benchmark), and neither holds
+the `record` job of the [post-release run](#cleanup-benchmark), and neither holds
 signing secrets. The deploy key that pushes the version bump lives alone in the
 `release-push` environment and is reachable only from those two jobs. This split is
 deliberate; keep it.
@@ -117,7 +117,7 @@ Two limits of that setup, both read in Renovate's source at tag `44.257.9`:
 ## Dev builds on demand
 
 [dev-build.yml](../.github/workflows/dev-build.yml) exists for one consumer: the
-owner, testing a branch by hand on a Mac that cannot build or sign it locally,
+owner's check of a branch on a Mac that cannot build or sign it locally,
 or after a cloud coding session that pushed a branch from a Linux container. It
 is **not** a distribution channel.
 
@@ -131,7 +131,7 @@ is **not** a distribution channel.
   rebuilds), and removes the label so the next click starts a fresh build.
   Fork code can neither trigger the workflow nor read its secrets; either
   trigger is the owner's approval of the code being signed.
-- **What it does:** run the full reusable test gate, stamp a run-scoped dev
+- **What it does:** run the reusable gate, stamp a run-scoped dev
   version (`<last-release>-dev.<run-number>` — the same never-masquerade idiom
   as the trunk `-ci.N` stamp), import the Developer ID certificate with the same
   script as `package`, build, sign the app and a DMG with the stable
@@ -287,7 +287,7 @@ last tag.
 ## Cleanup benchmark
 
 [cleanup-benchmark.yml](../.github/workflows/cleanup-benchmark.yml) runs the cleanup
-benchmark over every catalogue model, with the judge, once for each writing style
+benchmark over every cleanup catalog model, with the benchmark judge, once for each writing style
 (`casual`, `formal`, `chat`), each against the entries of that style's baseline:
 [`Benchmarks/cleanup/baseline.json`](../Benchmarks/cleanup/baseline.json) for Casual,
 `Benchmarks/cleanup/baseline-formal.json` and `Benchmarks/cleanup/baseline-chat.json`.
@@ -299,7 +299,7 @@ it nor depends on it.
 
 - After a Release run completes on `main` (a `workflow_run` trigger), only when that
   run concluded `success`, published a release, and the release changed a file that can
-  change the cleanup output. A Release run whose publish failed after its tag has the
+  change a cleanup answer. A Release run whose publish failed after its tag has the
   tag too, so only the success of its re-run starts the benchmark. The run published
   a release when a `v*` tag has the Release run's commit as its parent, the test
   `publish` applies before it tags. The files are compared with
@@ -357,7 +357,7 @@ otherwise it is a stale-baseline pull request.
   `chore(benchmark): record the cleanup baseline for
   v<version>` (a dispatch names the short commit id), or nothing when no file changed.
   The push uses the deploy
-  key that `publish` uses. The header is not releasable and carries no skip token, so the push
+  key that `publish` uses. The header is not a release header and carries no skip token, so the push
   runs trunk verification and releases nothing, and its own `workflow_run` finds no
   release and stops. A model with no entry of its own is judged against
   `gpt-6-luna`'s entry, and a failure there is a warning annotation, not a
@@ -470,7 +470,7 @@ warning in the release notes. A red run leaves the release as it shipped, and th
 `test` job of the Release run.
 
 **Re-running.** "Re-run" on a run of this workflow is a paid run of the whole
-catalogue in every style. The artifact upload sets `overwrite`, so the second run
+catalog in every style. The artifact upload sets `overwrite`, so the second run
 replaces the first run's artifacts (see [When `publish` fails](#when-publish-fails) for why the default
 fails). A re-run replaces any earlier `## Cleanup benchmark:` section of the release note
 with its own, so the release keeps one section with the latest outcome and link and
@@ -644,12 +644,12 @@ exists.
 
 ## What you observe
 
-- **A releasable push:** a new tag `v<version>` and a GitHub Release appear with
+- **A push with a release header:** a new tag `v<version>` and a GitHub Release appear with
   `Slovo.dmg`, `Slovo.zip`, and `appcast.xml` (the Sparkle auto-update feed)
   attached and generated notes; the `README.md` install link and Release badge
   point at the latest release, so a published release is immediately what users
   download, and installed copies auto-update from the published `appcast.xml`.
-- **A non-releasable push:** open the run and download the `slovo-macos` artifact
+- **A push with no release header:** open the run and download the `slovo-macos` artifact
   from the run summary. Unzip it, mount `Slovo.dmg`, drag **Slovo** to Applications,
   and launch it. A stapled build opens with no Gatekeeper network round-trip.
 

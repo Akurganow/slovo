@@ -3,7 +3,7 @@ import Foundation
 public struct CleanupBenchmarkSummary: Equatable, Sendable {
     public let candidateName: String
     public let runCount: Int
-    /// Runs with at least one failure code: provider error, empty output, judge error.
+    /// Runs with at least one failure code: provider error, empty output, benchmark judge error.
     public let errorCount: Int
     public let medianMilliseconds: Double
     public let p95Milliseconds: Double
@@ -66,7 +66,7 @@ public struct CleanupBenchmarkMeans: Equatable, Sendable {
 
 public struct CleanupBenchmarkReport: Equatable, Sendable {
     public let runs: [CleanupBenchmarkRun]
-    /// Nil when the judge did not run.
+    /// Nil when the benchmark judge did not run.
     public let judge: CleanupBenchmarkJudgeInfo?
     /// One per judged candidate; empty without a baseline.
     public let verdicts: [CleanupBenchmarkVerdict]

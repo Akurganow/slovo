@@ -131,7 +131,7 @@ struct OpenRouterRouteTests {
     }
 
     /// Stated sensitivity: parsing only OpenAI Responses API `output_text`, or
-    /// reading the wrong Chat Completions field, returns no cleaned text.
+    /// reading the wrong Chat Completions field, returns no cleanup answer.
     /// Dropping the route's edge trim turns the `"Hello\n"` and leading-space rows RED; trimming every
     /// line break, inner ones included, turns the two-line row RED: only the edges of the reply change.
     @Test(arguments: [
@@ -151,7 +151,7 @@ struct OpenRouterRouteTests {
 
     /// Stated sensitivity: reading the cost from another field (`total_tokens`, say), or decoding
     /// `usage` strictly so that a malformed one fails the reply, turns the `usage` rows RED: the
-    /// cleaned text must come back whatever `usage` holds, with no cost unless it is a number.
+    /// cleanup answer must come back whatever `usage` holds, with no cost unless it is a number.
     @Test(arguments: [
         (#","usage":{"prompt_tokens":18,"completion_tokens":3,"total_tokens":21,"cost":4.95e-06}"#, 4.95e-06 as Double?),
         ("", nil),

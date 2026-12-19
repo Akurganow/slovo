@@ -40,7 +40,8 @@ id_rsa*
 /tmp/
 
 # The harness directory also holds per-user state and worktrees, so it is
-# ignored. The rules link is re-admitted: every clone a caller makes must
-# carry it (AGENTS.md, "This repository's own machinery").
+# ignored. The rules and skills links are re-admitted: every clone a caller makes
+# must carry them (AGENTS.md, "This repository's own machinery").
 /.claude/*
 !/.claude/rules
+!/.claude/skills

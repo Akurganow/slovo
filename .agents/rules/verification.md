@@ -1,3 +1,8 @@
+---
+description: The gate CI runs, what a green run does not prove, and what a result may claim.
+alwaysApply: true
+---
+
 # Verification: the gate and what it does not prove
 
 The commands CI runs as the gate, what each proves, which CI run covers a
@@ -106,7 +111,7 @@ Each passes when `Scripts/lint.sh` prints `--- PASS: <stage>` for it.
 - **A real CI run substitutes for a local one.** Cite that run by number and
   conclusion. A claim that rests on a stage needing the toolchain, at a
   commit no run covers, stays `plausible`.
-- **CI's run is the gate of record. A local gate run is a pre-check.** The
+- **CI's run is the gate of record. A local `Scripts/diagnose.sh` run, the gate's first command, is a pre-check.** The
   owner decided this, because a role's toolchain can differ from CI's runner
   image. A local red that CI does not reproduce is reported as a local
   result.
@@ -119,7 +124,7 @@ Each passes when `Scripts/lint.sh` prints `--- PASS: <stage>` for it.
 - **Packaging.** The Release run's `package` job and
   `.github/workflows/dev-build.yml` build, sign and verify the app after the
   gate passes. They are not the gate.
-- **Cleanup benchmark**, `.github/workflows/cleanup-benchmark.yml`. It makes paid
+- **The post-release run**, `.github/workflows/cleanup-benchmark.yml`. It makes paid
   model calls and is not the gate. `docs/release-ci.md`, "Cleanup benchmark",
   says when it is red or green.
 
@@ -155,9 +160,9 @@ cannot exist on a green `main`.
   looks for dead code.
 - **Disabled lint rules.** Every rule `.swiftlint.yml` disables fences
   nothing, `force_unwrapping` among them.
-- **The review contracts.** No stage checks an entry of
-  `.agents/rules/review-contracts.md`. A reviewer reads the change against
-  them.
+- **The review contracts.** No stage checks an entry in
+  the area files that `.agents/rules/review-contracts.md` lists. A reviewer reads
+  the change against them.
 - **Near-miss and short clones.** A block repeated with other names or other
   literals passes `jscpd-scan`, and so does a repeat under either of its
   minimums, a long one packed onto a few lines included. Source: a run of the
@@ -180,12 +185,12 @@ cannot exist on a green `main`.
   source, the Keychain, the cleanup provider's network call and the update
   feed are proven only by a live run of a built app: the owner's check of a
   dev build (`AGENTS.md`, "Standing owner directives", 3).
-- **Recognition quality.** No stage measures recognition of mixed Russian
-  and English speech against its baseline (`AGENTS.md`, "Non-negotiable
-  principles", 6).
+- **Recognition quality.** No stage measures recognition of mixed speech, in
+  any language the speech model supports, against the quality bar
+  (`AGENTS.md`, "Non-negotiable principles", 6).
 - **Cleanup quality.** The gate measures none of it. Its benchmark stage runs
   only the pass-through provider, which proves the harness runs, not that
-  cleanup is good. The cleanup benchmark workflow measures it after a release that
+  cleanup is good. The post-release run measures it after a release that
   changes a file its `changes` job lists.
 - **Signing and packaging.** The gate builds no app bundle. Signing,
   notarization and stapling are proven only by the packaging jobs.

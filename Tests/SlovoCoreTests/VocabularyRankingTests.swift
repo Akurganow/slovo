@@ -54,7 +54,7 @@ struct VocabularyRankingTests {
 
     /// THE degradation pin: a broken term_misses table yields weight order
     /// with the vocabulary INTACT — never an empty read (an empty read would
-    /// strip the cleanup glossary too). With no ranking, the SQL ORDER BY is
+    /// strip the vocabulary block too). With no ranking, the SQL ORDER BY is
     /// the final order, so the equal-weight group, inserted in reverse, pins
     /// the SQL term tie-break in byte order (`Bravo` before `bravo`).
     /// Stated sensitivity: fold the events query into the same

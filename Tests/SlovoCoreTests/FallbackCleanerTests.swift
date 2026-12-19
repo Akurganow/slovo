@@ -35,9 +35,9 @@ struct FallbackCleanerTests {
         #expect(threw, "a non-CleanupError must propagate, not be swallowed and degraded to the spoken text")
     }
 
-    /// Every expected cleanup failure falls back to the spoken text WITH the
+    /// Every expected cleanup failure falls back to the raw transcript WITH the
     /// user-visible sad-to-fail status. Cleanup is always attempted upstream;
-    /// insertion falls back to the direct transcript only when cleanup fails with
+    /// insertion falls back to the raw transcript only when cleanup fails with
     /// `CleanupError` because the provider is unavailable, refused, or misconfigured.
     /// Stated sensitivity: keep any of the ten cases silent, or skip `statusReporter`
     /// altogether -> RED.

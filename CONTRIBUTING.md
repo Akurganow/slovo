@@ -8,7 +8,7 @@ Requirements:
 
 - Apple Silicon Mac.
 - Xcode 26.4 or newer, the first release carrying the Swift 6.3 toolchain, which
-  needs macOS 26.2 or newer on the build machine. The shipped app runs on
+  needs macOS 26.2 or newer on the build machine. The release build runs on
   macOS 15 (Sequoia) or newer.
 - A stable code-signing identity for packaged app testing.
 - [ast-grep](https://ast-grep.github.io/), for `Scripts/lint.sh` and so for
@@ -30,14 +30,14 @@ Install Swift package dependencies from the checked-in lockfile:
 swift build --disable-automatic-resolution
 ```
 
-Run the full gate locally when you want it before pushing:
+When you want a pre-check before pushing, run `Scripts/diagnose.sh`, the gate's first command:
 
 ```sh
 Scripts/diagnose.sh
 ```
 
 What it runs, and how CI uses it, is in [docs/development.md](docs/development.md),
-"Full Gate".
+"Gate".
 
 ## Project Rules
 
@@ -76,7 +76,7 @@ ad-hoc signing included, is in
 [docs/release-checklist.md](docs/release-checklist.md), "Verify packaging before
 merge (optional, local)".
 
-For manual testing on a Mac that cannot build or sign locally, the owner can
+For the owner's check on a Mac that cannot build or sign locally, the owner can
 dispatch the on-demand [Dev Build workflow](.github/workflows/dev-build.yml) —
 manually from the Actions tab, or by applying the `dev-build` label to a pull
 request — which produces a signed (but not notarized) DMG; see
@@ -85,10 +85,10 @@ request — which produces a signed (but not notarized) DMG; see
 ## Pull Request Checklist
 
 - [ ] The change is scoped to one behavior or documentation goal.
-- [ ] The Swift check — CI's `test` job, `Scripts/diagnose.sh` on a macOS
+- [ ] The gate — CI's `test` job, which runs `Scripts/diagnose.sh` on a macOS
       runner — is green on the pull request's merge result.
 - [ ] The title is a Conventional Commit header (`feat:`, `fix:`, `perf:`)
-      when the change is release-worthy, and the branch's commits carry the
+      when the change is releasable, and the branch's commits carry the
       same header. GitHub pre-fills the squash commit's header from the
       title, or from the single commit's message. `git-cliff` classifies
       that header (`cliff.toml`). Any other header merges green but releases

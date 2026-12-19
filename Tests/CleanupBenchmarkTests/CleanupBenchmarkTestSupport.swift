@@ -108,7 +108,7 @@ struct SensitiveError: Error, CustomStringConvertible {
     }
 }
 
-// MARK: - Offline judge
+// MARK: - Offline benchmark judge
 
 /// Answers OpenRouter's embeddings and decisions endpoints without a network. Texts
 /// that contain `WRONG` embed away from everything else and score low with Jev.
@@ -209,7 +209,7 @@ func referencesJSON(_ casual: [String], formal: [String]? = nil, chat: [String]?
 
 /// A command driver that reads and writes an in-memory file system and talks to
 /// `transport`. Candidates `openrouter:good` and `openrouter:bad` become fakes named
-/// `fake:good` and `fake:bad`; `bad` answers with text the judge scores low.
+/// `fake:good` and `fake:bad`; `bad` answers with text the benchmark judge scores low.
 final class DriverFixture: Sendable {
     static let samples = """
     {"samples": [

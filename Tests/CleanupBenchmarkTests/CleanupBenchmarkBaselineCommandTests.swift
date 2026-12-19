@@ -39,7 +39,7 @@ struct CleanupBenchmarkBaselineCommandTests {
     /// model that did not run; a merge that keeps every old entry leaves `other:orphan`,
     /// a model outside the catalogue, in the file; one that drops every entry that did not
     /// run loses the catalogue model's entry; one that skips a candidate that ran leaves it
-    /// without an entry; digest, judge ids and one stat set per sample are what a later
+    /// without an entry; digest, benchmark judge ids and one stat set per sample are what a later
     /// `--baseline` run reads.
     @Test
     func writeBaselineAddsEntriesForCandidatesThatRanKeepsCatalogueModelsAndDropsTheRest() async throws {
@@ -154,7 +154,7 @@ struct CleanupBenchmarkBaselineCommandTests {
         #expect(fixture.transport.recorded().isEmpty)
     }
 
-    /// Stated sensitivity: a judge that refuses on every output must make a baseline
+    /// Stated sensitivity: a benchmark judge that refuses on every output must make a baseline
     /// write produce no entry and leave the file as it was, not record slack for outputs
     /// that were never scored; stderr names the candidate and how many runs are missing, and
     /// advises the same `--outputs-file` only when one was given.
@@ -203,8 +203,8 @@ struct CleanupBenchmarkBaselineCommandTests {
     }
 
     /// Stated sensitivity: a baseline recorded with other questions must be refused,
-    /// not applied: one that skips the judge digest check lets a retuned judge pass
-    /// against slack another judge measured.
+    /// not applied: one that skips the benchmark judge digest check lets a retuned benchmark judge pass
+    /// against slack another benchmark judge measured.
     @Test
     func baselineFromAnotherJudgeIsRefusedBeforeAnyRequest() async throws {
         let entry = try await writtenGoodEntry()

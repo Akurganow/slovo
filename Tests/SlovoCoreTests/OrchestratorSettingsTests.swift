@@ -47,7 +47,7 @@ struct OrchestratorSettingsTests {
     // MARK: One read per dictation, applied to that dictation
 
     /// The first value decides the dictation's cleanup: on then off still cleans and
-    /// injects the cleaned text; off then on stays raw.
+    /// injects the cleanup answer; off then on stays raw.
     /// Stated sensitivity: read `deps.settings()` again in `cleanAndContinue` → `readCount`
     /// is 2 and the second value decides the guard → RED in both directions.
     @Test(arguments: [true, false])

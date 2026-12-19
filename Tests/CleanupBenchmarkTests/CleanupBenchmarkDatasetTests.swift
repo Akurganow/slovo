@@ -178,7 +178,7 @@ struct CleanupBenchmarkDatasetTests {
 
     /// Stated sensitivity: a run is scored against the references of its own style, so the
     /// sample must hold that style's list and no other; a loader that always projects the Casual
-    /// list leaves the Formal and Chat runs reading the wrong list and expected text → RED.
+    /// list leaves the Formal and Chat runs reading the wrong list of references → RED.
     @Test(arguments: WritingStyle.allCases)
     func loadedSampleHoldsOnlyTheRunsStyleList(style: WritingStyle) throws {
         let lists: [WritingStyle: [String]] = [.casual: ["c1", "c2"], .formal: ["f1"], .chat: ["h1", "h2", "h3"]]
@@ -225,7 +225,7 @@ struct CleanupBenchmarkDatasetTests {
         }
     }
 
-    /// Valid judge settings with one value changed to a bad one.
+    /// Valid benchmark judge settings with one value changed to a bad one.
     struct BadJudgeSettings: Sendable {
         var repeats = 3
         var questions = #"{"q": {"type": "noul", "instructions": "?"}}"#
