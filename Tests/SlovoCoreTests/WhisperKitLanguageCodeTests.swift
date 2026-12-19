@@ -4,12 +4,12 @@ import Testing
 
 // Pins the flagship RU+EN invariant at its enforcement point: the `.auto` sentinel
 // must map to a nil WhisperKit code so the engine auto-detects and keeps mixed
-// Russian+English working, while every pinned language maps to its own bare code.
+// speech working, while every pinned language maps to its own bare code.
 // Inspection alone would let a future edit silently break the `.auto` sentinel; this
 // test makes such an edit fail.
 @Suite("WhisperKit language code mapping")
 struct WhisperKitLanguageCodeTests {
-    /// `.auto` → nil (auto-detect, mixed RU+EN); each pinned code → itself.
+    /// `.auto` → nil (auto-detect, mixed speech); each pinned code → itself.
     /// Stated sensitivity: make the mapping always return `nil` → the ru/en/ja
     /// expectations go RED; make it always return `rawValue` → the `.auto`
     /// expectation goes RED (it would hand WhisperKit "auto" as a language and

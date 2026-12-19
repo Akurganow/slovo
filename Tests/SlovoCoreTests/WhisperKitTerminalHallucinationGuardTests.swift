@@ -35,7 +35,7 @@ struct WhisperKitHallucinationGuardTests {
         ))
     }
 
-    /// Sensitivity: removing the mixed-language prefix comparison or treating the
+    /// Sensitivity: removing the mixed speech prefix comparison or treating the
     /// recording boundary as inside keeps the hallucinated terminal word.
     @Test
     func outsideAnomalousSuffixReusesMixedLanguageLiveText() {

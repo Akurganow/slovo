@@ -21,7 +21,7 @@ private final class CapturedEvents: Sendable {
 }
 
 // Orchestrator → TermMissRecording wiring: capture-before-handle, the
-// not-cancelled task slot, translate/cleanup-off exclusions, hot-path
+// not-cancelled task slot, translate/raw-mode exclusions, hot-path
 // independence. Spec section "Hook point and task lifecycle".
 @Suite("Orchestrator term-miss recording")
 struct OrchestratorTermMissTests {
@@ -137,9 +137,9 @@ struct OrchestratorTermMissTests {
         #expect(!Self.detectionRan(harness.events))
     }
 
-    /// Cleanup-off (the `guard sessionSettings.cleanup.runsCleaner` early return) spawns no
+    /// Raw mode (the `guard sessionSettings.cleanup.runsCleaner` early return) spawns no
     /// detection.
-    /// Stated sensitivity: spawn detection on the cleanup-off branch with the
+    /// Stated sensitivity: spawn detection on the raw-mode branch with the
     /// raw transcript as cleaned → the detection line appears → RED.
     @Test
     func cleanupOffSpawnsNoDetection() async {
@@ -153,9 +153,9 @@ struct OrchestratorTermMissTests {
         #expect(!Self.detectionRan(harness.events))
     }
 
-    /// An unexpected cleaner error (`catch` branch) inserts the spoken text and
+    /// An unexpected cleaner error (`catch` branch) inserts the raw transcript and
     /// spawns no detection, because no cleaned text exists to compare. The failure
-    /// must REACH the actor's catch: `FallbackCleaner` returns the spoken text for every
+    /// must REACH the actor's catch: `FallbackCleaner` returns the raw transcript for every
     /// `CleanupError` (a success with `cleaned == raw`), so only a non-`CleanupError`
     /// propagates — the same `ThrowingCleaner` shape
     /// `OrchestratorTests.unexpectedCleanerFailureInsertsTheSpokenText` uses.
@@ -169,7 +169,7 @@ struct OrchestratorTermMissTests {
         await harness.orchestrator.awaitTermMissDrain()
 
         // Precondition: the failure reached the actor's catch branch, which inserts
-        // the spoken text.
+        // the raw transcript.
         #expect(harness.injector.calls == [Self.rawTranscript])
         let batches = await harness.recorder.recordedBatches()
         #expect(batches.isEmpty)

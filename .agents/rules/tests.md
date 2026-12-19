@@ -1,8 +1,18 @@
+---
+description: What a test must earn beyond being able to fail, and how a review judges a test.
+paths:
+  - "Tests/**"
+  - "Sources/SlovoTestSupport/**"
+globs:
+  - "Tests/**"
+  - "Sources/SlovoTestSupport/**"
+---
+
 # Tests: what a test must earn
 
 What a test here must earn beyond being able to fail. Its readers are
-whoever writes or changes a test, and every reviewer of one, a person or an
-unattended run. The first rule, "Tests must be able to fail", is in
+whoever writes or changes a test, and every reviewer of one, a person or a
+role. The first rule, "Tests must be able to fail", is in
 `AGENTS.md` and stays there; this file is the rest. Every § below is a
 section of `docs/references/testing-swift.md`, which holds the sources.
 Sources are cited, never restated.
@@ -47,7 +57,11 @@ Sources are cited, never restated.
    born with the fix (§2.3, §2.7).
 7. **No test asserts on a repository file's text.** A contract about the
    code's text is an ast-grep rule under `Lint/rules/` or an entry of
-   `.agents/rules/review-contracts.md`. A test that asserts on one is a
+   `.agents/rules/review-contracts-dictation.md`,
+   `.agents/rules/review-contracts-interface.md`,
+   `.agents/rules/review-contracts-updates.md`,
+   `.agents/rules/review-contracts-cleanup.md` or
+   `.agents/rules/review-contracts-build-release.md`. A test that asserts on one is a
    finding (§4.2, §2.2).
 8. **A change that moves a test's protection elsewhere retires the test in
    the same change.** Legacy dies in the change that makes it legacy

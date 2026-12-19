@@ -1,7 +1,7 @@
 /// Wraps one `Cleaner` and, on any `CleanupError`, reports the failure and
-/// returns the spoken text. A non-`CleanupError` (e.g. a request body that
+/// returns the raw transcript. A non-`CleanupError` (e.g. a request body that
 /// fails to encode) is not caught here: it propagates to the orchestrator,
-/// which inserts the spoken text.
+/// which inserts the raw transcript.
 ///
 /// Every expected `CleanupError` falls back WITH a user-visible sad-to-fail status.
 /// Cleanup is always attempted upstream; preserving the user's voice-to-text
@@ -51,7 +51,7 @@ public struct FallbackCleaner: Cleaner, @unchecked Sendable {
         }
     }
 
-    /// Every `CleanupError` reports that the spoken text was inserted. The
+    /// Every `CleanupError` reports that the raw transcript was inserted. The
     /// no-`default` switch makes a new `CleanupError` case a compile error here.
     private func report(_ error: CleanupError) {
         switch error {

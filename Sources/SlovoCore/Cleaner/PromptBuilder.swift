@@ -36,8 +36,8 @@ public struct PromptBuilder: Sendable {
         catalog = examples
     }
 
-    /// Builds the cleanup prompt with no advisory hints (backward-compatible entry
-    /// point for callers that do not gather on-device hints).
+    /// Builds the cleanup prompt with no language hints (backward-compatible entry
+    /// point for callers that do not gather language hints).
     public func buildPrompt(
         raw: String,
         config: CleanupConfig,
@@ -164,7 +164,7 @@ public struct PromptBuilder: Sendable {
     /// The advisory hint block, or nil when there is nothing to advise. The keyboard
     /// language is presented as the most likely dictation language — a prior for
     /// resolving language ambiguity, never a license to translate or to flatten
-    /// code-switching. The vocabulary lines follow the hint lines.
+    /// mixed speech. The vocabulary lines follow the hint lines.
     private func advisoryBlock(for hints: CleanupHints, vocabularyLines: [String]) -> String? {
         guard hints.inputLocale != nil || !vocabularyLines.isEmpty else {
             return nil
@@ -399,7 +399,7 @@ public struct PromptBuilder: Sendable {
     ])
 
     /// The language piece of a translate dictation. Its rules translate the output into the target
-    /// and fold code-switched input into it. The English-you line comes from the style.
+    /// and fold mixed speech into it. The English-you line comes from the style.
     private static func translation(into target: String, as style: StylePiece) -> LanguagePiece {
         LanguagePiece(
             dictation: translateDictationLines,

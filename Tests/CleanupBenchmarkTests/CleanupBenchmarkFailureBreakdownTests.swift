@@ -4,7 +4,7 @@ import CleanupBenchmark
 
 @Suite("Cleanup benchmark failure breakdown")
 struct CleanupBenchmarkFailureBreakdownTests {
-    /// Stated sensitivity: failure diagnostics that print raw text, cleaned text,
+    /// Stated sensitivity: failure diagnostics that print raw transcript, cleaned text,
     /// or caller-provided sample ids can leak benchmark payloads while trying to
     /// explain quality failures.
     @Test

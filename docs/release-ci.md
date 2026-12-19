@@ -21,7 +21,7 @@ the [Conventional Commits](https://www.conventionalcommits.org/) since the last
   computes the next semantic version, stamps it, builds the signed app, then
   commits the version bump, tags `v<version>`, and publishes a GitHub Release.
 - **Nothing to release** — only `docs`, `chore`, `ci`, and similar. The run is
-  trunk verification: it still runs the full test gate and packages a signed
+  trunk verification: it still runs the gate and packages a signed
   artifact (under a unique dev stamp), but creates **no** tag and **no** release.
 
 Both the decision and the version number come from one
@@ -39,7 +39,7 @@ this way — a one-commit branch whose commit carried `docs:`.
 
 ## Trigger matrix
 
-| Trigger | Test gate | Signed + notarized + stapled app & DMG | Uploaded artifact (`slovo-macos`) | Version bump + tag + GitHub Release |
+| Trigger | Gate | Signed + notarized + stapled app & DMG | Uploaded artifact (`slovo-macos`) | Version bump + tag + GitHub Release |
 | --- | --- | --- | --- | --- |
 | push to `main`, releasable commits | yes | yes (computed version) | yes | **yes** (`v<version>` + DMG & zip) |
 | push to `main`, nothing releasable | yes | yes (unique dev stamp) | yes | no |
@@ -49,12 +49,12 @@ this way — a one-commit branch whose commit carried `docs:`.
 | `workflow_dispatch` of [dev-build.yml](../.github/workflows/dev-build.yml) on any branch, or labeling a PR `dev-build` | yes | signed app & DMG — no notarization, no staple | yes (`slovo-dev`, 7-day retention) | no |
 
 A release that changes a file that can change the cleanup output, and a manual
-dispatch on `main`, also start the [cleanup benchmark](#cleanup-benchmark), a workflow
+dispatch on `main`, also start the [post-release run](#cleanup-benchmark), a workflow
 of its own.
 
-The test gate is the reusable [swift.yml](../.github/workflows/swift.yml) workflow,
+The gate is the reusable [swift.yml](../.github/workflows/swift.yml) workflow,
 the same one that guards pull requests. What the gate runs, and how CI uses it, is
-in [docs/development.md](development.md), "Full Gate". The pipeline never runs on
+in [docs/development.md](development.md), "Gate". The pipeline never runs on
 `pull_request`, so fork code never sees signing secrets.
 
 ## Jobs and least privilege
@@ -68,7 +68,7 @@ in [docs/development.md](development.md), "Full Gate". The pipeline never runs o
 
 Signing secrets live only in the protected `release` environment and are reachable
 only from `package`. Write access to the repository is isolated to `publish` and to
-the `record` job of the [cleanup benchmark](#cleanup-benchmark), and neither holds
+the `record` job of the [post-release run](#cleanup-benchmark), and neither holds
 signing secrets. The deploy key that pushes the version bump lives alone in the
 `release-push` environment and is reachable only from those two jobs. This split is
 deliberate; keep it.
@@ -117,7 +117,7 @@ Two limits of that setup, both read in Renovate's source at tag `44.257.9`:
 ## Dev builds on demand
 
 [dev-build.yml](../.github/workflows/dev-build.yml) exists for one consumer: the
-owner, testing a branch by hand on a Mac that cannot build or sign it locally,
+owner's check of a branch on a Mac that cannot build or sign it locally,
 or after a cloud coding session that pushed a branch from a Linux container. It
 is **not** a distribution channel.
 
@@ -131,7 +131,7 @@ is **not** a distribution channel.
   rebuilds), and removes the label so the next click starts a fresh build.
   Fork code can neither trigger the workflow nor read its secrets; either
   trigger is the owner's approval of the code being signed.
-- **What it does:** run the full reusable test gate, stamp a run-scoped dev
+- **What it does:** run the reusable gate, stamp a run-scoped dev
   version (`<last-release>-dev.<run-number>` — the same never-masquerade idiom
   as the trunk `-ci.N` stamp), import the Developer ID certificate with the same
   script as `package`, build, sign the app and a DMG with the stable
@@ -287,7 +287,7 @@ last tag.
 ## Cleanup benchmark
 
 [cleanup-benchmark.yml](../.github/workflows/cleanup-benchmark.yml) runs the cleanup
-benchmark over every catalogue model, with the judge, once for each writing style
+benchmark over every catalogue model, with the benchmark judge, once for each writing style
 (`casual`, `formal`, `chat`), each against the entries of that style's baseline:
 [`Benchmarks/cleanup/baseline.json`](../Benchmarks/cleanup/baseline.json) for Casual,
 `Benchmarks/cleanup/baseline-formal.json` and `Benchmarks/cleanup/baseline-chat.json`.

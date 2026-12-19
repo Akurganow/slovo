@@ -11,7 +11,7 @@ everything Slovo sends off the Mac.
 | Raw microphone audio | Local process memory | Never sent |
 | Whisper ASR model | App-owned cache under `~/Library/Application Support/slovo/models` | Loaded from the app cache with no request, except that a tokenizer file missing from the cache, or one that cannot be loaded, is fetched from Hugging Face inside that load; the download path asks Hugging Face only when the local load fails — see Speech Model |
 | Cleanup request: the transcript; every vocabulary term, with its expansion; the keyboard input language, when macOS reports one (no setting turns it off); the cleanup model id and the writing style; when translating, the target language; a fixed session tag, `slovo-cleanup`, the same for every install, with no dictated content | Local process memory; the keyboard language is read at each dictation and not stored | Sent to OpenRouter for each dictation whose transcript has a non-whitespace character, when cleanup was on as the dictation's recording began — see Cloud Cleanup |
-| Personal vocabulary | Local SQLCipher-encrypted SQLite database | Only in the cleanup request; never logged |
+| Vocabulary | Local SQLCipher-encrypted SQLite database | Only in the cleanup request; never logged |
 | Key-scope request: `GET /api/v1/models/user`, carrying the API key and no dictated content | — | Sent to OpenRouter on each occasion listed under Cloud Cleanup |
 | Cleaned text | Local process memory and target app field | Not logged |
 | OpenRouter API key | macOS Keychain | Only as the authorization header of the cleanup and key-scope requests |
@@ -44,7 +44,7 @@ fragments of dictated text, and encryption landed before that table went live.
 The key is stored nowhere. Slovo derives it on demand — at every database
 connection setup — from this Mac's hardware identifier (the IOKit
 `IOPlatformUUID`) through HKDF-SHA256. The Keychain is deliberately not used:
-ad-hoc and development builds risk repeated Keychain prompts under unstable code
+ad-hoc and dev builds risk repeated Keychain prompts under unstable code
 signing (see **Keychain** above), and a Keychain reset would orphan the database.
 
 **Protected:** copies of the database made from this version onward that leave
@@ -203,7 +203,7 @@ and `HTTP-Referer: https://github.com/Akurganow/slovo`. The setting is read once
 per dictation, when its recording begins. With the setting off at that moment —
 or with no OpenRouter key stored, which is the same effective off mode — the
 cleanup path is never taken: no cleanup request is made, nothing is sent to
-OpenRouter, and the raw final transcript is pasted once at key-up. A setting
+OpenRouter, and the raw transcript is pasted once at key-up. A setting
 changed during the hold applies from the next dictation, so a dictation that
 began with cleanup on sends its transcript even if the setting is switched off
 before key-up.

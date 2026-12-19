@@ -1,3 +1,19 @@
+---
+description: Precedence between instruction texts, and the standard every agent instruction in this repository is written to.
+paths:
+  - "AGENTS.md"
+  - "CLAUDE.md"
+  - "LAWMAN.md"
+  - ".agents/**"
+  - ".claude/**"
+globs:
+  - "AGENTS.md"
+  - "CLAUDE.md"
+  - "LAWMAN.md"
+  - ".agents/**"
+  - ".claude/**"
+---
+
 # Context: precedence and the writing standard
 
 Which text wins when two disagree, and the standard every document that
@@ -26,12 +42,14 @@ staleness clause, naming what it describes.
 ## Writing rules
 
 1. One topic per file, plain language, English, plain Markdown.
-2. Front matter only where a rule genuinely applies to part of the tree. A
-   rule with no front matter loads unconditionally, which is the safe
-   default.
-3. Path scoping is a consumer-side hint, and some consumers ignore or misread
-   it. Nothing load-bearing is ever scoped. A scoped rule must pass this
-   test: if no consumer ever loads it, nothing breaks.
+2. Every rule file starts with front matter. A rule for part of the tree has
+   `description`, `paths` and `globs`, and the two lists are the same. A rule
+   that every session needs has `description` and `alwaysApply: true`, and no
+   `paths`.
+3. A consumer may ignore these keys. So `AGENTS.md` ends with an index that
+   lists every rule file and every skill, each with its name and its
+   description. A rule that every session needs is never scoped. Any other
+   rule is found by its key or through the index.
 4. A rule references only these:
    - other rule files;
    - `AGENTS.md`;
@@ -49,7 +67,9 @@ staleness clause, naming what it describes.
 7. Every mechanical check states beside itself the clause or failure mode it
    enforces. A check with neither is ceremony and is deleted.
 8. Shared bounds, vocabularies and grammars live once, in the rule file that
-   owns them. Other documents name them and restate no number.
+   owns them. Other documents name them and restate no number. The
+   repository's terms live once, in the `AGENTS.md` glossary. A document uses
+   a term in its glossary meaning, with no synonym.
 9. Never write a rule that constrains tooling the run does not control,
    such as a footer a harness appends after publication. The run cannot
    keep such a rule, so it fails on every run.
@@ -82,10 +102,11 @@ staleness clause, naming what it describes.
     manager, the scripts under `Scripts/` and the pipeline definitions under
     `.github/workflows/`;
   - a spelling named to forbid it.
-- **One word for what fires a role: "caller".** A harness's own word for a
-  scheduled trigger, such as "routine" or "scheduled task", is not used. A
-  caller includes a person. A prohibition aimed at fired agents names the
-  role or the stage, never the caller, or it forbids the owner's own act.
+- **Name what fires a role with the glossary's word, "caller"** (`AGENTS.md`,
+  "Glossary"). A harness's own word for a scheduled trigger, such as "routine"
+  or "scheduled task", is not used. A caller includes a person. A prohibition
+  aimed at fired agents names the role or the stage, never the caller, or it
+  forbids the owner's own act.
 - **Three kinds of fact belong to the caller** and never to the repository:
   - the measured facts of an environment;
   - the clone sequence;

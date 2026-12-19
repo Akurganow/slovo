@@ -5,7 +5,7 @@ benchmark. It is intentionally small enough to review by hand and large enough
 to catch prompt overfitting that passed the original three-sample smoke suite.
 
 The suite uses synthetic/public-style dictation text. It must not contain private
-user transcripts, API keys, provider response bodies, or personal vocabulary.
+user transcripts, API keys, provider response bodies, or vocabulary.
 
 ## Taxonomy
 
@@ -25,14 +25,14 @@ user transcripts, API keys, provider response bodies, or personal vocabulary.
 | `vocabulary` | 6 | A vocabulary sent with the dictation: a misheard listed term is repaired to its listed spelling, and an everyday word that matches a term keeps its everyday form |
 | `hints` | 2 | The keyboard language sent with the dictation, planted wrong; the reference is the cleanup the hint does not change |
 
-Total: **108 samples**, 28 of them clean cases: the raw text equals its first
-Casual reference. A full run is samples × repetitions, so "540 runs" = 108 × 5.
+Total: **108 samples**, 28 of them clean cases: the raw transcript equals its first
+Casual reference. Runs number samples × repetitions, so "540 runs" = 108 × 5.
 
 Each sample is `id`, `category`, `raw` and `references`, an object with one list per
 writing style, keyed by the style's raw value: `casual`, `formal` and `chat`. Each list
 is non-empty. A sample that lacks a style key or holds an empty list does not load, and
 a key that is no style is ignored. A run reads only the list of its `--style`, `casual`
-by default. In a list, the first reference is the expected cleanup in that style. The
+by default. In a list, the first reference is the cleaned text in that style. The
 others are equally valid forms of it in that style: the
 other script of an English term (`main` for `мейн`, `пиар` for `PR`), or a unit
 written as its symbol (`20 MB` for `20 megabytes`). Where the raw writes an English term in Cyrillic, another reference holds its
@@ -49,7 +49,7 @@ Two optional keys carry the language:
   carry it, as its source. No other category takes it.
 - `translateTo`: one catalogue code. A sample with it runs as the app's translate
   hold: the cleanup request is made with the translate flag on and the code as
-  the target, and the judge asks the translation questions below. Exactly the
+  the target, and the benchmark judge asks the translation questions below. Exactly the
   `translation` samples carry it.
 
 The loader refuses a code the catalogue does not offer and a category that
@@ -57,7 +57,7 @@ disagrees with these keys. `spoken` and `voice`, kept on the samples added for
 the languages, and any other key are ignored.
 
 Two more optional keys make the cleanup call carry what the app sends for a dictation
-with a vocabulary or with on-device hints. A sample without them is called with an
+with a vocabulary or with language hints. A sample without them is called with an
 empty vocabulary and no hints. Every category takes them, and a `translation` sample
 that carries them keeps its category:
 
@@ -157,10 +157,10 @@ reference can hold a slip that no check here would show.
 
 ## Writing a sample's lists
 
-A sample's three lists give one dictation's expected cleanup in three styles. Every
+A sample's three lists give one dictation's cleaned text in three styles. Every
 rule below holds for every sample.
 
-- **Casual** is the contract of "Taxonomy": the expected cleanup first, then the
+- **Casual** is the contract of "Taxonomy": the cleaned text first, then the
   equally valid forms. The rules on scripts and units apply to every list.
 - **Formal** is the Casual list unless the Formal rule changes a word (the
   Formal style rule in `Sources/SlovoCore/Cleaner/PromptBuilder.swift`).
@@ -217,8 +217,8 @@ checked. The only check on the text itself is that the output is not empty.
 
 A baseline entry is a model's recorded slack against the shared references of the
 style it was recorded under. Slack is 1 minus the coefficient. Every model scores
-against the same references of that style: an entry is never a separate expected
-result for that model.
+against the same references of that style: an entry is never a separate reference
+for that model.
 
 - One scheme measures an entry and a candidate. `judge.json` sets `bar.repetitions`
   and `bar.dropWorst`. `--baseline` and `--write-baseline` use `bar.repetitions` as
@@ -232,7 +232,7 @@ result for that model.
   and `baseline-chat.json`. Per
   sample and coefficient an entry holds that slack, plus the repetition count,
   `dropWorst` and the writing style, the response models that scored the runs, the SHA-256 of the dataset file and the
-  SHA-256 of the judge's settings (the Jev and embedding sections of `judge.json`).
+  SHA-256 of the benchmark judge's settings (the Jev and embedding sections of `judge.json`).
 - A candidate's sample is within slack when, for each coefficient, its slack is at
   most the entry's on that sample plus the coefficient's floor (the floors are in
   `judge.json`).
@@ -274,13 +274,13 @@ result for that model.
   `--baseline-candidate`, by default `openrouter:` plus the app's default cleanup
   model.
 - `--baseline` refuses an entry recorded on another dataset file, with other
-  judge settings, with other `bar.repetitions` or `bar.dropWorst`, or under another
+  benchmark judge settings, with other `bar.repetitions` or `bar.dropWorst`, or under another
   `--style`: rewrite it with `--write-baseline`.
 
 An output that changes nothing passes on a clean case and is judged like any
 other output on a messy one.
 
-## Running the judge
+## Running the benchmark judge
 
 | Flag | Effect |
 | --- | --- |
@@ -303,9 +303,9 @@ before the key existed has none), the three coefficients, each Jev question's re
 codes, the writing style, the SHA-256 of the ids, raws and `translateTo` targets of
 the dataset, the SHA-256 of the cleanup prompts (the system message sent for the
 style, one translate message per target in the
-dataset, and the id, system message and user message of each sample that carries a vocabulary or hints), the SHA-256 of what scored the line (the judge's settings
+dataset, and the id, system message and user message of each sample that carries a vocabulary or hints), the SHA-256 of what scored the line (the benchmark judge's settings
 and the sample's references for the run's style) and the SHA-256 of what Jev scored it under (the
-judge's settings and the sample's first reference for the run's style); the last two are empty without
+benchmark judge's settings and the sample's first reference for the run's style); the last two are empty without
 `--judge`. It holds the model's output text, and neither the raw transcript nor the reference text. The tool writes it
 only where `--outputs-file` names, and prints none of it. The workflow's run uploads its
 file as an artifact (`docs/release-ci.md`, "Cleanup benchmark").
@@ -318,7 +318,7 @@ Naming an existing file resumes it:
   candidate's failure, and no baseline entry is written while the candidate has an
   empty-output run.
 - A file written for other ids, raws, translation targets, vocabularies or hints, under another cleanup prompt or by another `--style`, is refused.
-- A line scored under other judge settings keeps its output and is judged again.
+- A line scored under other benchmark judge settings keeps its output and is judged again.
   A line whose style's references changed but not the first keeps its Jev score, because
   Jev reads only the dictation, the style's first reference and the output: only the
   embedding is asked again. A line without the Jev digest is judged again whole.
@@ -336,7 +336,7 @@ The exit code says what a CI step should do:
   repetition failed, and the exit is then 2. This wins over 3.
 - 3: a candidate failed the bar against its own baseline entry and nothing else
   failed.
-- 4: a baseline entry was recorded on another dataset, judge, scheme or style.
+- 4: a baseline entry was recorded on another dataset, benchmark judge, scheme or style.
   The command stops before any request.
 - 64: the arguments or files are unusable in any other way (no key, no baseline
   entry, an unreadable file). The command stops before any request.
@@ -345,7 +345,7 @@ While it runs, the command writes progress lines to standard error, each startin
 `progress: `, as the events happen: the cleanup calls start (candidates, samples,
 repetitions, calls to make, runs kept from the outputs file), each candidate's first and
 last call made by this process, each repetition in which it made a call, the end of the
-cleanup, the judge's start and end with one start and end per candidate, and the baseline
+cleanup, the benchmark judge's start and end with one start and end per candidate, and the baseline
 write. A line holds names and counts only. Calls start by repetition, then sample, then
 candidate, several run at once, and the lines follow the order calls finish, so lines of
 different candidates and repetitions interleave. Standard output stays the report.
@@ -359,7 +359,7 @@ release that changes a file able to change cleanup output,
 `.github/workflows/cleanup-benchmark.yml` runs it over the catalogue;
 `docs/release-ci.md` says what the run commits, uploads and reports.
 
-`judge.json` holds the judge's settings: the Jev model, path, repeats and
+`judge.json` holds the benchmark judge's settings: the Jev model, path, repeats and
 questions, the embedding model, prefix and provider-routing object, and the bar's
 floors, `overallAllowance`, `groupAllowance`, repetitions and `dropWorst`. `embedding.provider.order` names the one provider every
 embeddings request goes to, with fallbacks off, so every run scores with the same
@@ -433,8 +433,8 @@ it calls the field "The total amount charged to your account", in credits). It c
 every run of the row, those kept from an outputs file included, and is empty when no
 run has a cost. A run without one (a failed call, or a run kept from a file written
 before the cost was stored) adds nothing, so the sum of such a row is partial. A call
-that was billed but failed is not counted, and warmup calls never are. `passthrough` makes no request, so its cost is `0.000000`. The judge's
-`judge_cost_usd` stays apart: it covers the judge's requests made by this process only.
+that was billed but failed is not counted, and warmup calls never are. `passthrough` makes no request, so its cost is `0.000000`. The benchmark judge's
+`judge_cost_usd` stays apart: it covers the benchmark judge's requests made by this process only.
 Use `--failure-breakdown` and
 `--category-breakdown` to inspect failures by sample index, failure code, and
 category without exposing payload text. The `category` column of both tables also

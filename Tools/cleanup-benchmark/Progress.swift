@@ -18,7 +18,7 @@ public struct CleanupBenchmarkRateLimits: Equatable, Sendable {
 }
 
 /// What the benchmark reports while it runs: names and counts only, never a sample id, a text, a
-/// reference or a key. The runner, the judge and the command emit these into a sink, and `line`
+/// reference or a key. The runner, the benchmark judge and the command emit these into a sink, and `line`
 /// is the one place that words them.
 public enum CleanupBenchmarkProgress: Equatable, Sendable {
     /// The calls to make are the matrix less the kept runs.

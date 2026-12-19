@@ -9,7 +9,7 @@ sound.
 ## Automated gate
 
 What the gate runs, and how CI uses it, is in
-[docs/development.md](development.md), "Full Gate"; the run that proves the gate
+[docs/development.md](development.md), "Gate"; the run that proves the gate
 can fail is in "Gate Self-Test". Check that the Swift `test` run of
 [.github/workflows/swift.yml](../.github/workflows/swift.yml) on your pull
 request's merge result is green before merging.
@@ -153,7 +153,7 @@ xcrun stapler validate .build/dist/Slovo.dmg
   - The first dictation inserts text. The next launch shows `source=cache`.
 - The stuck loading pulse — a gated pipeline replaced by one that needs setup —
   requires losing a permission while Slovo runs, so it is not checked by hand.
-  `.agents/rules/review-contracts.md` holds the contract for a reviewer.
+  `.agents/rules/review-contracts-dictation.md` holds the contract for a reviewer.
 - Changing the recognition language in Settings → General while idle applies to the
   next dictation with no "Preparing Speech Model" pulse and no model reload, and
   that dictation recognises in the new language.
@@ -193,7 +193,7 @@ xcrun stapler validate .build/dist/Slovo.dmg
 - Offline, refused, unavailable, or misconfigured cleanup, a reply with nothing
   visible in it, or a request that runs past its time limit (10 seconds for the
   shortest text, growing with its length up to a minute) falls back to the
-  spoken text and preserves the user's words.
+  raw transcript and preserves the user's words.
 - An Error cue on a dictation that DID insert text means cleanup failed and the raw
   transcript was used. The same stream names the cause:
   `cleanup.failure kind=… status=… ms=…` for a provider failure, or
@@ -217,7 +217,7 @@ xcrun stapler validate .build/dist/Slovo.dmg
 - privacy holds: raw audio stays local, nothing leaves the Mac that
   [docs/privacy.md](privacy.md) does not list, secrets are never logged, cleanup
   is always attempted through OpenRouter while it is on, and fallback inserts the
-  direct transcript only when cleanup is unavailable, refused, or misconfigured.
+  raw transcript only when cleanup is unavailable, refused, or misconfigured.
 
 ## Vocabulary bias — on-device gate (experimental toggle)
 

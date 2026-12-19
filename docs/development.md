@@ -3,7 +3,7 @@
 ## Requirements
 
 The toolchain and build-machine requirements are in
-[CONTRIBUTING.md](../CONTRIBUTING.md), "Development Setup". The shipped app runs on
+[CONTRIBUTING.md](../CONTRIBUTING.md), "Development Setup". The release build runs on
 macOS 15 (Sequoia) or newer.
 
 ## Build
@@ -41,9 +41,9 @@ Use focused tests while iterating:
 swift test --filter AppShellPackagingTests --disable-automatic-resolution
 ```
 
-## Full Gate
+## Gate
 
-Run the full gate locally when you want it before pushing:
+Run the gate locally when you want it before pushing:
 
 ```sh
 Scripts/diagnose.sh
@@ -54,7 +54,7 @@ lint as separate stages. This keeps one failure from hiding another. CI runs
 this same script ([swift.yml](../.github/workflows/swift.yml)) on every pull
 request into `main`, and on every release and dev build: the same stages, on a
 GitHub macOS runner.
-That run is the pull-request gate; a local run is a pre-check.
+That run is the gate; a local run is a pre-check.
 
 ## Lint And Static Checks
 
@@ -123,9 +123,8 @@ format and benchmark reporting notes.
 ## Speech Test Corpus
 
 A corpus of synthetic speech is published for recognition checks: dictation-style
-phrases in several languages, many of them mixed with English inside one
-utterance. It lives outside Git, as the OCI artifact
-`ghcr.io/akurganow/slovo-corpus`, and anyone can download it without signing in.
+phrases in several languages, many of them mixed speech with English. It lives
+outside Git, as the OCI artifact `ghcr.io/akurganow/slovo-corpus`, and anyone can download it without signing in.
 Install [ORAS](https://oras.land/docs/installation) (docs version 1.3), then
 download the corpus into the ignored `tmp/` folder, check it and unpack it:
 
@@ -262,7 +261,7 @@ real signatures). After a change to the update path, verify by hand:
 
 ## Manual macOS 15 floor check (oldest-OS-only)
 
-The test gate never runs on the floor: the Swift 6.3 toolchain is Xcode 26.4 or
+The gate never runs on the floor: the Swift 6.3 toolchain is Xcode 26.4 or
 newer, which does not install below macOS 26.2, so every CI runner and dev Mac is
 newer than the oldest OS the app claims to support. No amount of green CI proves
 the binary still launches on macOS 15.

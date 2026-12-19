@@ -223,7 +223,7 @@ public struct CleanupBenchmarkCommandDriver: Sendable {
             previous = [:]
         }
         // Without `--judge` the report holds the fuzzy coefficient only, so a resumed run
-        // brings none of its judge scores or judge failure codes.
+        // brings none of its benchmark judge scores or benchmark judge failure codes.
         if judge == nil {
             previous = previous.mapValues { $0.withoutJudgeResults() }
         }
@@ -314,7 +314,7 @@ public struct CleanupBenchmarkCommandDriver: Sendable {
         var report = report
         var errors: [String] = []
         if let judge = setup.judge {
-            // An empty output stays a recorded failure of the candidate: the judge never sees it.
+            // An empty output stays a recorded failure of the candidate: the benchmark judge never sees it.
             let pending = report.runs.indices.filter { !report.runs[$0].isComplete(judged: true) && !report.runs[$0].hasEmptyOutput }
             let scored = await judge.score(pending.map { report.runs[$0] }, samples: setup.samples, record: { setup.recorder?.record($0) }, progress: progress)
             var runs = report.runs

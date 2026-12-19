@@ -9,7 +9,7 @@ public struct CleanupBenchmarkJudgeInfo: Equatable, Sendable {
 
 /// Scores each output's meaning against its sample's references: the best cosine
 /// similarity of the embeddings over them, and the lowest of the Jev questions' means
-/// over the repeats, asked against the expected (first) reference.
+/// over the repeats, asked against the first reference.
 public struct CleanupBenchmarkJudge: Sendable {
     private static let embeddingBatchSize = 64
     // OpenRouter's Jev cookbook: "Start with 8 workers, which is what the captured run used with no `429`s."

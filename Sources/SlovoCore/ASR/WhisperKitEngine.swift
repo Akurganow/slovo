@@ -156,7 +156,7 @@ public final class WhisperKitEngine: ModelLoading, SpeechStreamingSessionCreatin
     /// token-clean text domain: SDK-owned and token-ID-exact, but version-
     /// dependent. The AUTHORITATIVE guarantor is the compose-site sanitizer
     /// (`WhisperKitTranscriptText.strippingSpecialTokens`). `detectLanguage`
-    /// pairs with the `.auto` sentinel so mixed RU+EN keeps auto-detecting.
+    /// pairs with the `.auto` sentinel so mixed speech keeps auto-detecting.
     static func decodingOptions(
         language: Language,
         biasTerms: [Term],
@@ -178,7 +178,7 @@ public final class WhisperKitEngine: ModelLoading, SpeechStreamingSessionCreatin
 
 extension Language {
     /// The language code passed to WhisperKit, or `nil` for the `.auto` sentinel
-    /// (which pairs with `detectLanguage` so mixed RU+EN keeps auto-detecting). Any
+    /// (which pairs with `detectLanguage` so mixed speech keeps auto-detecting). Any
     /// non-auto value is already a WhisperKit code. Internal, not private, so the
     /// mapping is pinned by a `@testable` unit test without widening the public API.
     var whisperKitLanguageCode: String? {

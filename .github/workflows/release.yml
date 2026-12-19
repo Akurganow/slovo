@@ -52,7 +52,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Single source of the test gate: the reusable workflow that also guards PRs.
+  # Single source of the gate: the reusable workflow that also guards PRs.
   test:
     uses: ./.github/workflows/swift.yml
 

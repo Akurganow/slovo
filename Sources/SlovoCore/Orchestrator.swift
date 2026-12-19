@@ -195,10 +195,10 @@ public actor Orchestrator {
 
     /// The clean → inject follow-on for a ready transcript: gathers the on-device
     /// hints, runs the cleaner, and feeds the cleaned result back through the FSM. A
-    /// cleaner error `FallbackCleaner` does not catch feeds the spoken transcript instead.
+    /// cleaner error `FallbackCleaner` does not catch feeds the raw transcript instead.
     /// Its own method so the effect switch stays cohesive.
     private func cleanAndContinue(transcript: String) async {
-        // Deliberate pass-through, not a cleanup: cleanup-off forwards the raw
+        // Deliberate pass-through, not a cleanup: raw mode forwards the raw
         // transcript untouched and never consults the session mode, so translation
         // is suppressed too (the `.clean` effect over-promises here by design).
         guard sessionSettings.cleanup.runsCleaner else {
@@ -220,7 +220,7 @@ public actor Orchestrator {
             recordTermMisses(raw: transcript, cleaned: cleaned)
             await handle(.cleaned(cleaned))
         } catch {
-            // An error `FallbackCleaner` does not catch still keeps the spoken words.
+            // An error `FallbackCleaner` does not catch still keeps the raw transcript.
             Self.diagnosticLog.error("cleanup.failure kind=unexpected")
             deps.reportStatus(.cleanupUnavailableInsertedAsSpoken)
             await handle(.cleaned(transcript))
@@ -408,7 +408,7 @@ public actor Orchestrator {
         let vocabulary = deps.personalization.vocabulary()
         sessionVocabulary = vocabulary
         // The switch gates only what reaches the recognizer; cleanup keeps the full
-        // vocabulary. A prompted model can transcribe the glossary on a speech-free
+        // vocabulary. A prompted model can transcribe the vocabulary on a speech-free
         // hold, text the empty-transcript rule cannot catch (docs/release-checklist.md,
         // on-device gate).
         let speechBiasTerms = sessionSettings.usesVocabularyBias ? vocabulary : []
