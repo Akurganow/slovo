@@ -20,6 +20,8 @@ paths:
   - "Sources/SlovoCore/MenuBar/RestingGlyph.swift"
   - "README.md"
   - "Sources/slovo/Settings/GeneralSettingsPane.swift"
+  - "Sources/slovo/AppDelegate+Glyph.swift"
+  - "Sources/SlovoCore/Store/AppStoreEffects.swift"
 globs:
   - "Sources/SlovoCore/Hotkey/**"
   - "Sources/SlovoCore/FSM/**"
@@ -40,6 +42,8 @@ globs:
   - "Sources/SlovoCore/MenuBar/RestingGlyph.swift"
   - "README.md"
   - "Sources/slovo/Settings/GeneralSettingsPane.swift"
+  - "Sources/slovo/AppDelegate+Glyph.swift"
+  - "Sources/SlovoCore/Store/AppStoreEffects.swift"
 ---
 
 # Contracts: hotkey, dictation, recognition, audio and sound cues

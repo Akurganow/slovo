@@ -5,11 +5,15 @@ paths:
   - ".github/**"
   - "Sources/**"
   - "Scripts/**"
+  - "Tools/**"
+  - "Tests/**"
 globs:
   - "**/*.md"
   - ".github/**"
   - "Sources/**"
   - "Scripts/**"
+  - "Tools/**"
+  - "Tests/**"
 ---
 
 # Claims: what a sentence about an outside system rests on

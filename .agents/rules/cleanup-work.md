@@ -38,6 +38,6 @@ How to change the cleanup prompt, its examples or the cleanup benchmark, and how
 
 ## Samples and thresholds
 
-- The samples together, and every pass rule, cover mixed speech in several languages and scripts.
+- The samples together cover mixed speech in several languages and scripts, and a sample in any language counts in the pass rules like any other.
 - Benchmark samples follow `Benchmarks/cleanup/README.md`: the raw transcript is in the form the recognizer outputs, and every reference belongs to one writing style.
-- A threshold in a cleanup benchmark check comes from measured cleanup answers. State the measurement beside it.
+- A threshold in a cleanup benchmark check states its basis beside it: the measured cleanup answers it comes from, or the policy that sets it.

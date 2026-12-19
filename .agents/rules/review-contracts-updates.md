@@ -7,6 +7,7 @@ paths:
   - "Sources/slovo/UpdaterCoordinator.swift"
   - "Sources/slovo/AppDelegate+UpdateMenu.swift"
   - "Sources/slovo/Settings/GeneralSettingsPane.swift"
+  - "Sources/slovo/DictationMenuBuilder.swift"
 globs:
   - "Sources/SlovoCore/Update/**"
   - "Sources/SlovoCore/MenuBar/UpdateRowItem.swift"
@@ -14,6 +15,7 @@ globs:
   - "Sources/slovo/UpdaterCoordinator.swift"
   - "Sources/slovo/AppDelegate+UpdateMenu.swift"
   - "Sources/slovo/Settings/GeneralSettingsPane.swift"
+  - "Sources/slovo/DictationMenuBuilder.swift"
 ---
 
 # Contracts: the updater and its menu row
