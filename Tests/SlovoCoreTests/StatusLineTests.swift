@@ -28,6 +28,17 @@ struct StatusLineTests {
         }
     }
 
+    /// Only "Keyboard Control Denied" offers the request row, so the dictation menu
+    /// shows a way to grant the permission exactly while the line names it.
+    /// Stated sensitivity: return false for every line, or true for another
+    /// message → RED.
+    @Test
+    func onlyKeyboardControlDeniedOffersTheRequest() {
+        #expect(StatusLine.message(.accessibilityDenied).offersKeyboardControlRequest)
+        #expect(!StatusLine.idle.offersKeyboardControlRequest)
+        #expect(!StatusLine.message(.injectionFailed).offersKeyboardControlRequest)
+    }
+
     /// Only a line that shows a persistent notice counts as one, so a flash's reset
     /// keeps "Sound Not Muted" and still clears "Inserted as Spoken".
     /// Stated sensitivity: return false for every line, or true for every message

@@ -28,6 +28,7 @@ struct DictationMenuBuilder {
         // away from fn cannot leave the open-time re-sync holding a row that is no
         // longer in any menu.
         target.fnConflictMenuItem = nil
+        target.keyboardControlRequestMenuItem = nil
         var statusItem = NSMenuItem()
         // The config arguments exceed the strict 160-char line, so the call
         // is multiline per multiline_arguments_brackets.
@@ -42,7 +43,7 @@ struct DictationMenuBuilder {
             playsDictationSoundCues: input.playsDictationSoundCues,
             rows: rows
         ) {
-            if let entry = render(item, into: menu, input: input) {
+            if let entry = render(item, into: menu, input: input, rows: rows) {
                 statusItem = entry
             }
         }
@@ -51,7 +52,12 @@ struct DictationMenuBuilder {
 
     /// Adds one item to the menu and returns the status row, which `make` hands back.
     /// Holds the per-item switch so `make` stays within `function_body_length`.
-    private func render(_ item: DictationMenuItem, into menu: NSMenu, input: DictationMenuInput) -> NSMenuItem? {
+    private func render(
+        _ item: DictationMenuItem,
+        into menu: NSMenu,
+        input: DictationMenuInput,
+        rows: DictationMenuRows
+    ) -> NSMenuItem? {
         let hotkeys = input.hotkeyConfiguration
         var statusItem: NSMenuItem?
         switch item {
@@ -64,6 +70,7 @@ struct DictationMenuBuilder {
             let entry = disabled(title)
             statusItem = entry
             menu.addItem(entry)
+            menu.addItem(makeKeyboardControlRequestItem(shown: rows.offersKeyboardControlRequest))
             if hotkeys.usesFnKey {
                 menu.addItem(makeFnConflictItem())
             }
@@ -167,6 +174,15 @@ struct DictationMenuBuilder {
         let item = disabled(DictationMenu.fnConflictRemedy)
         item.isHidden = true
         target.fnConflictMenuItem = item
+        return item
+    }
+
+    /// The one persistent keyboard control request row, directly under the status line
+    /// that names the denial. The rows' verdict seeds it; the status listener follows it.
+    private func makeKeyboardControlRequestItem(shown: Bool) -> NSMenuItem {
+        let item = target.actionItem(AppDelegate.keyboardControlRequestTitle, #selector(AppDelegate.openAccessibilitySettings))
+        item.isHidden = !shown
+        target.keyboardControlRequestMenuItem = item
         return item
     }
 

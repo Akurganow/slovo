@@ -56,6 +56,24 @@ struct DictationMenuHeaderRowTests {
         }
     }
 
+    /// The keyboard control request row makes the setup menu's request and shows only
+    /// while the rows say the status offers it.
+    /// Stated sensitivity: the row is not built, loses its action or target, or ignores
+    /// the rows' verdict → RED.
+    @Test
+    func keyboardControlRequestRowFollowsTheRows() throws {
+        let shell = AppShellFixture()
+
+        let hidden = shell.buildMenu(offersKeyboardControlRequest: false).menu
+        let row = try #require(hidden.item(exactly: "Request Keyboard Control Access"))
+        #expect(row.isHidden)
+        #expect(row.action == #selector(AppDelegate.openAccessibilitySettings))
+        #expect(row.target === shell.app)
+
+        let shown = shell.buildMenu(offersKeyboardControlRequest: true).menu
+        #expect(shown.item(exactly: "Request Keyboard Control Access")?.isHidden == false)
+    }
+
     /// The translate hint is a disabled row with no action.
     /// Stated sensitivity: the hint arm is emptied so no hint row exists, or the hint
     /// becomes clickable (enabled or given an action) → RED.
@@ -69,13 +87,14 @@ struct DictationMenuHeaderRowTests {
         #expect(hint.action == nil)
     }
 
-    /// The header rows keep their order, checked by item identity: the fn-conflict row
-    /// follows the status line, the translate hint follows the fn row, and the update
-    /// row follows the hint.
-    /// Stated sensitivity: the fn row moves away from the status line, the update row
-    /// moves into the status arm, the update row is added before the hint, or the
-    /// delegate's stored fn-conflict or update row is not the item placed in the
-    /// menu → RED.
+    /// The header rows keep their order, checked by item identity: the keyboard control
+    /// request row follows the status line it answers, the fn-conflict row follows the
+    /// request row, the translate hint follows the fn row, and the update row follows
+    /// the hint.
+    /// Stated sensitivity: the request or fn row moves away from the status line, the
+    /// update row moves into the status arm, the update row is added before the hint,
+    /// or the delegate's stored request, fn-conflict or update row is not the item
+    /// placed in the menu → RED.
     @Test
     func headerRowsKeepTheirOrder() throws {
         let shell = AppShellFixture()
@@ -83,10 +102,12 @@ struct DictationMenuHeaderRowTests {
         let items = built.menu.items
 
         let statusIndex = try #require(items.firstIndex { $0 === built.statusItem })
+        let requestRow = try #require(shell.app.keyboardControlRequestMenuItem)
         let fnRow = try #require(shell.app.fnConflictMenuItem)
         let updateRow = try #require(shell.app.updateMenuItem)
-        #expect(items[statusIndex + 1] === fnRow)
-        #expect(items[statusIndex + 2].title == "Add ⌃ to translate")
-        #expect(items[statusIndex + 3] === updateRow)
+        #expect(items[statusIndex + 1] === requestRow)
+        #expect(items[statusIndex + 2] === fnRow)
+        #expect(items[statusIndex + 3].title == "Add ⌃ to translate")
+        #expect(items[statusIndex + 4] === updateRow)
     }
 }

@@ -128,7 +128,8 @@ tuned.
   Settings lists keyboard control as **Accessibility** before macOS 27, and as
   **Device Control and Data Access** on macOS 27.0.1 (that release's System
   Settings strings). The **Request Keyboard Control Access** row asks macOS for
-  it and, when macOS shows no prompt, opens that list.
+  it and, when macOS shows no prompt, opens that list. The same row appears
+  under **Keyboard Control Denied** when the permission is turned off later.
   Input Monitoring may be requested only as a targeted hotkey recovery step if
   the event tap cannot start.
 - An OpenRouter API key for cleanup (optional — without one, Slovo still

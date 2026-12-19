@@ -75,16 +75,19 @@ public struct DictationMenuCleanupConfiguration: Equatable, Sendable {
     }
 }
 
-/// The two header rows that follow live state rather than configuration: the status
-/// line the user is looking at, and whether macOS also claims the fn key. One value
-/// keeps `items` at five parameters.
+/// The header rows that follow live state rather than configuration: the status
+/// line the user is looking at, whether macOS also claims the fn key, and whether
+/// the line offers the keyboard control request. One value keeps `items` at five
+/// parameters.
 public struct DictationMenuRows: Equatable, Sendable {
     public let statusLine: String
     public let isFnKeySystemAssigned: Bool
+    public let offersKeyboardControlRequest: Bool
 
-    public init(statusLine: String, isFnKeySystemAssigned: Bool) {
+    public init(statusLine: String, isFnKeySystemAssigned: Bool, offersKeyboardControlRequest: Bool) {
         self.statusLine = statusLine
         self.isFnKeySystemAssigned = isFnKeySystemAssigned
+        self.offersKeyboardControlRequest = offersKeyboardControlRequest
     }
 }
 

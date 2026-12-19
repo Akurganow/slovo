@@ -36,7 +36,7 @@ struct DictationMenuTests {
             ),
             mutesSystemAudioWhileDictating: mute,
             playsDictationSoundCues: soundCues,
-            rows: DictationMenuRows(statusLine: statusLine, isFnKeySystemAssigned: fnAssigned)
+            rows: DictationMenuRows(statusLine: statusLine, isFnKeySystemAssigned: fnAssigned, offersKeyboardControlRequest: false)
         )
     }
 
