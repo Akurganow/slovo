@@ -34,11 +34,7 @@ struct DictationSoundCueConfigTests {
     /// pre-feature install; requiring it rejects the fixture and loses the stored language.
     @Test
     func legacyConfigWithoutTheWireKeyDefaultsOnWithoutResettingOtherFields() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(),
-        ])
-
-        let loaded = ConfigStore.load(from: defaults)
+        let loaded = try ConfigFixtures.loadConfigData()
 
         #expect(loaded.playsDictationSoundCues)
         #expect(loaded.language == .ru, "the legacy blob must decode instead of falling back to all defaults")

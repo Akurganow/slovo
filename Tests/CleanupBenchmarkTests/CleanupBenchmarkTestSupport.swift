@@ -13,7 +13,7 @@ actor RecordingCleaner: Cleaner {
         self.output = output
     }
 
-    func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext) async throws -> String {
+    func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext, hints: CleanupHints) async throws -> String {
         inputs.append(raw)
         models.append(config.model)
         return output
@@ -95,7 +95,7 @@ final class Gate: Sendable {
 }
 
 struct ThrowingSensitiveCleaner: Cleaner {
-    func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext) async throws -> String {
+    func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext, hints: CleanupHints) async throws -> String {
         throw SensitiveError(payload: "\(raw)-S3NT1NEL-KEY")
     }
 }
@@ -189,7 +189,7 @@ struct CountingCleaner: Cleaner {
     /// Fails with a provider error instead of answering while it returns true.
     var fails: @Sendable () -> Bool = { false }
 
-    func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext) async throws -> String {
+    func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext, hints: CleanupHints) async throws -> String {
         called()
         if fails() {
             throw SensitiveError(payload: "provider down")

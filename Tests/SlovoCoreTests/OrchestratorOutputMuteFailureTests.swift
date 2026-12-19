@@ -9,8 +9,6 @@ import SlovoTestSupport
 // records on; a failed restore is reported after its transition's other effects.
 @Suite("Orchestrator output mute failures")
 struct OrchestratorOutputMuteFailureTests {
-    private static let prior = PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-
     private static func orchestrator(
         audio: FakeSystemAudioController,
         cues: FakeDictationCueController,
@@ -19,14 +17,11 @@ struct OrchestratorOutputMuteFailureTests {
     ) -> Orchestrator {
         let state = AppState(config: Config(mutesSystemAudioWhileDictating: true), isOpenRouterKeyPresent: true)
         return PipelineFactory.makeOrchestrator(
-            dependencies: Dependencies(
-                transcriber: FakeTranscriber(outcome: .success("hi")),
+            dependencies: .fakes(
                 cleaner: FakeCleaner(outcome: .success("HI")),
                 injector: injector,
-                personalization: FakePersonalizationSource(terms: []),
                 audio: audio,
-                recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-                cueController: cues,
+                cues: cues,
                 log: RedactionSafeLog(subsystem: "slovo", category: "orch-mute-failure-test"),
                 settings: FakeSettingsSource(state.dictationSettings).provider,
                 statusReporter: statusReporter
@@ -48,15 +43,13 @@ struct OrchestratorOutputMuteFailureTests {
             audio: FakeSystemAudioController(mute: .fails), cues: cues, injector: injector
         ) { status in reported.withLock { $0.append(status) } }
 
-        await orchestrator.handle(.startRequested)
-        await orchestrator.awaitReadinessCue()
+        await orchestrator.startHold()
 
         #expect(reported.withLock { $0 } == [.outputMuteFailed], "a failed mute must be reported before key-up")
         #expect(cues.playedCues == [.start, .error], "its Error must be queued while the key is held; got \(cues.playedCues)")
         #expect(await orchestrator.currentState() == .recording, "a failed mute must not stop the recording")
 
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
+        await orchestrator.releaseHold()
 
         #expect(injector.calls == ["HI"], "the dictation must still insert its text; got \(injector.calls)")
         #expect(reported.withLock { $0 } == [.outputMuteFailed], "the failed mute must be reported exactly once")
@@ -75,10 +68,7 @@ struct OrchestratorOutputMuteFailureTests {
             reported.withLock { $0.append(status) }
         }
 
-        await orchestrator.handle(.startRequested)
-        await orchestrator.awaitReadinessCue()
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
+        await orchestrator.dictatePastReadinessCue()
 
         #expect(audio.muteCount == 1, "the mute must have been attempted")
         #expect(reported.withLock { $0 }.isEmpty, "no lever is not a failure; got \(reported.withLock { $0 })")
@@ -95,13 +85,10 @@ struct OrchestratorOutputMuteFailureTests {
         let cues = FakeDictationCueController()
         let injector = FakeInjector(outcome: .success)
         let orchestrator = Self.orchestrator(
-            audio: FakeSystemAudioController(mute: .returns(Self.prior), restoreFails: true), cues: cues, injector: injector
+            audio: FakeSystemAudioController(mute: .returns(.fakeDevice42), restoreFails: true), cues: cues, injector: injector
         ) { status in reported.withLock { $0.append(status) } }
 
-        await orchestrator.handle(.startRequested)
-        await orchestrator.awaitReadinessCue()
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
+        await orchestrator.dictatePastReadinessCue()
 
         #expect(reported.withLock { $0 } == [.outputRestoreFailed], "a failed restore must be reported")
         #expect(cues.playedCues == [.start, .end, .error], "Error must follow End; got \(cues.playedCues)")
@@ -117,11 +104,10 @@ struct OrchestratorOutputMuteFailureTests {
         let reported = Mutex<[StatusMessage]>([])
         let cues = FakeDictationCueController()
         let orchestrator = Self.orchestrator(
-            audio: FakeSystemAudioController(mute: .returns(Self.prior), restoreFails: true), cues: cues
+            audio: FakeSystemAudioController(mute: .returns(.fakeDevice42), restoreFails: true), cues: cues
         ) { status in reported.withLock { $0.append(status) } }
 
-        await orchestrator.handle(.startRequested)
-        await orchestrator.awaitReadinessCue()
+        await orchestrator.startHold()
         await orchestrator.handle(.cancelRequested)
 
         #expect(reported.withLock { $0 } == [.outputRestoreFailed], "a failed restore must be reported on a cancel too")

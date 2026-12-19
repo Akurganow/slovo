@@ -111,12 +111,7 @@ struct ConfigStoreTests {
     /// Stated sensitivity: drop `StoredAsr.backend`, or change its value → RED.
     @Test
     func savedConfigWritesTheWhisperKitBackendKey() throws {
-        let defaults = FakeUserDefaults()
-
-        try ConfigStore.save(.defaults, to: defaults)
-
-        let raw = try #require(defaults.data(forKey: ConfigStore.defaultKey))
-        let object = try #require(JSONSerialization.jsonObject(with: raw) as? [String: Any])
+        let object = try ConfigFixtures.savedObject(.defaults)
         #expect((object["asr"] as? [String: Any])?["backend"] as? String == "whisperkit")
     }
 

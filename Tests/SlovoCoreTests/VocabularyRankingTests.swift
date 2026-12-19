@@ -9,10 +9,28 @@ import Testing
 // vocabulary. Spec section "Ranking".
 @Suite("Vocabulary bias ranking")
 struct VocabularyRankingTests {
-    private static func openStore() throws -> (pool: DatabasePool, teardown: () -> Void) {
-        let path = TempDatabase.freshPath()
-        let pool = try PersonalizationDatabase.open(at: path, passphrase: TempDatabase.passphrase)
-        return (pool, { TempDatabase.remove(at: path) })
+    /// "stable" at weight 2 and "missed" at weight 1, with one recent miss of "missed".
+    private static func openPoolWithARecentMiss() async throws -> (pool: DatabasePool, teardown: () -> Void) {
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
+        do {
+            try GRDBPersonalizationSource(database: pool).addVocabulary([
+                VocabularyRecord(term: "stable", category: "term", weight: 2),
+                VocabularyRecord(term: "missed", category: "term", weight: 1),
+            ])
+        } catch {
+            teardown()
+            throw error
+        }
+        await GRDBTermMissStore(database: pool).recordMisses(["missed"])
+        return (pool, teardown)
+    }
+
+    /// `vocabulary()` read through a source whose log lines are captured.
+    private static func loggedVocabulary(_ pool: DatabasePool) -> (terms: [Term], events: [String]) {
+        var events: [String] = []
+        let log = RedactionSafeLog(subsystem: "test", category: "ranking") { events.append($0) }
+        let terms = GRDBPersonalizationSource(database: pool, log: log).vocabulary()
+        return (terms, events)
     }
 
     /// A recent miss lifts a weight-1 term over a weight-2 peer, and the read
@@ -24,17 +42,10 @@ struct VocabularyRankingTests {
     /// `log.event` → the line assertion → RED.
     @Test
     func recentMissReordersTheRead() async throws {
-        let (pool, teardown) = try Self.openStore()
+        let (pool, teardown) = try await Self.openPoolWithARecentMiss()
         defer { teardown() }
-        try GRDBPersonalizationSource(database: pool).addVocabulary([
-            VocabularyRecord(term: "stable", category: "term", weight: 2),
-            VocabularyRecord(term: "missed", category: "term", weight: 1),
-        ])
-        await GRDBTermMissStore(database: pool).recordMisses(["missed"])
-        var events: [String] = []
-        let log = RedactionSafeLog(subsystem: "test", category: "ranking") { events.append($0) }
-
-        let terms = GRDBPersonalizationSource(database: pool, log: log).vocabulary().map(\.term)
+        let (vocabulary, events) = Self.loggedVocabulary(pool)
+        let terms = vocabulary.map(\.term)
 
         #expect(terms == ["missed", "stable"])
         // Both terms move (they swap), over the single stored event.
@@ -55,7 +66,7 @@ struct VocabularyRankingTests {
     /// reversed → RED.
     @Test
     func brokenEventsTableDegradesToWeightOrder() throws {
-        let (pool, teardown) = try Self.openStore()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
         try GRDBPersonalizationSource(database: pool).addVocabulary([
             VocabularyRecord(term: "alpha", category: "term", weight: 1),
@@ -66,10 +77,8 @@ struct VocabularyRankingTests {
             VocabularyRecord(term: "Bravo", category: "term", weight: 3),
         ])
         try pool.write { db in try db.execute(sql: "DROP TABLE term_misses") }
-        var events: [String] = []
-        let log = RedactionSafeLog(subsystem: "test", category: "ranking") { events.append($0) }
-
-        let terms = GRDBPersonalizationSource(database: pool, log: log).vocabulary().map(\.term)
+        let (vocabulary, events) = Self.loggedVocabulary(pool)
+        let terms = vocabulary.map(\.term)
 
         #expect(terms == ["zulu", "Bravo", "bravo", "charlie", "delta", "alpha"])
         // Degrading silently would hide a broken feedback loop indefinitely.
@@ -84,16 +93,13 @@ struct VocabularyRankingTests {
     /// and no `vocabulary read failed` → RED.
     @Test
     func failedVocabularyReadLogsTheFailure() throws {
-        let (pool, teardown) = try Self.openStore()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
         try GRDBPersonalizationSource(database: pool).addVocabulary([
             VocabularyRecord(term: "alpha", category: "term", weight: 1),
         ])
         try pool.write { db in try db.execute(sql: "DROP TABLE vocabulary") }
-        var events: [String] = []
-        let log = RedactionSafeLog(subsystem: "test", category: "ranking") { events.append($0) }
-
-        let terms = GRDBPersonalizationSource(database: pool, log: log).vocabulary()
+        let (terms, events) = Self.loggedVocabulary(pool)
 
         #expect(terms.isEmpty)
         #expect(events == ["vocabulary read failed"])
@@ -105,13 +111,8 @@ struct VocabularyRankingTests {
     /// the missed term leads there as well → RED.
     @Test
     func allVocabularyKeepsWeightOrder() async throws {
-        let (pool, teardown) = try Self.openStore()
+        let (pool, teardown) = try await Self.openPoolWithARecentMiss()
         defer { teardown() }
-        try GRDBPersonalizationSource(database: pool).addVocabulary([
-            VocabularyRecord(term: "stable", category: "term", weight: 2),
-            VocabularyRecord(term: "missed", category: "term", weight: 1),
-        ])
-        await GRDBTermMissStore(database: pool).recordMisses(["missed"])
 
         let rows = try GRDBPersonalizationSource(database: pool).allVocabulary().map(\.term)
 

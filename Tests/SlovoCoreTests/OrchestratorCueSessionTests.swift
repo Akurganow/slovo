@@ -20,9 +20,7 @@ struct OrchestratorCueSessionTests {
             dependencies: Self.deps(transcript: "hi", cues: cues)
         )
 
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
+        await orchestrator.dictate()
 
         #expect(await orchestrator.currentState() == .idle, "the dictation must finish")
         #expect(cues.events.contains(.endSession),
@@ -51,21 +49,12 @@ struct OrchestratorCueSessionTests {
                 "a cancelled dictation must close its cue session; got \(cues.events)")
     }
 
-    /// Dependencies with the seam fakes, mirroring the sibling orchestrator suites.
     private static func deps(transcript: String, cues: FakeDictationCueController) -> Dependencies {
-        Dependencies(
+        .fakes(
             transcriber: FakeTranscriber(outcome: .success(transcript)),
             cleaner: FakeCleaner(outcome: .success("cleaned")),
-            injector: FakeInjector(outcome: .success),
-            personalization: FakePersonalizationSource(terms: []),
-            audio: FakeSystemAudioController(
-                muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-            ),
-            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            cueController: cues,
-            log: RedactionSafeLog(subsystem: "slovo", category: "cue-session-test"),
-            settings: FakeSettingsSource().provider,
-            statusReporter: { _ in }
+            cues: cues,
+            log: RedactionSafeLog(subsystem: "slovo", category: "cue-session-test")
         )
     }
 }

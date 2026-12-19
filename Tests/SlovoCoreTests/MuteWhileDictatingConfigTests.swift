@@ -40,11 +40,7 @@ struct MuteWhileDictatingConfigTests {
     ///     satisfy the mute assert for the WRONG reason — the field never decoded.
     @Test
     func absentMutesFieldDefaultsToTrue() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(),
-        ])
-
-        let loaded = ConfigStore.load(from: defaults)
+        let loaded = try ConfigFixtures.loadConfigData()
 
         // The fixture encodes language "ru" (≠ the .auto default), proving the blob
         // actually decoded rather than falling back to defaults.

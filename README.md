@@ -118,7 +118,7 @@ tuned.
   downloads, and a downloaded update switches the status bar glyph to `Ⱀ` and
   offers **Update Ready — v…** / **Restart**. The **Automatically Install Updates** switch
   (Settings → General, on by default) turns scheduled checking off.
-- Strict Swift build, test, concurrency, lint, and ast-grep rule checks.
+- Strict Swift build, test, concurrency, lint, ast-grep rule and duplicate-code checks.
 
 ## Requirements
 

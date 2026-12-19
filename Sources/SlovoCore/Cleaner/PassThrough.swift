@@ -6,7 +6,8 @@ public struct PassThrough: Cleaner {
     public func clean(
         _ raw: String,
         config: CleanupConfig,
-        context: PersonalizationContext
+        context: PersonalizationContext,
+        hints: CleanupHints
     ) async throws -> String {
         raw
     }

@@ -165,11 +165,7 @@ struct CleanupBenchmarkOutputsFileTests {
         _ = await fixture.run(arguments)
         #expect(fixture.cleaned == 2)
         let requests = fixture.transport.recorded().count
-        fixture.files.withLock { files in
-            let edited = String(decoding: files["samples.json"] ?? Data(), as: UTF8.self)
-                .replacingOccurrences(of: "Проверь latency на staging.", with: "Проверь latency на production.")
-            files["samples.json"] = Data(edited.utf8)
-        }
+        fixture.edit("samples.json", replacing: "Проверь latency на staging.", with: "Проверь latency на production.")
 
         let result = await fixture.run(arguments)
 
@@ -191,20 +187,14 @@ struct CleanupBenchmarkOutputsFileTests {
         let arguments = ["--providers", "openrouter:good", "--judge", "--outputs-file", "out.jsonl"]
         _ = await fixture.run(arguments)
         let decisionsBefore = fixture.transport.requestCount(path: "/api/alpha/decisions")
-        fixture.files.withLock { files in
-            let edited = String(decoding: files["samples.json"] ?? Data(), as: UTF8.self)
-                .replacingOccurrences(of: #""casual": ["Hello there."]"#, with: #""casual": ["Hi there."]"#)
-            files["samples.json"] = Data(edited.utf8)
-        }
+        fixture.edit("samples.json", replacing: #""casual": ["Hello there."]"#, with: #""casual": ["Hi there."]"#)
 
         let result = await fixture.run(arguments)
 
         #expect(result.exitCode == 0)
         #expect(fixture.cleaned == 2)
         #expect(fixture.transport.requestCount(path: "/api/alpha/decisions") - decisionsBefore == 6)
-        let file = try #require(fixture.file("out.jsonl"))
-        let last = try #require(String(decoding: file, as: UTF8.self).split(separator: "\n").last)
-        let object = try #require(JSONSerialization.jsonObject(with: Data(last.utf8)) as? [String: Any])
+        let object = try fixture.lastOutputLine("out.jsonl")
         #expect((object["fuzzy"] as? Double ?? 1) < 1)
     }
 
@@ -221,10 +211,7 @@ struct CleanupBenchmarkOutputsFileTests {
         func fuzzy(style: String) async throws -> Double {
             let path = "\(style).jsonl"
             _ = await fixture.run(["--providers", "openrouter:good", "--style", style, "--outputs-file", path])
-            let file = try #require(fixture.file(path))
-            let last = try #require(String(decoding: file, as: UTF8.self).split(separator: "\n").last)
-            let object = try #require(JSONSerialization.jsonObject(with: Data(last.utf8)) as? [String: Any])
-            return try #require(object["fuzzy"] as? Double)
+            return try #require(try fixture.lastOutputLine(path)["fuzzy"] as? Double)
         }
 
         #expect(try await fuzzy(style: "casual") == 1)
@@ -240,21 +227,13 @@ struct CleanupBenchmarkOutputsFileTests {
         let fixture = try DriverFixture()
         let arguments = ["--providers", "openrouter:good", "--judge", "--outputs-file", "out.jsonl"]
         func setAlternative(_ text: String) {
-            fixture.files.withLock { files in
-                let edited = String(decoding: files["samples.json"] ?? Data(), as: UTF8.self)
-                    .replacingOccurrences(of: #""casual": ["Hello there."]"#, with: #""casual": ["Hello there.", "\#(text)"]"#)
-                files["samples.json"] = Data(edited.utf8)
-            }
+            fixture.edit("samples.json", replacing: #""casual": ["Hello there."]"#, with: #""casual": ["Hello there.", "\#(text)"]"#)
         }
         setAlternative("Hi there.")
         _ = await fixture.run(arguments)
         let decisionsBefore = fixture.transport.requestCount(path: "/api/alpha/decisions")
         let embeddingsBefore = fixture.transport.requestCount(path: "/api/v1/embeddings")
-        fixture.files.withLock { files in
-            let edited = String(decoding: files["samples.json"] ?? Data(), as: UTF8.self)
-                .replacingOccurrences(of: "Hi there.", with: "Hey there.")
-            files["samples.json"] = Data(edited.utf8)
-        }
+        fixture.edit("samples.json", replacing: "Hi there.", with: "Hey there.")
 
         let result = await fixture.run(arguments)
 
@@ -262,9 +241,7 @@ struct CleanupBenchmarkOutputsFileTests {
         #expect(fixture.cleaned == 2)
         #expect(fixture.transport.requestCount(path: "/api/alpha/decisions") == decisionsBefore)
         #expect(fixture.transport.requestCount(path: "/api/v1/embeddings") > embeddingsBefore)
-        let file = try #require(fixture.file("out.jsonl"))
-        let last = try #require(String(decoding: file, as: UTF8.self).split(separator: "\n").last)
-        let object = try #require(JSONSerialization.jsonObject(with: Data(last.utf8)) as? [String: Any])
+        let object = try fixture.lastOutputLine("out.jsonl")
         #expect(object["jev"] is Double)
         #expect(object["embedding"] is Double)
     }
@@ -277,9 +254,7 @@ struct CleanupBenchmarkOutputsFileTests {
         let fixture = try DriverFixture()
         let arguments = ["--providers", "openrouter:good", "--judge", "--outputs-file", "out.jsonl"]
         _ = await fixture.run(arguments)
-        let lines = String(decoding: try #require(fixture.file("out.jsonl")), as: UTF8.self).split(separator: "\n")
-        let rewritten = try lines.map { line -> String in
-            var object = try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any] ?? [:]
+        try fixture.rewriteOutputs { object in
             if object["sampleId"] as? String == "one" {
                 object["output"] = ""
                 object["fuzzy"] = 0
@@ -288,9 +263,7 @@ struct CleanupBenchmarkOutputsFileTests {
                 object["jevQuestions"] = [String: [Double]]()
                 object["failures"] = ["empty-output"]
             }
-            return String(decoding: try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]), as: UTF8.self)
         }
-        fixture.files.withLock { $0["out.jsonl"] = Data((rewritten.joined(separator: "\n") + "\n").utf8) }
         let decisionsBefore = fixture.transport.requestCount(path: "/api/alpha/decisions")
 
         let result = await fixture.run(arguments)
@@ -309,13 +282,7 @@ struct CleanupBenchmarkOutputsFileTests {
         let fixture = try DriverFixture()
         let arguments = ["--providers", "openrouter:good", "--outputs-file", "out.jsonl"]
         _ = await fixture.run(arguments)
-        let lines = String(decoding: try #require(fixture.file("out.jsonl")), as: UTF8.self).split(separator: "\n")
-        let rewritten = try lines.map { line -> String in
-            var object = try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any] ?? [:]
-            object["promptSHA256"] = "another-prompt"
-            return String(decoding: try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]), as: UTF8.self)
-        }
-        fixture.files.withLock { $0["out.jsonl"] = Data((rewritten.joined(separator: "\n") + "\n").utf8) }
+        try fixture.rewriteOutputs { $0["promptSHA256"] = "another-prompt" }
         let cleaned = fixture.cleaned
 
         let result = await fixture.run(arguments)
@@ -370,12 +337,7 @@ struct CleanupBenchmarkOutputsFileTests {
         _ = await fixture.run(arguments)
         #expect(fixture.cleaned == 2)
         let decisionsBefore = fixture.transport.requestCount(path: "/api/alpha/decisions")
-        fixture.files.withLock { files in
-            let path = CleanupBenchmarkJudgeSettings.defaultPath
-            let settings = String(decoding: files[path] ?? Data(), as: UTF8.self)
-                .replacingOccurrences(of: #""repeats": 3"#, with: #""repeats": 2"#)
-            files[path] = Data(settings.utf8)
-        }
+        fixture.edit(CleanupBenchmarkJudgeSettings.defaultPath, replacing: #""repeats": 3"#, with: #""repeats": 2"#)
 
         let result = await fixture.run(arguments)
 
@@ -528,5 +490,34 @@ struct CleanupBenchmarkOutputsFileTests {
         #expect(fixture.cleaned == 2)
         let row = try #require(fromOlderFile.stdout.split(separator: "\n").first { $0.hasPrefix("fake:good,") })
         #expect(row.hasSuffix(",1.000,,,"))
+    }
+}
+
+private extension DriverFixture {
+    /// Replaces every `target` in the fixture file at `path` with `replacement`.
+    func edit(_ path: String, replacing target: String, with replacement: String) {
+        files.withLock { files in
+            let edited = String(decoding: files[path] ?? Data(), as: UTF8.self)
+                .replacingOccurrences(of: target, with: replacement)
+            files[path] = Data(edited.utf8)
+        }
+    }
+
+    /// The last line of the outputs file at `path`, decoded.
+    func lastOutputLine(_ path: String) throws -> [String: Any] {
+        let file = try #require(self.file(path))
+        let last = try #require(String(decoding: file, as: UTF8.self).split(separator: "\n").last)
+        return try #require(JSONSerialization.jsonObject(with: Data(last.utf8)) as? [String: Any])
+    }
+
+    /// Rewrites every line of `out.jsonl` through `change`.
+    func rewriteOutputs(_ change: (inout [String: Any]) -> Void) throws {
+        let lines = String(decoding: try #require(file("out.jsonl")), as: UTF8.self).split(separator: "\n")
+        let rewritten = try lines.map { line -> String in
+            var object = try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any] ?? [:]
+            change(&object)
+            return String(decoding: try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]), as: UTF8.self)
+        }
+        files.withLock { $0["out.jsonl"] = Data((rewritten.joined(separator: "\n") + "\n").utf8) }
     }
 }

@@ -49,12 +49,7 @@ struct TranslateKeyConfigTests {
     /// key → RED.
     @Test
     func savedConfigCarriesBothTranslateKeysOnTheWire() throws {
-        let defaults = FakeUserDefaults()
-
-        try ConfigStore.save(.defaults, to: defaults)
-
-        let data = try #require(defaults.data(forKey: ConfigStore.defaultKey))
-        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let object = try ConfigFixtures.savedObject(.defaults)
         #expect(object["translateTrigger"] as? String == "control")
         #expect(object["translateKeyIsAdditional"] as? Bool == true)
     }
@@ -67,11 +62,7 @@ struct TranslateKeyConfigTests {
     /// reason — the language pin (fixture "ru" ≠ the `.auto` default) closes that mask.
     @Test
     func absentTranslateFieldsDecodeAsAdditionalControl() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(),
-        ])
-
-        let loaded = ConfigStore.load(from: defaults)
+        let loaded = try ConfigFixtures.loadConfigData()
 
         #expect(loaded.language == .ru, "the fixture blob must actually decode, not fall back to defaults")
         #expect(loaded.translateTrigger == .control)

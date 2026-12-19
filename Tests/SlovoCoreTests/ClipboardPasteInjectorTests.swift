@@ -204,24 +204,22 @@ struct ClipboardPasteInjectorTests {
     }
 
     /// A target whose caret never moves, so the wait lasts as long as its time source is held.
-    private static func heldInjector(
-        _ pasteboard: FakePasteboard,
-        time: FakeTimeSource
-    ) -> ClipboardPasteInjector {
-        ClipboardPasteInjector(
+    private static func heldInjector() -> (FakePasteboard, FakeTimeSource, ClipboardPasteInjector) {
+        let pasteboard = FakePasteboard(initialSnapshot: originalClip)
+        let time = FakeTimeSource(held: true, recordingInto: pasteboard)
+        let injector = ClipboardPasteInjector(
             pasteboard: pasteboard, secureInput: FakeSecureInput(values: [false]),
             keystroke: FakePasteKeystroke(outcome: .success, recordingInto: pasteboard),
             observer: observer(pasteboard, readings: [baseline], time: time)
         )
+        return (pasteboard, time, injector)
     }
 
     /// Stated sensitivity: await the wait inside `insert` → `insert` does not return while the wait is held → RED.
     /// Stated sensitivity: restore inside `insert` instead of after the wait → `.restore` is in the ops while the wait is held → RED.
     @Test
     func insertReturnsBeforeTheWaitEndsAndTheRestoreFollows() async {
-        let pasteboard = FakePasteboard(initialSnapshot: Self.originalClip)
-        let time = FakeTimeSource(held: true, recordingInto: pasteboard)
-        let injector = Self.heldInjector(pasteboard, time: time)
+        let (pasteboard, time, injector) = Self.heldInjector()
         let returned = Mutex(false)
         Task {
             try? await injector.insert(Self.transcript)
@@ -240,9 +238,7 @@ struct ClipboardPasteInjectorTests {
     /// Stated sensitivity: skip step 0, awaiting the pending task → the second sequence starts before the first restore → RED.
     @Test
     func secondInsertStartsOnlyAfterTheFirstRestore() async throws {
-        let pasteboard = FakePasteboard(initialSnapshot: Self.originalClip)
-        let time = FakeTimeSource(held: true, recordingInto: pasteboard)
-        let injector = Self.heldInjector(pasteboard, time: time)
+        let (pasteboard, time, injector) = Self.heldInjector()
         try await injector.insert(Self.transcript)
 
         let second = Task { try await injector.insert("second") }
@@ -264,9 +260,7 @@ struct ClipboardPasteInjectorTests {
     /// Stated sensitivity: let the hold ignore the closed state → the later insert clears, writes and pastes → RED.
     @Test
     func quitTakeRestoresAtOnceAndLaterInsertTouchesNothing() async throws {
-        let pasteboard = FakePasteboard(initialSnapshot: Self.originalClip)
-        let time = FakeTimeSource(held: true, recordingInto: pasteboard)
-        let injector = Self.heldInjector(pasteboard, time: time)
+        let (pasteboard, time, injector) = Self.heldInjector()
         try await injector.insert(Self.transcript)
 
         injector.takePendingRestore()

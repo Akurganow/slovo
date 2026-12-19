@@ -48,6 +48,7 @@ Each passes when `Scripts/lint.sh` prints `--- PASS: <stage>` for it.
 | `plist-lint` | `plutil -lint` parses `Resources/Info.plist` and `slovo.entitlements` |
 | `prompt-examples-schema` | `xmllint --schema` validates every file under `Sources/SlovoCore/Resources/PromptExamples` against `Lint/schemas/prompt-examples.xsd`: the root, the element order, and one non-empty text per style |
 | `ast-grep-scan` | No file under the scanned paths holds a construct that a rule under `Lint/rules/` bans. `sgconfig.yml` lists the rules, and every rule has severity `error` |
+| `jscpd-scan` | jscpd, with `.jscpd.json`, finds no clone under the paths that file names: a block of Swift code repeated token for token over at least jscpd's `min_tokens` tokens and `min_lines` lines. `jscpd --config .jscpd.json --debug` prints both values (`jscpd --help` of jscpd 5.4.4). One clone fails the stage, and so does a scan that reads no file |
 | `swiftlint-strict` | SwiftLint's command plugin lints the configuration's whole `included:` set in strict mode, `Package.swift` among it, so a warning fails |
 | `swiftlint-compiler-log` | After every Swift file under `Sources` and `Tools` is touched, a verbose build exits 0, writes its log to `.build/swiftlint-compiler.log`, and prints the modules with a compiler invocation in it. That every analyzed file has one is checked by `swiftlint-analyze` |
 | `swiftlint-analyze` | SwiftLint's analyzer rules pass in strict mode on every Swift file under `Sources` and `Tools`, and the analyzer read as many files as it was given |
@@ -56,10 +57,10 @@ Each passes when `Scripts/lint.sh` prints `--- PASS: <stage>` for it.
 
 - `bash -n` needs nothing but a shell, so it can run anywhere and be
   confirmed. `plutil -lint` and `xmllint` need macOS, not the toolchain. `ast-grep-scan`
-  needs only the ast-grep binary, at the version `.github/workflows/swift.yml`
-  installs. Every other stage needs the toolchain `CONTRIBUTING.md`,
+  and `jscpd-scan` need only the ast-grep and jscpd binaries, at the versions
+  `.github/workflows/swift.yml` installs. Every other stage needs the toolchain `CONTRIBUTING.md`,
   "Development Setup", requires.
-- `bash -n`, `plutil -lint`, `xmllint` and `ast-grep-scan` write nothing, so
+- `bash -n`, `plutil -lint`, `xmllint`, `ast-grep-scan` and `jscpd-scan` write nothing, so
   they may run in place.
 - Every other stage writes. Builds, tests and plugins write under `.build/`,
   which version control ignores. `Scripts/check-cleanup-benchmark-cli.sh`
@@ -141,6 +142,8 @@ cannot exist on a green `main`.
   parses ("What a green run does not prove", "The grammar gap of ast-grep").
   Each rule's message states the harm and the fix
   (`.agents/rules/text-residue.md`, "The fence").
+- A clone, as the `jscpd-scan` row of "Stages of `Scripts/lint.sh`" defines
+  it.
 - A `.gitignore` that would admit a seed file, a local database or key
   material. The one test under `Tests/GateChecksTests` asks git.
 - A script that does not parse, and a plist or entitlements file that does
@@ -160,6 +163,12 @@ cannot exist on a green `main`.
 - **The review contracts.** No stage checks an entry in
   the area files that `.agents/rules/review-contracts.md` lists. A reviewer reads
   the change against them.
+- **Near-miss, short and oversized clones.** jscpd matches unchanged token
+  runs only. A repeat with other names or other literals passes `jscpd-scan`
+  when no unchanged run in it reaches both minimums, and so does a repeat under
+  either minimum, a long one packed onto a few lines included. A file larger
+  than jscpd's `max_size`, which `--debug` also prints, is skipped with a
+  warning, and the stage passes. Source: a run of jscpd 5.4.4 on planted files.
 - **The grammar gap of ast-grep.** Its Swift grammar fails to parse some valid
   Swift. Known cases include an `if let x = await <expr> {` binding and a local
   `nonisolated(unsafe) let`. After such a line, a rule can stay silent for the
@@ -191,6 +200,6 @@ cannot exist on a green `main`.
   proves that toolchain only ("What a result may claim").
 
 This file describes `.github/workflows/swift.yml`, `Scripts/diagnose.sh`,
-`Scripts/lint.sh`, `sgconfig.yml`, `Lint/rules/`, `Lint/schemas/`,
+`Scripts/lint.sh`, `sgconfig.yml`, `Lint/rules/`, `Lint/schemas/`, `.jscpd.json`,
 `.github/workflows/cleanup-benchmark.yml` and the workflows they serve.
 Where CI and this file disagree, CI is right and this file is stale.

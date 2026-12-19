@@ -15,6 +15,15 @@ Requirements:
   `Scripts/diagnose.sh`. Install the version `.github/workflows/swift.yml` pins
   (`AST_GREP_VERSION`) from the [ast-grep releases](https://github.com/ast-grep/ast-grep/releases)
   and put its `ast-grep` binary on `PATH`.
+- [jscpd](https://github.com/kucherenko/jscpd), for the same script. Install the
+  version `.github/workflows/swift.yml` pins (`JSCPD_VERSION`) from the
+  [jscpd releases](https://github.com/kucherenko/jscpd/releases) and put its
+  `jscpd` binary on `PATH`.
+- [Lefthook](https://github.com/evilmartians/lefthook), which runs the hooks of
+  `lefthook.yml`: the jscpd scan before each commit that stages a Swift file.
+  Whoever commits, a person or an agent, turns it on once per clone with
+  `lefthook install` (lefthook documentation, `docs/usage/commands/install.md`,
+  tag `v2.3.3`).
 
 Install Swift package dependencies from the checked-in lockfile:
 

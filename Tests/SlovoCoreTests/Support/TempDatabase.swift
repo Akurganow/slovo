@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import SlovoCore
 
 // Per-test on-disk DB helper: NEVER `:memory:` — an on-disk file
 // exercises the migrator's create-from-empty (create-or-get) path that in-memory
@@ -11,6 +12,13 @@ enum TempDatabase {
     /// caller's `open`/migrator creates it, so create-or-get is real).
     static func freshPath() -> String {
         NSTemporaryDirectory() + "slovo-test-" + UUID().uuidString + ".sqlite"
+    }
+
+    /// A personalization database at a fresh path, and the teardown that deletes it.
+    static func openPersonalizationPool() throws -> (pool: DatabasePool, teardown: () -> Void) {
+        let path = freshPath()
+        let pool = try PersonalizationDatabase.open(at: path, passphrase: passphrase)
+        return (pool, { remove(at: path) })
     }
 
     /// Stable passphrase provider for suites that just need AN encrypted

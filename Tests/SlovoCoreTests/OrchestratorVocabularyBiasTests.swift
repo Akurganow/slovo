@@ -16,44 +16,27 @@ struct OrchestratorVocabularyBiasTests {
         Term(term: "GitHub", expansion: nil, lang: .en, weight: 1),
     ]
 
-    private static func dependencies(
-        transcriber: any Transcriber,
-        cleaner: FakeCleaner,
-        settings: DictationSettings
-    ) -> Dependencies {
-        Dependencies(
-            transcriber: transcriber,
-            cleaner: cleaner,
-            injector: FakeInjector(outcome: .success),
-            personalization: FakePersonalizationSource(terms: vocabulary),
-            audio: FakeSystemAudioController(
-                muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-            ),
-            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            cueController: FakeDictationCueController(),
-            log: RedactionSafeLog(subsystem: "slovo", category: "vocabulary-bias-test"),
-            settings: FakeSettingsSource(settings).provider
-        )
-    }
-
-    private static func makeOrchestrator(
-        transcriber: any Transcriber,
-        cleaner: FakeCleaner,
+    /// One dictation through the real transcriber over an engine that finalizes
+    /// "raw words", cleaned to "CLEANED".
+    private static func runDictation(
         usesVocabularyBias: Bool
-    ) -> Orchestrator {
+    ) async -> (engine: FakeSpeechEngine, cleaner: FakeCleaner) {
+        let engine = FakeSpeechEngine(finalize: .success("raw words"))
+        let cleaner = FakeCleaner(outcome: .success("CLEANED"))
         var config = Config()
         config.usesVocabularyBias = usesVocabularyBias
         let settings = AppState(config: config, isOpenRouterKeyPresent: true).dictationSettings
-        return PipelineFactory.makeOrchestrator(
-            dependencies: dependencies(transcriber: transcriber, cleaner: cleaner, settings: settings)
+        let orchestrator = PipelineFactory.makeOrchestrator(
+            dependencies: .fakes(
+                transcriber: TranscriberFixtures.makeTranscriber(engine: engine),
+                cleaner: cleaner,
+                vocabulary: vocabulary,
+                log: RedactionSafeLog(subsystem: "slovo", category: "vocabulary-bias-test"),
+                settings: FakeSettingsSource(settings).provider
+            )
         )
-    }
-
-    /// One dictation from key-down to injection.
-    private static func runDictation(on orchestrator: Orchestrator) async {
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
+        await orchestrator.dictate()
+        return (engine, cleaner)
     }
 
     /// Off (the default): the recognizer opens an unbiased session while cleanup
@@ -63,15 +46,7 @@ struct OrchestratorVocabularyBiasTests {
     /// gate `sessionVocabulary` on the same flag → the cleaner's context empties → RED.
     @Test
     func offKeepsTheRecognizerUnbiasedButStillPersonalizesCleanup() async {
-        let engine = FakeSpeechEngine(finalize: .success("raw words"))
-        let cleaner = FakeCleaner(outcome: .success("CLEANED"))
-        let orchestrator = Self.makeOrchestrator(
-            transcriber: TranscriberFixtures.makeTranscriber(engine: engine),
-            cleaner: cleaner,
-            usesVocabularyBias: false
-        )
-
-        await Self.runDictation(on: orchestrator)
+        let (engine, cleaner) = await Self.runDictation(usesVocabularyBias: false)
 
         #expect(engine.sessionBiasTerms.map { $0.map(\.term) } == [[]],
                 "the switch is off, so no term may reach the speech engine")
@@ -84,15 +59,7 @@ struct OrchestratorVocabularyBiasTests {
     /// terms on the way to `begin` → the recorded terms differ → RED.
     @Test
     func onHandsTheSessionVocabularyToTheSpeechEngine() async {
-        let engine = FakeSpeechEngine(finalize: .success("raw words"))
-        let cleaner = FakeCleaner(outcome: .success("CLEANED"))
-        let orchestrator = Self.makeOrchestrator(
-            transcriber: TranscriberFixtures.makeTranscriber(engine: engine),
-            cleaner: cleaner,
-            usesVocabularyBias: true
-        )
-
-        await Self.runDictation(on: orchestrator)
+        let (engine, cleaner) = await Self.runDictation(usesVocabularyBias: true)
 
         #expect(engine.sessionBiasTerms.map { $0.map(\.term) } == [["RCV", "GitHub"]],
                 "the switch is on, so the session vocabulary must reach the speech engine")

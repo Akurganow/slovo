@@ -25,10 +25,10 @@ struct FallbackCleanerObserverTests {
 
     private struct Failing: Cleaner {
         let error: CleanupError
-        func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext) async throws -> String { throw error }
+        func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext, hints: CleanupHints) async throws -> String { throw error }
     }
     private struct Succeeding: Cleaner {
-        func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext) async throws -> String { raw }
+        func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext, hints: CleanupHints) async throws -> String { raw }
     }
 
     @Test
@@ -69,25 +69,16 @@ struct FallbackCleanerObserverTests {
     func factoryThreadsTheObserverIntoTheFallback() async {
         let box = ErrorBox()
         let injector = FakeInjector(outcome: .success)
-        var dependencies = Dependencies(
+        var dependencies = Dependencies.fakes(
             transcriber: FakeTranscriber(outcome: .success("raw words")),
             cleaner: FakeCleaner(outcome: .failure(.modelUnavailable)),
             injector: injector,
-            personalization: FakePersonalizationSource(terms: []),
-            audio: FakeSystemAudioController(
-                muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-            ),
-            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            cueController: FakeDictationCueController(),
-            log: RedactionSafeLog(subsystem: "slovo", category: "observer-test"),
-            settings: FakeSettingsSource().provider
+            log: RedactionSafeLog(subsystem: "slovo", category: "observer-test")
         )
         dependencies.onCleanupFailure = { box.append($0) }
         let orchestrator = PipelineFactory.makeOrchestrator(dependencies: dependencies)
 
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
+        await orchestrator.dictate()
 
         #expect(injector.calls.last == "raw words", "the failed cleanup must degrade to the raw transcript")
         guard case .modelUnavailable = box.values.first else {

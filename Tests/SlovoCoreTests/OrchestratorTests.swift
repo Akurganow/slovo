@@ -17,42 +17,17 @@ import SlovoTestSupport
 // SEED-LEAK RULE: synthetic neutral public anchors only.
 @Suite("Orchestrator pipeline")
 struct OrchestratorTests {
-    // Computed (not a stored non-Sendable global) for Swift-6.
-    private static var vocab: [Term] {
-        [
-            Term(term: "ExampleCorp", expansion: nil, lang: .en, weight: 9),
-            Term(term: "GitHub", expansion: nil, lang: .en, weight: 7),
-        ]
-    }
-
-    /// Builds Dependencies with the given seam fakes (mic authorized; a pinned
-    /// PriorAudioState for mute/restore).
     private static func deps(
         transcriber: any Transcriber,
         cleaner: FakeCleaner,
         injector: FakeInjector,
-        vocabulary: [Term] = vocab,
-        audio: FakeSystemAudioController = FakeSystemAudioController(
-            muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-        ),
-        recorder: FakeAudioRecorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-        log: RedactionSafeLog = RedactionSafeLog(subsystem: "slovo", category: "orch-test"),
-        settings: FakeSettingsSource = FakeSettingsSource(),
-        statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in }
+        vocabulary: [Term] = Dependencies.anchorVocabulary,
+        settings: FakeSettingsSource = FakeSettingsSource()
     ) -> Dependencies {
-        Dependencies(
-            transcriber: transcriber, cleaner: cleaner, injector: injector,
-            personalization: FakePersonalizationSource(terms: vocabulary),
-            audio: audio, recorder: recorder, cueController: FakeDictationCueController(),
-            log: log, settings: settings.provider, statusReporter: statusReporter
+        .fakes(
+            transcriber: transcriber, cleaner: cleaner, injector: injector, vocabulary: vocabulary,
+            log: RedactionSafeLog(subsystem: "slovo", category: "orch-test"), settings: settings.provider
         )
-    }
-
-    /// Runs a full Start→Stop session through the orchestrator.
-    private static func runSession(_ orchestrator: Orchestrator) async {
-        await orchestrator.handle(.startRequested)   // beginCapture; the mute follows the Start cue
-        await orchestrator.handle(.stopRequested(.plain))    // finalize transcript + restore → clean → inject → injected
-        await orchestrator.awaitPipelineDrain()
     }
 
     /// One uncapped read feeds both consumers: the orchestrator hands the WHOLE
@@ -84,7 +59,7 @@ struct OrchestratorTests {
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(transcriber.calls.last?.biasTerms.map(\.term) == expected,
                 "ASR biasTerms must carry all 65 terms, uncapped; got \(transcriber.calls.last?.biasTerms.count ?? 0)")
@@ -104,7 +79,7 @@ struct OrchestratorTests {
         let dependencies = Self.deps(transcriber: transcriber, cleaner: cleaner, injector: injector)
         let orchestrator = PipelineFactory.makeOrchestrator(dependencies: dependencies)
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(injector.calls.last == "hi",
                 "a failing cleaner must degrade to the RAW transcript through FallbackCleaner; got \(String(describing: injector.calls.last))")
@@ -151,7 +126,7 @@ struct OrchestratorTests {
         let dependencies = Self.deps(transcriber: transcriber, cleaner: cleaner, injector: injector, settings: settings)
         let orchestrator = PipelineFactory.makeOrchestrator(dependencies: dependencies)
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(cleaner.calls.isEmpty,
                 "a persisted enabled=false must skip the cleaner, not attempt it; got \(cleaner.calls.count) calls")
@@ -161,7 +136,7 @@ struct OrchestratorTests {
         var turnedOn = AppState(config: config, isOpenRouterKeyPresent: true).dictationSettings
         turnedOn.cleanup.runsCleaner = true
         settings.replace(with: turnedOn)
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(injector.calls.last == "HI",
                 "turning cleanup back on must reach the cleaner held by the composition; got \(String(describing: injector.calls.last))")
@@ -181,23 +156,18 @@ struct OrchestratorTests {
         let injector = FakeInjector(outcome: .success)
         let cues = FakeDictationCueController()
         let orchestrator = PipelineFactory.makeOrchestrator(
-            dependencies: Dependencies(
+            dependencies: .fakes(
                 transcriber: FakeTranscriber(outcome: .success("hi")),
                 cleaner: ThrowingCleaner(CancellationError()),
                 injector: injector,
-                personalization: FakePersonalizationSource(terms: Self.vocab),
-                audio: FakeSystemAudioController(
-                    muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-                ),
-                recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-                cueController: cues,
+                vocabulary: Dependencies.anchorVocabulary,
+                cues: cues,
                 log: RedactionSafeLog(subsystem: "slovo", category: "orch-test"),
-                settings: FakeSettingsSource().provider,
                 statusReporter: { status in reported.withLock { $0.append(status) } }
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(injector.calls == ["hi"],
                 "an unexpected cleaner error must insert the spoken text; got \(injector.calls)")
@@ -225,7 +195,7 @@ struct OrchestratorTests {
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(injector.calls.isEmpty,
                 "a transcription failure must not inject text; got \(injector.calls)")
@@ -242,21 +212,15 @@ struct OrchestratorTests {
         let transcriber = BlockingTranscriber(outcome: .success("hi"))
         let cleaner = FakeCleaner(outcome: .success("HI"))
         let injector = FakeInjector(outcome: .success)
-        let audio = FakeSystemAudioController(
-            muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-        )
         let recorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true))
         let orchestrator = PipelineFactory.makeOrchestrator(
-            dependencies: Dependencies(
+            dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,
                 injector: injector,
-                personalization: FakePersonalizationSource(terms: Self.vocab),
-                audio: audio,
+                vocabulary: Dependencies.anchorVocabulary,
                 recorder: recorder,
-                cueController: FakeDictationCueController(),
-                log: RedactionSafeLog(subsystem: "slovo", category: "orch-test"),
-                settings: FakeSettingsSource().provider
+                log: RedactionSafeLog(subsystem: "slovo", category: "orch-test")
             )
         )
 

@@ -11,36 +11,22 @@ import SlovoTestSupport
 // path.
 @Suite("Orchestrator translate mode")
 struct OrchestratorTranslateTests {
-    /// Builds Dependencies with the given seam fakes (mic authorized; a pinned
-    /// PriorAudioState for mute/restore), mirroring OrchestratorTests' harness.
     private static func deps(
         cleaner: FakeCleaner,
         injector: FakeInjector,
         config: Config = Config(),
         statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in }
     ) -> Dependencies {
-        Dependencies(
+        .fakes(
             transcriber: FakeTranscriber(outcome: .success("hi")),
             cleaner: cleaner,
             injector: injector,
-            personalization: FakePersonalizationSource(terms: []),
-            audio: FakeSystemAudioController(
-                muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-            ),
-            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            cueController: FakeDictationCueController(),
             log: RedactionSafeLog(subsystem: "slovo", category: "orch-translate-test"),
             settings: FakeSettingsSource(
                 AppState(config: config, isOpenRouterKeyPresent: true).dictationSettings
             ).provider,
             statusReporter: statusReporter
         )
-    }
-
-    private static func runSession(_ orchestrator: Orchestrator, mode: DictationMode) async {
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(mode))
-        await orchestrator.awaitPipelineDrain()
     }
 
     /// M2 — the latched translate mode reaches the cleanup step and is per-session: a
@@ -61,11 +47,11 @@ struct OrchestratorTranslateTests {
             dependencies: Self.deps(cleaner: cleaner, injector: FakeInjector(outcome: .success))
         )
 
-        await Self.runSession(orchestrator, mode: .translate)
+        await orchestrator.dictate(.translate)
         #expect(cleaner.calls.last?.config.translate == true,
                 "a translate-latched session must clean with translate on; got \(String(describing: cleaner.calls.last?.config.translate))")
 
-        await Self.runSession(orchestrator, mode: .plain)
+        await orchestrator.dictate(.plain)
         #expect(cleaner.calls.last?.config.translate == false,
                 "the next plain session must reset translate off; got \(String(describing: cleaner.calls.last?.config.translate))")
     }
@@ -86,7 +72,7 @@ struct OrchestratorTranslateTests {
             )
         )
 
-        await Self.runSession(orchestrator, mode: .translate)
+        await orchestrator.dictate(.translate)
 
         #expect(cleaner.calls.last?.config.translationTargetLanguage == .ru,
                 "the persisted translate target must reach the cleaner; got \(String(describing: cleaner.calls.last?.config.translationTargetLanguage))")
@@ -114,7 +100,7 @@ struct OrchestratorTranslateTests {
             )
         )
 
-        await Self.runSession(orchestrator, mode: .translate)
+        await orchestrator.dictate(.translate)
 
         #expect(injector.calls.last == "hi",
                 "a failing cleaner in translate mode must still degrade to the RAW transcript; got \(String(describing: injector.calls.last))")

@@ -203,12 +203,7 @@ struct OpenRouterRouteTests {
         (.cannotFindHost, "transport"),
     ])
     func transportFailureLogsItsCauseAndThrowsTheMatchingCase(code: URLError.Code, token: String) async {
-        let scenario = StubScenario(response: .transportError(URLError(code)))
-        var captured: [String] = []
-        let log = RedactionSafeLog(subsystem: "slovo", category: "openrouter-route-test") { captured.append($0) }
-        let cleaner = Self.route(scenario, log: log)
-
-        await Self.expectThrows(cleaner) { error in
+        let captured = await Self.linesLoggedThrowing(from: StubScenario(response: .transportError(URLError(code)))) { error in
             "\(error)" == token ? nil : "expected the case named \(token), got \(error)"
         }
         #expect(captured.contains("cleanup failed: \(token)"),
@@ -220,12 +215,7 @@ struct OpenRouterRouteTests {
     /// `.transport` instead of `.badResponse` -> RED.
     @Test
     func nonHTTPResponseLogsBadResponseAndThrowsBadResponse() async {
-        let scenario = StubScenario(response: .nonHTTP)
-        var captured: [String] = []
-        let log = RedactionSafeLog(subsystem: "slovo", category: "openrouter-route-test") { captured.append($0) }
-        let cleaner = Self.route(scenario, log: log)
-
-        await Self.expectThrows(cleaner) { error in
+        let captured = await Self.linesLoggedThrowing(from: StubScenario(response: .nonHTTP)) { error in
             guard case .badResponse = error else { return "expected .badResponse, got \(error)" }
             return nil
         }
@@ -485,6 +475,18 @@ struct OpenRouterRouteTests {
             config: Self.config,
             context: PersonalizationContext(vocabulary: vocabulary)
         )
+        return captured
+    }
+
+    /// Cleans through `scenario` with a capturing log, expects a throw `check` accepts,
+    /// and returns the lines the route logged.
+    private static func linesLoggedThrowing(
+        from scenario: StubScenario,
+        _ check: (CleanupError) -> String?
+    ) async -> [String] {
+        var captured: [String] = []
+        let log = RedactionSafeLog(subsystem: "slovo", category: "openrouter-route-test") { captured.append($0) }
+        await expectThrows(route(scenario, log: log), check)
         return captured
     }
 
