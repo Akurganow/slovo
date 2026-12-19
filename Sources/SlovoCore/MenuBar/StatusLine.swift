@@ -15,6 +15,12 @@ public enum StatusLine: Equatable, Sendable {
         return false
     }
 
+    /// Whether the dictation menu shows its keyboard control request: only while the
+    /// line says that permission is denied, so the way to grant it appears with the reason.
+    public var offersKeyboardControlRequest: Bool {
+        self == .message(.accessibilityDenied)
+    }
+
     /// The row's text. `idleTrigger` is the key the idle hint tells the user to hold.
     public func text(idleTrigger: HotkeyTrigger) -> String {
         switch self {
@@ -36,7 +42,7 @@ public enum StatusLine: Equatable, Sendable {
         case .cleanupUnavailableInsertedAsSpoken:
             return "Inserted as Spoken"
         case .accessibilityDenied:
-            return "Accessibility Denied"
+            return "Keyboard Control Denied"
         case .transcriptionFailed:
             return "Transcription Failed"
         case .secureFieldActive:

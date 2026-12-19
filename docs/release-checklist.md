@@ -85,7 +85,8 @@ xcrun stapler validate .build/dist/Slovo.dmg
 ## Manual behavior checks
 
 - first launch shows setup only when required permissions are missing.
-- Microphone and Accessibility prompts or deep links lead to the correct System
+- Microphone and keyboard control (its names in System Settings are in
+  `README.md`, "Requirements") prompts or deep links lead to the correct System
   Settings panes.
 - Input Monitoring is shown only as targeted hotkey recovery after an event-tap
   startup failure.
@@ -100,7 +101,7 @@ xcrun stapler validate .build/dist/Slovo.dmg
   releasing the key stops recording immediately rather than after the sound.
 - A press while the speech model is still loading ("Preparing Speech Model") is
   refused: no microphone and no cue, and the loading glyph keeps pulsing.
-- Never revoke a permission while Slovo is running. Revoking Accessibility blocks
+- Never revoke a permission while Slovo is running. Revoking keyboard control blocks
   keyboard input for the whole session (issue #73). Reset permissions before launch
   instead, with `tccutil`.
 - **First run downloads the model once.** Every step below is read from one stream,
@@ -111,9 +112,9 @@ xcrun stapler validate .build/dist/Slovo.dmg
     `tccutil reset Accessibility com.slovo.app`.
   - Launch. The menu bar shows "Slovo Setup Required" and the log shows
     `onboarding pending`.
-  - Grant Microphone, then Accessibility, from that menu while the model downloads.
-    Accessibility opens System Settings; grant it there, then open the Slovo menu
-    again.
+  - Grant Microphone, then keyboard control, from that menu while the model
+    downloads. Request Keyboard Control Access opens System Settings; grant it
+    there, then open the Slovo menu again.
   - The log shows exactly one `asr.modelLoad state=started` and one
     `state=finished ms=… source=download`, then `production composition started`.
   - The first dictation afterwards inserts text.
@@ -125,7 +126,7 @@ xcrun stapler validate .build/dist/Slovo.dmg
   - Click "Retry Setup" in the "Slovo Setup Required" menu. Wait for the next
     `onboarding pending` line, then click it once more.
   - Neither click logs a new `asr.modelLoad state=started`.
-  - Grant Accessibility from that menu and open the Slovo menu again. The log shows
+  - Grant keyboard control from that menu and open the Slovo menu again. The log shows
     `production composition started` and still no new `asr.modelLoad` line.
   - The next dictation starts immediately, with no "Preparing Speech Model" pulse.
 - **A failed first load retries on its own.** Same stream:

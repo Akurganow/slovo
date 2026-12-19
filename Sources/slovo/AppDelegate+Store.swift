@@ -37,7 +37,11 @@ extension AppDelegate {
                 let state = store.state
                 statusItem?.menu = makeMenu(
                     structure.input,
-                    rows: DictationMenuRows(statusLine: state.statusLineText, isFnKeySystemAssigned: state.isFnKeySystemAssigned),
+                    rows: DictationMenuRows(
+                        statusLine: state.statusLineText,
+                        isFnKeySystemAssigned: state.isFnKeySystemAssigned,
+                        offersKeyboardControlRequest: state.statusLine.offersKeyboardControlRequest
+                    ),
                     updateRow: state.updateRow,
                     muteAvailability: state.outputMuteAvailability,
                     inputDeviceChoice: state.inputDeviceChoice
@@ -50,6 +54,9 @@ extension AppDelegate {
         }
         store.listen(\.statusLineText) { [weak self] text in
             self?.statusTextItem?.title = text
+        }
+        store.listen(\.statusLine.offersKeyboardControlRequest) { [weak self] offers in
+            self?.keyboardControlRequestMenuItem?.isHidden = !offers
         }
         store.listen(\.isFnKeySystemAssigned) { [weak self] isAssigned in
             self?.fnConflictMenuItem?.isHidden = !isAssigned

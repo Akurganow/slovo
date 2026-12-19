@@ -28,6 +28,7 @@ struct DictationMenuBuilder {
         // away from fn cannot leave the open-time re-sync holding a row that is no
         // longer in any menu.
         target.fnConflictMenuItem = nil
+        target.keyboardControlRequestMenuItem = nil
         var statusItem = NSMenuItem()
         // The config arguments exceed the strict 160-char line, so the call
         // is multiline per multiline_arguments_brackets.
@@ -56,17 +57,20 @@ struct DictationMenuBuilder {
         var statusItem: NSMenuItem?
         switch item {
         case .status(let title):
-            // Header order, pinned by headerRowsKeepTheirOrder: status
-            // line, then the fn-conflict notice claiming its slot while hidden —
-            // directly under the line whose key it warns about. The update row is
-            // appended after the translate hint instead, so the two key hints stay
-            // adjacent and nothing splits them.
+            // Header order, pinned by headerRowsKeepTheirOrder: the status line,
+            // then the keyboard control request under the denial it answers, then
+            // the fn-conflict notice under the line whose key it warns about. Both
+            // claim their slots while hidden. The update row is appended after the
+            // translate hint instead, so the two key hints stay adjacent.
             let entry = disabled(title)
             statusItem = entry
             menu.addItem(entry)
-            if hotkeys.usesFnKey {
-                menu.addItem(makeFnConflictItem())
-            }
+            menu.addItem(makeKeyboardControlRequestItem())
+            if hotkeys.usesFnKey { menu.addItem(makeFnConflictItem()) }
+        case .keyboardControlRequest:
+            // The model's build-time verdict reveals the row; the status listener
+            // follows the line between rebuilds.
+            target.keyboardControlRequestMenuItem?.isHidden = false
         case .fnConflictNotice(let text):
             // The model's build-time verdict seeds the row; every later open
             // re-syncs it from the live system setting.
@@ -167,6 +171,16 @@ struct DictationMenuBuilder {
         let item = disabled(DictationMenu.fnConflictRemedy)
         item.isHidden = true
         target.fnConflictMenuItem = item
+        return item
+    }
+
+    /// The one persistent keyboard control request row, directly under the status line
+    /// that names the denial. It starts hidden, so the status listener can reveal it on
+    /// a build made before the denial.
+    private func makeKeyboardControlRequestItem() -> NSMenuItem {
+        let item = target.actionItem(AppDelegate.keyboardControlRequestTitle, #selector(AppDelegate.openAccessibilitySettings))
+        item.isHidden = true
+        target.keyboardControlRequestMenuItem = item
         return item
     }
 

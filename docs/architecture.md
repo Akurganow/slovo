@@ -342,7 +342,7 @@ Effects are subscribers keyed on slices of the state. `AppStoreEffects.wire` in
 SlovoCore registers them: saving `Config`, the hotkey tap and the cue
 controller. It also registers the recorder's input device, the updater switch
 and the scope fetch. The app target
-adds only what needs AppKit: the menu's build subscriber and its five row
+adds only what needs AppKit: the menu's build subscriber and its row
 listeners, described below.
 
 An effect that is not a function of state stays reducer output, as in
@@ -373,9 +373,10 @@ settings pane. `AppState.recordSettingsPane` never records About, so
 
 The status menu is a projection of that state. One build subscriber, keyed on
 the menu mode plus the values the dictation dropdown shows, builds and installs
-the menu for the mode and seeds its rows from state. Five row listeners — on the
-status line, the fn verdict, the update row, the output device's mute
-availability and the microphone choice — update their rows in place. So a rebuild
+the menu for the mode and seeds its rows from state. Six row listeners — on the
+status line, whether the status line offers the keyboard control request, the
+fn verdict, the update row, the output device's mute availability and the
+microphone choice — update their rows in place. So a rebuild
 keeps the status line, and a status change never rebuilds the menu. Opening the
 menu re-reads the fn assignment, the output device's mute availability and the
 input devices, and re-renders the update row. A CoreAudio listener on the default

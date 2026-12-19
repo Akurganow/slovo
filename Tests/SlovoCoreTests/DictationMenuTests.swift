@@ -21,7 +21,8 @@ struct DictationMenuTests {
         translateTrigger: HotkeyTrigger = .control,
         translateIsAdditional: Bool = true,
         fnAssigned: Bool = false,
-        statusLine: String = "Hold fn to talk"
+        statusLine: String = "Hold fn to talk",
+        offersKeyboardControlRequest: Bool = false
     ) -> [DictationMenuItem] {
         DictationMenu.items(
             hotkeys: HotkeyConfiguration(
@@ -36,7 +37,11 @@ struct DictationMenuTests {
             ),
             mutesSystemAudioWhileDictating: mute,
             playsDictationSoundCues: soundCues,
-            rows: DictationMenuRows(statusLine: statusLine, isFnKeySystemAssigned: fnAssigned)
+            rows: DictationMenuRows(
+                statusLine: statusLine,
+                isFnKeySystemAssigned: fnAssigned,
+                offersKeyboardControlRequest: offersKeyboardControlRequest
+            )
         )
     }
 
@@ -190,6 +195,15 @@ struct DictationMenuTests {
             return
         }
         #expect(list[statusIndex + 1] == .fnConflictNotice(fnConflictCopy))
+    }
+
+    /// The menu carries the keyboard control request exactly when the rows offer it.
+    /// The app's header-order test holds where the row shows.
+    /// Stated sensitivity: drop the emission, or emit it without the offer → RED.
+    @Test
+    func keyboardControlRequestIsInTheMenuExactlyWhenOffered() {
+        #expect(items(availability: .on, offersKeyboardControlRequest: true).contains(.keyboardControlRequest))
+        #expect(!items(availability: .on).contains(.keyboardControlRequest))
     }
 
     /// The notice is fn-trigger-ONLY: with the `.rightOption` trigger the fn key's

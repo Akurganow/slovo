@@ -53,7 +53,8 @@ struct DictationMenuRowTests {
         // Separators have no title. The update row is told apart by identity.
         let titles = menu.items.map { $0 === shell.app.updateMenuItem ? "<update row>" : $0.title }
         #expect(titles == [
-            "Hold fn to talk", DictationMenu.fnConflictRemedy, "Add ⌃ to translate", "<update row>",
+            "Hold fn to talk", "Request Keyboard Control Access", DictationMenu.fnConflictRemedy,
+            "Add ⌃ to translate", "<update row>",
             "",
             "Clean Up Dictation", "Cleanup Model: Claude Haiku 5.5", "Translate to: Russian",
             "",

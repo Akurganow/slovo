@@ -144,8 +144,9 @@ The tokenizer, read from disk when cached and requested again when the file is m
 ## Permissions
 
 First-run setup tracks only the blockers proven by the current runtime:
-Microphone and Accessibility. Input Monitoring is requested only as a targeted
-hotkey recovery path if the global event tap cannot start.
+Microphone and keyboard control (the Accessibility permission). Input
+Monitoring is requested only as a targeted hotkey recovery path if the global
+event tap cannot start.
 
 ## Logging
 

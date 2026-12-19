@@ -135,9 +135,9 @@ public extension AppState {
 }
 
 /// The values the dictation menu is built from. The menu rebuilds
-/// when these or the menu mode change; the status, fn and update rows, the mute
-/// item's availability and the Microphone submenu follow state through their own
-/// listeners.
+/// when these or the menu mode change; the status, keyboard control request, fn and
+/// update rows, the mute item's availability and the Microphone submenu follow state
+/// through their own listeners.
 public struct DictationMenuInput: Equatable, Sendable {
     public let hotkeyConfiguration: HotkeyConfiguration
     public let cleanupModelSelection: CleanupModelSelection.Result

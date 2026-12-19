@@ -65,6 +65,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // is bound in some role; the fn listener shows or hides it as the verdict in
     // state changes. Nil for every other trigger, which cannot collide.
     var fnConflictMenuItem: NSMenuItem?
+    // The one persistent keyboard control request row of the dictation menu. The
+    // status listener shows it while the status line offers it.
+    var keyboardControlRequestMenuItem: NSMenuItem?
+    /// The request's title in the setup menu and the dictation menu, so both name it alike.
+    static let keyboardControlRequestTitle = "Request Keyboard Control Access"
     // The dictation menu's mute item, stored by DictationMenuBuilder on every
     // dictation build; renderMuteAvailability enables or disables it in place.
     var muteMenuItem: NSMenuItem?
@@ -261,7 +266,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             requests.append(actionItem("Request Microphone Access", #selector(openMicrophoneSettings)))
         }
         if steps.contains(.requestAccessibility) {
-            requests.append(actionItem("Request Accessibility Access", #selector(openAccessibilitySettings)))
+            requests.append(actionItem(Self.keyboardControlRequestTitle, #selector(openAccessibilitySettings)))
         }
         let menu = makeSetupMenu(title: "Slovo Setup Required", requests: requests)
         menu.delegate = self
@@ -403,7 +408,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc
-    private func openAccessibilitySettings() {
+    func openAccessibilitySettings() {
         Task { @MainActor in
             await requestPermission(.accessibility, fallbackPane: "Privacy_Accessibility")
         }
