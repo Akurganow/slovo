@@ -2,7 +2,7 @@ import Testing
 
 @testable import SlovoCore
 
-// Pins the flagship RU+EN invariant at its enforcement point: the `.auto` sentinel
+// Pins the mixed-speech invariant at its enforcement point: the `.auto` sentinel
 // must map to a nil WhisperKit code so the engine auto-detects and keeps mixed
 // speech working, while every pinned language maps to its own bare code.
 // Inspection alone would let a future edit silently break the `.auto` sentinel; this

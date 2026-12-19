@@ -6,7 +6,7 @@ versioned, built and published. This checklist is what to verify *before* your
 change is merged to `main`, so that the automated release it may trigger is
 sound.
 
-## Automated gate
+## The gate
 
 What the gate runs, and how CI uses it, is in
 [docs/development.md](development.md), "Gate"; the run that proves the gate
@@ -206,7 +206,7 @@ xcrun stapler validate .build/dist/Slovo.dmg
 - `biasTerms` reach the transcriber path on a real on-device run. The switch ships
   OFF, so this needs Settings → General → "Vocabulary Bias (Experimental)" turned
   ON first; otherwise the pass exercises only the unbiased path. Efficacy and
-  safety are decided by the gate below, not by this plumbing check.
+  safety are decided by the vocabulary-bias gate below, not by this plumbing check.
 - cleanup substitutes NOTHING into a phrase of ordinary words that collide with
   short vocabulary entries (dictate plain-English sentences using words like
   "rooms", "cop", "ads" in their everyday sense). The cleanup prompt lists EVERY
@@ -224,7 +224,7 @@ xcrun stapler validate .build/dist/Slovo.dmg
 Efficacy and safety of the bias prompt are decided here, not by unit tests: the
 prompt rides EVERY decode window. The switch ships OFF, so the biased arm exists
 only once Settings → General → "Vocabulary Bias (Experimental)" is turned ON —
-turn it on for the gate, and leave it off afterwards unless the gate passed.
+turn it on for the vocabulary-bias gate, and leave it off afterwards unless that gate passed.
 The app retains no raw audio and has no file-replay command, so the two arms are
 two LIVE passes, not two decodes of one recording. Write down a fixed five-item
 phrase set — a >30 s phrase, two medium phrases, a bare-acronym phrase, and a

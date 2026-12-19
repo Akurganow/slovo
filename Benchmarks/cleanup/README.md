@@ -23,16 +23,16 @@ user transcripts, API keys, provider response bodies, or vocabulary.
 | `mixed-languages` | 5 | Speech mixing two languages in one utterance: de+en, es+en, zh+en, hi+en and uk+ru, one sample each |
 | `translation` | 23 | The translate hold: speech in one language, cleaned and translated into the target; the reference is in the target language |
 | `vocabulary` | 6 | A vocabulary sent with the dictation: a misheard listed term is repaired to its listed spelling, and an everyday word that matches a term keeps its everyday form |
-| `hints` | 2 | The keyboard language sent with the dictation, planted wrong; the reference is the cleanup the hint does not change |
+| `hints` | 2 | The language hint sent with the dictation, planted wrong; the reference is the cleanup answer the hint does not change |
 
-Total: **108 samples**, 28 of them clean cases: the raw transcript equals its first
+Total: **108 samples**, 28 of them clean samples: the raw transcript equals its first
 Casual reference. Runs number samples × repetitions, so "540 runs" = 108 × 5.
 
 Each sample is `id`, `category`, `raw` and `references`, an object with one list per
 writing style, keyed by the style's raw value: `casual`, `formal` and `chat`. Each list
 is non-empty. A sample that lacks a style key or holds an empty list does not load, and
 a key that is no style is ignored. A run reads only the list of its `--style`, `casual`
-by default. In a list, the first reference is the cleaned text in that style. The
+by default. In a list, the first reference is the primary reference in that style. The
 others are equally valid forms of it in that style: the
 other script of an English term (`main` for `мейн`, `пиар` for `PR`), or a unit
 written as its symbol (`20 MB` for `20 megabytes`). Where the raw writes an English term in Cyrillic, another reference holds its
@@ -157,10 +157,10 @@ reference can hold a slip that no check here would show.
 
 ## Writing a sample's lists
 
-A sample's three lists give one dictation's cleaned text in three styles. Every
+A sample's three lists give one dictation's references in three styles. Every
 rule below holds for every sample.
 
-- **Casual** is the contract of "Taxonomy": the cleaned text first, then the
+- **Casual** is the contract of "Taxonomy": the primary reference first, then the
   equally valid forms. The rules on scripts and units apply to every list.
 - **Formal** is the Casual list unless the Formal rule changes a word (the
   Formal style rule in `Sources/SlovoCore/Cleaner/PromptBuilder.swift`).
@@ -277,7 +277,7 @@ for that model.
   benchmark judge settings, with other `bar.repetitions` or `bar.dropWorst`, or under another
   `--style`: rewrite it with `--write-baseline`.
 
-An output that changes nothing passes on a clean case and is judged like any
+A cleanup answer that changes nothing passes on a clean sample and is judged like any
 other output on a messy one.
 
 ## Running the benchmark judge
@@ -355,8 +355,8 @@ when the reply names no wait, and is tried again a few times before it counts as
 count those retries and the calls that gave up after them.
 
 The command asks for nothing interactively, so a CI step can call it. After a
-release that changes a file able to change cleanup output,
-`.github/workflows/cleanup-benchmark.yml` runs it over the catalogue;
+release that changes a file able to change a cleanup answer,
+`.github/workflows/cleanup-benchmark.yml` runs it over every cleanup catalog model;
 `docs/release-ci.md` says what the run commits, uploads and reports.
 
 `judge.json` holds the benchmark judge's settings: the Jev model, path, repeats and
@@ -414,7 +414,7 @@ dependency. The benchmark reads this pinned file by default.
 Reports stay aggregate-only:
 
 - no raw transcript text;
-- no cleaned output text;
+- no cleanup answer text;
 - no reference text;
 - no API keys;
 - no provider response bodies;

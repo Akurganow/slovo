@@ -17,8 +17,8 @@ globs:
 # Context: precedence and the writing standard
 
 Which text wins when two disagree, and the standard every document that
-instructs an agent is written to: `AGENTS.md` and every rule file under
-`.agents/rules/`.
+instructs an agent is written to: `AGENTS.md`, every rule file under
+`.agents/rules/` and every skill under `.agents/skills/`.
 
 ## Precedence
 
@@ -69,7 +69,8 @@ staleness clause, naming what it describes.
 8. Shared bounds, vocabularies and grammars live once, in the rule file that
    owns them. Other documents name them and restate no number. The
    repository's terms live once, in the `AGENTS.md` glossary. A document uses
-   a term in its glossary meaning, with no synonym.
+   a term in its glossary meaning, with no synonym. Code identifiers, string
+   literals, stored keys, UI labels and dataset ids keep their spelling.
 9. Never write a rule that constrains tooling the run does not control,
    such as a footer a harness appends after publication. The run cannot
    keep such a rule, so it fails on every run.

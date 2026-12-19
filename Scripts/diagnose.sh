@@ -1,7 +1,8 @@
 #!/bin/sh
 # AC-8 — non-masking diagnostic (diagnose-all -> fix-all).
 #
-# Runs the gate WITHOUT fail-fast and aggregates the COMPLETE failure set.
+# The gate's first command: CI runs it in the gate, and a local run is a pre-check.
+# Runs every stage WITHOUT fail-fast and aggregates the COMPLETE failure set.
 # Build, test, and strict lint are captured independently so one failing stage
 # never hides the others.
 set -u

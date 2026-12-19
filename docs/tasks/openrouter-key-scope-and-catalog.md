@@ -55,7 +55,7 @@ One new piece of state in the app funnel, beside cleanup availability:
 CleanupModelScope = .unknown | .known(Set<String>)   // ids from /models/user
 ```
 
-`.unknown` covers: no fetch yet, no key, cleanup effectively off, fetch failed
+`.unknown` covers: no fetch yet, no key, raw mode, fetch failed
 (offline / non-200 / decode). Fail open (K5).
 
 ### K2 — one pure derivation
@@ -199,7 +199,7 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
   events. This is what makes §6's behavioral tests real: an invariant left in
   `AppDelegate` is tested only through the app delegate, a heavier point than a
   pure reducer —
-  `CleanupAvailabilityModel` in SlovoCore is the existing precedent.
+  `CleanupAvailabilityModel` in SlovoCore is the existing example.
 
 ### Components
 
@@ -225,7 +225,7 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
 - No browsing of the key's full model list; the catalog stays curated.
 - No persisted scope, no TTL/refresh timers beyond K4's triggers.
 - No parsing of error message text; no new error UI beyond existing patterns.
-- No network activity while cleanup is effectively off (K10).
+- No network activity in raw mode (K10).
 - No changes to `StatusMessage`, the FSM, or cue/glyph behavior.
 
 ## 6. Verification plan (Cynefin-gated)
@@ -269,7 +269,7 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
 - Request shape of the fetcher: one live call per key kind (already evidenced
   by the 2026-08-26 run; re-verify once against the built fetcher).
 
-The gate before integration: `Scripts/diagnose.sh`; the owner's check via
+Before integration, as a pre-check: `Scripts/diagnose.sh`, the gate's first command; the owner's check via
 `SIGNING_IDENTITY=… Scripts/build_and_run.sh --verify` per the standing
 directives. Docs in the same change (pre-PR checklist): the privacy note —
 the scope fetch sends the API key and NO user content, and fires only while

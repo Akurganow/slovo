@@ -2,8 +2,14 @@
 description: What a sentence about an outside system must cite beside it.
 paths:
   - "**/*.md"
+  - ".github/**"
+  - "Sources/**"
+  - "Scripts/**"
 globs:
   - "**/*.md"
+  - ".github/**"
+  - "Sources/**"
+  - "Scripts/**"
 ---
 
 # Claims: what a sentence about an outside system rests on

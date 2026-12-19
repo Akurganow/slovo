@@ -110,7 +110,7 @@ Each passes when `Scripts/lint.sh` prints `--- PASS: <stage>` for it.
 - **A real CI run substitutes for a local one.** Cite that run by number and
   conclusion. A claim that rests on a stage needing the toolchain, at a
   commit no run covers, stays `plausible`.
-- **CI's run is the gate of record. A local gate run is a pre-check.** The
+- **CI's run is the gate of record. A local `Scripts/diagnose.sh` run, the gate's first command, is a pre-check.** The
   owner decided this, because a role's toolchain can differ from CI's runner
   image. A local red that CI does not reproduce is reported as a local
   result.
@@ -157,13 +157,9 @@ cannot exist on a green `main`.
   looks for dead code.
 - **Disabled lint rules.** Every rule `.swiftlint.yml` disables fences
   nothing, `force_unwrapping` among them.
-- **The review contracts.** No stage checks an entry of
-  `.agents/rules/review-contracts-dictation.md`,
-  `.agents/rules/review-contracts-interface.md`,
-  `.agents/rules/review-contracts-updates.md`,
-  `.agents/rules/review-contracts-cleanup.md` or
-  `.agents/rules/review-contracts-build-release.md`. A reviewer reads the change
-  against them.
+- **The review contracts.** No stage checks an entry in
+  the area files that `.agents/rules/review-contracts.md` lists. A reviewer reads
+  the change against them.
 - **The grammar gap of ast-grep.** Its Swift grammar fails to parse some valid
   Swift. Known cases include an `if let x = await <expr> {` binding and a local
   `nonisolated(unsafe) let`. After such a line, a rule can stay silent for the

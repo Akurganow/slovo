@@ -3,7 +3,7 @@
 /// enforces `CleanupPrompt.deadline`, and maps every failure to
 /// `CleanupError`.
 public protocol CleanupProvider: Sendable {
-    /// The model's answer to `prompt`, as it came. Throws `CleanupError` for
+    /// The cleanup answer to `prompt`, as it came. Throws `CleanupError` for
     /// every failure of the provider; any other error is a defect and reaches
     /// the orchestrator's unexpected-error path.
     func reply(to prompt: CleanupPrompt) async throws -> CleanupReply

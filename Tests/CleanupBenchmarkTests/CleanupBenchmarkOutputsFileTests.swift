@@ -24,7 +24,7 @@ struct CleanupBenchmarkOutputsFileTests {
         #expect(digest([plain, translated("de")]) != digest([plain, translated("es")]))
     }
 
-    /// Stated sensitivity: a dataset digest over ids and raws only keeps the cleaned outputs of a
+    /// Stated sensitivity: a dataset digest over ids and raws only keeps the cleanup answers of a
     /// sample whose target changed, so they would be scored against the new target; it must change
     /// with `translateTo`, and equal the ids-and-raws digest without one, so no older file is refused.
     @Test

@@ -103,7 +103,7 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - The headers `chore(benchmark): record the cleanup baseline for …`,
   `chore(benchmark): re-record the cleanup baseline for …` and
   `chore(benchmark): accept the degraded cleanup baseline for …` are
-  non-releasable, so `decide` finds nothing to release, and they carry no skip
+  not release headers, so `decide` finds nothing to release, and they carry no skip
   token, so their push runs trunk verification.
 
 ## Notices

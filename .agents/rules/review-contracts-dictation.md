@@ -17,6 +17,9 @@ paths:
   - "Sources/slovo/AppDelegate+InputDevice.swift"
   - "Scripts/build_and_run.sh"
   - "THIRD-PARTY-NOTICES.md"
+  - "Sources/SlovoCore/MenuBar/RestingGlyph.swift"
+  - "README.md"
+  - "Sources/slovo/Settings/GeneralSettingsPane.swift"
 globs:
   - "Sources/SlovoCore/Hotkey/**"
   - "Sources/SlovoCore/FSM/**"
@@ -34,6 +37,9 @@ globs:
   - "Sources/slovo/AppDelegate+InputDevice.swift"
   - "Scripts/build_and_run.sh"
   - "THIRD-PARTY-NOTICES.md"
+  - "Sources/SlovoCore/MenuBar/RestingGlyph.swift"
+  - "README.md"
+  - "Sources/slovo/Settings/GeneralSettingsPane.swift"
 ---
 
 # Contracts: hotkey, dictation, recognition, audio and sound cues
@@ -69,9 +75,9 @@ Every reviewer of a change that touches the listed paths reads the change agains
   key-up and translate-latch arms set the live dictation and repaint through it.
 - The dictation gate opens only when the model load finished successfully, and
   only for the composition that is still current. The composition exposes the
-  load as a task the gate awaits.
+  load as a task the dictation gate awaits.
 - A composition that is never gated (onboarding, a lost permission) clears the
-  loading pulse it inherited. The onboarding return comes before the gate is
+  loading pulse it inherited. The onboarding return comes before the dictation gate is
   entered, so nothing else would clear it.
 - The key monitor is built from the saved key configuration, the push-to-talk
   key and the translate key, never from a literal.

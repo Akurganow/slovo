@@ -2,12 +2,12 @@
 
 Slovo is a private, on-device push-to-talk dictation app for macOS. Hold your
 push-to-talk key — the `fn` / Globe key by default — speak, release, and Slovo
-inserts the cleaned-up text into the focused field.
+inserts the cleanup answer into the focused field.
 
 The privacy boundary is deliberately narrow: raw audio stays on the Mac, and
 speech is recognized on the Mac. While cleanup is on (the default), each
-dictation's transcript goes to OpenRouter for model-routed cleanup. With
-cleanup off, nothing is sent to OpenRouter. [docs/privacy.md](docs/privacy.md),
+dictation's transcript goes to OpenRouter for model-routed cleanup. In
+raw mode, nothing is sent to OpenRouter. [docs/privacy.md](docs/privacy.md),
 "Data Paths", lists everything Slovo sends.
 
 [![Swift CI](https://github.com/Akurganow/slovo/actions/workflows/swift.yml/badge.svg)](https://github.com/Akurganow/slovo/actions/workflows/swift.yml)
@@ -38,8 +38,8 @@ tuned.
   **Settings → Cleanup**. Turn it off for the explicit
   raw mode: the raw transcript lands in the focused field once
   at key-up, near-instantly.
-  Translation is unavailable while cleanup is off. With no OpenRouter key saved,
-  cleanup is off as well: the menu shows **Add OpenRouter Key…** in place of the
+  Translation is unavailable in raw mode. With no OpenRouter key saved,
+  Slovo is in raw mode as well: the menu shows **Add OpenRouter Key…** in place of the
   switch, and the Settings switch is off and cannot be turned on.
 - Optional per-dictation translation from a **Translate Key** of its own — ⌃ by
   default, drawn from the same pool as the push-to-talk key and never the same
@@ -72,9 +72,9 @@ tuned.
   delays cleanup. Error accompanies the red failure glyph. Intentional
   cancellation stays silent. Cue loudness follows the macOS system alert volume,
   and Slovo has no separate volume control.
-- Language hint: your active keyboard language nudges the model toward the
-  language you dictate in. Slovo reads it on your Mac, then sends it to
-  OpenRouter with the transcript as advisory context.
+- Language hint: Slovo reads the language of your active keyboard on your Mac,
+  then sends it to OpenRouter with the transcript as advisory context. It
+  nudges the model toward the language you dictate in.
   [docs/privacy.md](docs/privacy.md), "Data Paths", lists what is sent.
 - OpenRouter API key stored in macOS Keychain. Add it through the menu-bar
   **Add OpenRouter Key…** window or **Settings → Cleanup**. A **Remove Key…**
@@ -165,7 +165,7 @@ on the Mac.
    so the transcript is already ready (or nearly ready) the moment you
    release.
 3. Release `fn` / Globe. Cleanup runs immediately through OpenRouter, then
-   the cleaned text is inserted into the focused field. With **Clean Up
+   the cleanup answer is inserted into the focused field. With **Clean Up
    Dictation** off (or no key saved), the raw transcript is inserted instead,
    near-instantly and with no cleanup request.
 4. If you held the key but only silence was captured, nothing is inserted and
@@ -176,8 +176,8 @@ on the Mac.
    provider/network error, a reply with nothing visible in it, or a request
    that runs past its time limit, which grows with the length of the text from
    10 seconds to a minute), the raw transcript is inserted instead
-   and the menu-bar icon briefly shows the error glyph `Ⱁ`. Raw mode is not a cleanup
-   failure — it inserts silently, with no error glyph.
+   and the menu-bar icon briefly shows the failure glyph `Ⱁ`. Raw mode is not a cleanup
+   failure — it inserts silently, with no failure glyph.
 
 To translate a dictation, use the **Translate Key** — ⌃ out of the box, and
 any other key from the same pool in **Settings → General**. By default it is
@@ -262,7 +262,7 @@ Slovo has two different data paths:
 - Cleanup path: while cleanup is on, each dictation's transcript goes to
   OpenRouter, which routes the request to the selected model id;
   [docs/privacy.md](docs/privacy.md), "Data Paths", lists the rest of what Slovo
-  sends. With cleanup off (or no key saved), nothing is sent to OpenRouter, and
+  sends. In raw mode, nothing is sent to OpenRouter, and
   the raw transcript is inserted once at key-up.
 
 In both modes the final text is inserted with a clipboard-based paste: Slovo
@@ -293,7 +293,7 @@ stored in Keychain:
 A stored setting this version cannot read returns to its default, and the other
 settings are kept. An unknown recognition backend also resets the recognition
 model; an unknown cleanup provider, an unreadable cleanup switch or an unreadable
-cleanup section turns cleanup off; and two colliding hotkeys both return to their
+cleanup section turns the Clean Up Dictation toggle off; and two colliding hotkeys both return to their
 defaults. A stored value that cannot be decoded as a whole (not JSON, or not a
 JSON object) returns every setting to its default.
 
@@ -309,7 +309,7 @@ swift build --disable-automatic-resolution
 swift test --disable-automatic-resolution
 ```
 
-Run the gate locally when you want it before pushing:
+When you want a pre-check before pushing, run `Scripts/diagnose.sh`, the gate's first command:
 
 ```sh
 Scripts/diagnose.sh
@@ -371,7 +371,7 @@ key.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The short version: keep changes
-small, see the Swift check green on your pull request, do not commit secrets
+small, see the gate green on your pull request, do not commit secrets
 or local personalization data, and document behavior changes in English.
 
 ## What Slovo Is Not
@@ -381,7 +381,7 @@ Everything it does serves that single loop — dictate, clean up, optionally
 translate, insert. To stay simple and unobtrusive, Slovo intentionally does
 not implement:
 
-- **No history.** Slovo keeps no transcript or cleaned text after the text is
+- **No history.** Slovo keeps no transcript or cleanup answer after the text is
   inserted — no transcript log to browse, search, or leak. When cleanup corrects
   one of your vocabulary terms, Slovo records which term and when, encrypted on
   your Mac and never sent. Records older than 90 days are ignored and are deleted

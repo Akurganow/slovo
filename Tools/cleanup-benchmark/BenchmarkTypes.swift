@@ -87,7 +87,7 @@ public struct CleanupBenchmarkTranslationTarget: Equatable, Sendable {
 
 /// One dictation and the cleanup it should produce. It holds the reference list of the run's
 /// writing style, and every output is scored against it, never against the dirty `raw` text.
-/// The first reference is the cleaned text; the others are equally valid forms of it (the
+/// The first reference is the primary one; the others are equally valid forms of it (the
 /// other script of an English term).
 public struct CleanupBenchmarkSample: Equatable, Sendable {
     public let id: String

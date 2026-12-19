@@ -16,6 +16,7 @@ paths:
   - "Sources/slovo/AppDelegate+ModelGate.swift"
   - "Sources/slovo/AppDelegate+Store.swift"
   - ".github/workflows/cleanup-benchmark.yml"
+  - "Tools/cleanup-benchmark/**"
 globs:
   - "Sources/SlovoCore/Cleaner/**"
   - "Sources/SlovoCore/Hints/**"
@@ -32,6 +33,7 @@ globs:
   - "Sources/slovo/AppDelegate+ModelGate.swift"
   - "Sources/slovo/AppDelegate+Store.swift"
   - ".github/workflows/cleanup-benchmark.yml"
+  - "Tools/cleanup-benchmark/**"
 ---
 
 # Contracts: cleanup wiring and its benchmark trigger

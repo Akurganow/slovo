@@ -9,7 +9,7 @@ are reproduced from the component's license file; the CC0 audio sources and Slov
 transformations are identified explicitly. These terms are compatible with Slovo's
 GPLv3 distribution.
 
-Components bundled in the shipped app:
+Components bundled in the release build:
 
 | Component | License |
 | --- | --- |

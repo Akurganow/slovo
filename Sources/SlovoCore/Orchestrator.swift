@@ -82,7 +82,7 @@ public actor Orchestrator {
     private var state: DictationState = .idle
     private var stashedPriorAudio: PriorAudioState?
     /// A restore that failed, kept until one succeeds, so a later dictation never takes
-    /// Slovo's own mute as its baseline.
+    /// Slovo's own mute as its prior audio state.
     private var owedRestore: PriorAudioState?
     private var sessionVocabulary: [Term] = []
     /// The mode latched at key-up, read at clean time; reset in `.returnToIdle`.
@@ -194,7 +194,7 @@ public actor Orchestrator {
     }
 
     /// The clean → inject follow-on for a ready transcript: gathers the on-device
-    /// hints, runs the cleaner, and feeds the cleaned result back through the FSM. A
+    /// hints, runs the cleaner, and feeds the cleanup answer back through the FSM. A
     /// cleaner error `FallbackCleaner` does not catch feeds the raw transcript instead.
     /// Its own method so the effect switch stays cohesive.
     private func cleanAndContinue(transcript: String) async {
@@ -278,7 +278,7 @@ public actor Orchestrator {
 
         case .muteSystemOutput:
             // A failed earlier restore is retried before anything else, so the mute below
-            // never reads Slovo's own mute as the baseline. While it still fails, output
+            // never reads Slovo's own mute as the prior audio state. While it still fails, output
             // stays muted by Slovo: no new mute, and the key-up restore retries it.
             if let owed = owedRestore {
                 do {

@@ -1,34 +1,11 @@
 ---
 description: How sound cues and Mute Audio While Dictating behave during a dictation.
-paths:
-  - "Sources/SlovoCore/Orchestrator.swift"
-  - "Sources/SlovoCore/FSM/DictationFsm.swift"
-  - "Sources/SlovoCore/Audio/DictationCueController.swift"
-  - "Sources/SlovoCore/Audio/SystemAudioController.swift"
-  - "Sources/SlovoCore/Audio/CoreAudioOutputMute.swift"
-  - "Sources/SlovoCore/Audio/OutputMuteAvailability.swift"
-  - "Sources/SlovoCore/Audio/PriorAudioState.swift"
-  - "Sources/SlovoCore/Resources/AudioCues/**"
-  - "Sources/slovo/AppDelegate+SoundCues.swift"
-  - "Sources/slovo/AppDelegate+OutputMute.swift"
-  - "Tests/SlovoCoreTests/*Cue*.swift"
-globs:
-  - "Sources/SlovoCore/Orchestrator.swift"
-  - "Sources/SlovoCore/FSM/DictationFsm.swift"
-  - "Sources/SlovoCore/Audio/DictationCueController.swift"
-  - "Sources/SlovoCore/Audio/SystemAudioController.swift"
-  - "Sources/SlovoCore/Audio/CoreAudioOutputMute.swift"
-  - "Sources/SlovoCore/Audio/OutputMuteAvailability.swift"
-  - "Sources/SlovoCore/Audio/PriorAudioState.swift"
-  - "Sources/SlovoCore/Resources/AudioCues/**"
-  - "Sources/slovo/AppDelegate+SoundCues.swift"
-  - "Sources/slovo/AppDelegate+OutputMute.swift"
-  - "Tests/SlovoCoreTests/*Cue*.swift"
+alwaysApply: true
 ---
 
 # Sound cues
 
-The sound cues switch in Settings → General, and beside Mute Audio While
+The Sound Cues switch in Settings → General, and beside Mute Audio While
 Dictating in the menu-bar dropdown, is on by default.
 
 - **Cues are fire-and-forget: no dictation step ever waits on audio.** A cue that

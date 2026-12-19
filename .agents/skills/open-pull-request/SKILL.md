@@ -1,6 +1,6 @@
 ---
 name: open-pull-request
-description: "Check a change before its pull request opens: the commit header, CI skip instructions, the CI run to cite, the privacy table and the docs."
+description: "Check a change before its pull request opens: the commit header, CI skip instructions and the CI run to cite."
 ---
 
 # Open a pull request
@@ -23,15 +23,14 @@ verification, with no version, no tag, and no GitHub Release
 
 ## No CI skip instruction
 
-No commit message carries a CI skip instruction: `[skip ci]`, `[ci skip]`,
-`[no ci]`, `[skip actions]`, `[actions skip]`, or a `skip-checks:true` or
-`skip-checks: true` trailer. GitHub runs no `push` or `pull_request` workflow for
+No commit message carries a CI skip instruction (`AGENTS.md`, "Before you open
+a pull request", lists them). GitHub runs no `push` or `pull_request` workflow for
 a commit that carries one (code host documentation, "Skipping workflow runs",
 `github/docs` at `1484a08`). GitHub's default squash message carries the single
 commit's message, or the pull request title and the list of commits (code host
 documentation, "Configuring commit squashing for pull requests", `github/docs`
 at `0b183d5`). An instruction in any branch commit thus reaches `main` and skips
-every push-triggered run there, so a releasable merge never publishes
+every push-triggered run there, so a merge with a release header never publishes
 (`AGENTS.md`, "Standing owner directives", 12).
 
 GitHub matches the string, not its intent. A sentence that only describes the
@@ -48,13 +47,7 @@ macOS runner — on the pull request's merge result, cited by number and
 conclusion. A local `Scripts/diagnose.sh` is a convenience for whoever is already
 at a Mac, never something to ask the owner for.
 
-## Privacy
+## The rest
 
-Keep raw audio local. Send off the Mac only what `docs/privacy.md`, "Data Paths",
-lists. Change that table in the same change that adds a datum or a request.
-
-## Secrets and docs
-
-- Never commit secrets, local databases, seed files, or signing material.
-- Update the docs when user-visible behavior, setup, privacy, or the release
-  workflow changes.
+The rules on raw audio, the privacy table, secrets and the docs are in
+`AGENTS.md`, "Before you open a pull request".

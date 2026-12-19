@@ -17,6 +17,9 @@ paths:
   - "Sources/slovo/AppDelegate+InputDevice.swift"
   - "Scripts/build_and_run.sh"
   - "THIRD-PARTY-NOTICES.md"
+  - "Sources/SlovoCore/MenuBar/RestingGlyph.swift"
+  - "README.md"
+  - "Sources/slovo/Settings/GeneralSettingsPane.swift"
   - "Sources/slovo/**"
   - "Sources/SlovoCore/MenuBar/**"
   - "Sources/SlovoCore/About/**"
@@ -31,7 +34,6 @@ paths:
   - "Sources/SlovoCore/Store/AppState.swift"
   - "Sources/slovo/UpdaterCoordinator.swift"
   - "Sources/slovo/AppDelegate+UpdateMenu.swift"
-  - "Sources/slovo/Settings/GeneralSettingsPane.swift"
   - "Sources/SlovoCore/Cleaner/**"
   - "Sources/SlovoCore/Hints/**"
   - "Sources/SlovoCore/Personalization/**"
@@ -44,6 +46,7 @@ paths:
   - "Sources/slovo/AppDelegate+CleanupScope.swift"
   - "Sources/slovo/AppDelegate+Store.swift"
   - ".github/workflows/cleanup-benchmark.yml"
+  - "Tools/cleanup-benchmark/**"
   - "Package.swift"
   - "Resources/**"
   - "slovo.entitlements"
@@ -52,7 +55,6 @@ paths:
   - "cliff.toml"
   - "CHANGELOG.md"
   - ".swiftlint.yml"
-  - "README.md"
   - "CONTRIBUTING.md"
   - "docs/development.md"
   - "Sources/slovo/main.swift"
@@ -74,6 +76,9 @@ globs:
   - "Sources/slovo/AppDelegate+InputDevice.swift"
   - "Scripts/build_and_run.sh"
   - "THIRD-PARTY-NOTICES.md"
+  - "Sources/SlovoCore/MenuBar/RestingGlyph.swift"
+  - "README.md"
+  - "Sources/slovo/Settings/GeneralSettingsPane.swift"
   - "Sources/slovo/**"
   - "Sources/SlovoCore/MenuBar/**"
   - "Sources/SlovoCore/About/**"
@@ -88,7 +93,6 @@ globs:
   - "Sources/SlovoCore/Store/AppState.swift"
   - "Sources/slovo/UpdaterCoordinator.swift"
   - "Sources/slovo/AppDelegate+UpdateMenu.swift"
-  - "Sources/slovo/Settings/GeneralSettingsPane.swift"
   - "Sources/SlovoCore/Cleaner/**"
   - "Sources/SlovoCore/Hints/**"
   - "Sources/SlovoCore/Personalization/**"
@@ -101,6 +105,7 @@ globs:
   - "Sources/slovo/AppDelegate+CleanupScope.swift"
   - "Sources/slovo/AppDelegate+Store.swift"
   - ".github/workflows/cleanup-benchmark.yml"
+  - "Tools/cleanup-benchmark/**"
   - "Package.swift"
   - "Resources/**"
   - "slovo.entitlements"
@@ -109,7 +114,6 @@ globs:
   - "cliff.toml"
   - "CHANGELOG.md"
   - ".swiftlint.yml"
-  - "README.md"
   - "CONTRIBUTING.md"
   - "docs/development.md"
   - "Sources/slovo/main.swift"
@@ -139,6 +143,6 @@ Each area has one file. A reviewer reads the files whose paths the change touche
 - `.agents/rules/review-contracts-cleanup.md`: the cleanup wiring, the OpenRouter key and the benchmark's trigger list.
 - `.agents/rules/review-contracts-build-release.md`: packaging, the plists, the release and benchmark workflows, the notices and the package manifest.
 
-Each file ends with an "At most once" section for the entries of its area that have exactly one site. Zero sites is as much a defect as two.
+Each area file that has single-site entries ends with an "At most once" section for the entries of its area that have exactly one site. Zero sites is as much a defect as two.
 
 This file describes what the product's code must do. A change that alters a contract edits its entry in the same change. A change that breaks an entry without editing it is a finding.

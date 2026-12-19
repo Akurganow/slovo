@@ -16,27 +16,29 @@ no other word.
 | :-- | :-- | :-- |
 | dev build | The signed app that `Scripts/build_and_run.sh` builds at `.build/dev-run/Slovo.app` and runs from there. Where no local build is possible, the app that the `dev-build` label builds | A release build |
 | release build | The app the release pipeline builds, signs, notarizes and publishes with a release. Sparkle updates it | A dev build |
-| release | A version the release pipeline publishes after a releasable merge | A dev build or any local build |
+| release | A version the release pipeline publishes after a merge with a release header | A dev build or any local build |
+| release header | A commit header that the release pipeline treats as a release: `feat:`, `fix:` or `perf:`, with or without a scope, or any commit marked breaking by `!` or a `BREAKING CHANGE` footer | A releasable change |
 | releasable change | A change to what the release build contains or does: product code under `Sources/`, a resource, a bundled notice or a linked dependency | A change only to docs, CI, tests, `Tools/` or a script that no release step runs |
 | owner's check | The owner's live use of a dev build before a merge | The gate, or a change review |
 | gate | The `test` job of `.github/workflows/swift.yml` (`.agents/rules/verification.md`) | A product gate, which is always named with its qualifier, such as the dictation gate |
-| change review | One of the four independent reviews of a change: correctness, complexity, design and test sensitivity, each made by a separate agent | The review bot's pass, or the owner's check |
-| review bot | The automated reviewer the code host runs on a pull request | A change review |
+| change review | An independent review of a change, made by a separate agent or person, by a method chosen for the change | The review bot's pass, or the owner's check |
+| review bot | The automated reviewer, configured by `.coderabbit.yaml`, that comments on a pull request | A change review |
 | role | An agent that a caller fires and that runs unattended | An interactive session |
 | caller | What fires a role and carries the facts of its environment | Part of the repository: its text lives outside the tree |
 | interactive session | A session a person drives in chat | A role |
 | department | A topic that `LAWMAN.md` lists under "Departments", with the document that judges it | A rule file, or the role that audits the topic |
 | precedent | A recorded Lawman ruling under `.lawman/precedents/` | A rule |
-| benchmark judge | The cleanup benchmark's scoring of an answer against its references | An agent's own grading |
+| benchmark judge | The cleanup benchmark's scoring of a cleanup answer against its references | An agent's own grading |
 | cleanup | The model step that rewrites the raw transcript in the chosen writing style, and translates it when asked | Recognition |
-| raw transcript | The final transcript of recognition | A cleaned text |
+| raw transcript | The final transcript of recognition | A cleanup answer |
+| cleanup answer | The text cleanup returns for one dictation | A reference |
 | raw mode | Cleanup effectively off: the Clean Up Dictation toggle is off, or no OpenRouter key is set | A cleanup failure |
 | cleanup failure | A provider, network, refusal or configuration error, after which Slovo inserts the raw transcript | A bad cleanup |
 | bad cleanup | A cleanup answer that responds to or acts on the dictation, or loses its meaning | A cleanup failure, or a change that keeps the meaning |
 | writing style | Casual, Formal or Chat, the form cleanup writes in | Translation |
-| reference | One accepted cleanup of one benchmark case in one writing style | A baseline |
+| reference | The text that a cleanup answer for one benchmark sample is scored against, in one writing style | A baseline |
 | baseline | The recorded per-model scores in `Benchmarks/cleanup/baseline*.json` | A reference, or the old version's result before a fix |
-| post-release run | The paid benchmark run over the whole catalogue that CI starts after a release, and that re-records the baselines | The test suite, or a batch run while tuning |
+| post-release run | The paid run of `.github/workflows/cleanup-benchmark.yml` over every cleanup catalog model. It starts after a release that changes a file its `changes` job lists, or on a manual dispatch on `main`. It records the baselines, or opens a pull request for them | The test suite, or a batch run while tuning |
 | mixed speech | Speech that switches language within one utterance, in any language the speech model supports | Russian with English only |
 | dictation length | The number of characters of transcript that cleanup processes | A duration of speech |
 | vocabulary | The user's list of terms in Settings → Vocabulary | A language's word list |
@@ -58,9 +60,9 @@ have to be repeated. Every agent and contributor follows them without being aske
    deletes it.
 3. **The owner manually verifies every deliverable.** Any work, a role's or an
    interactive session's, is done when its pull request is merged, after the
-   owner's check of its dev build. An interactive session merges only on the
-   owner's word in its chat, and a role never merges (see "Dev builds" and
-   "The path to done" below).
+   owner's check of its dev build where the change needs one. An interactive
+   session merges only on the owner's word in its chat, and a role never merges
+   (see "Dev builds" and "The path to done" below).
 4. **Design attractor: data-driven.** Prefer directions that centralize state as
    data and derive views/effects as projections of it (reducers/selectors idiom:
    view = f(state), a single mutation path, effects as data). An attractor, not a
@@ -83,8 +85,9 @@ have to be repeated. Every agent and contributor follows them without being aske
 10. **Published history is never rewritten.** Commit identity is whatever the
     environment produces.
 11. **Versions are never moved by hand.** The release tooling moves them.
-12. **The merge is the release confirmation.** A releasable merge publishes on
-    its own. Never build a switch that stops a merged change from publishing.
+12. **The merge is the release confirmation.** A merge with a release
+    header publishes on its own. Never build a switch that stops a merged change
+    from publishing.
 13. **Attribution may name the model and the tool that produced a text,
     anywhere. A session link never appears in anything published:** it opens
     only for the owner, so to anyone else it is noise.
@@ -110,13 +113,13 @@ Slovo is a private, on-device push-to-talk dictation app for macOS. One dictatio
    into the focused app.
 
 Writing styles and punctuation come from the cleanup prompt and its examples.
-Code trims only the edges of the model's answer.
+Code trims only the edges of the cleanup answer.
 
 Clarifications:
 
 - **"Live" means LOW LATENCY (text ready at key-up), NOT a visible running
   transcript.** No overlay, no partial text on screen. In BOTH modes the final
-  text is inserted exactly once at key-up: the cleaned text while cleanup is on
+  text is inserted exactly once at key-up: the cleanup answer while cleanup is on
   (raw only on a genuine cleanup failure), the raw transcript in raw mode.
 - **A press made while the previous dictation is still being processed is
   refused, not queued.** Nothing happens: no microphone, no cues, no failure
@@ -142,16 +145,15 @@ Clarifications:
   plainly. Either way the single cleanup step also translates the result into
   the target language chosen in Settings or the menu-bar dropdown, then inserts
   it. A plain hold (translate key untouched) must never translate, and translate
-  requires cleanup to be effectively on — while cleanup is off, the translate
-  key adds no translation to the dictation. The defaults preserve today's
-  behavior exactly.
+  requires that the app is not in raw mode — in raw mode the translate key adds
+  no translation to the dictation. The defaults preserve today's behavior
+  exactly.
 - **Recording glyph family.** The recording glyph names the mode: the Glagolitic
   letter Cherv "Ⱍ" (U+2C1D) while a plain hold records with cleanup on, Glagoli
-  "Ⰳ" (U+2C03) while cleanup is effectively off (raw mode, either cause), and
-  Pokoji "Ⱂ" (U+2C12) while a dictation is set to translate — from the moment an
+  "Ⰳ" (U+2C03) in raw mode (either cause), and Pokoji "Ⱂ" (U+2C12) while a dictation is set to translate — from the moment an
   additional translate key joins the hold (live, mid-hold), or from key-down for a
   standalone translate hold, so the mode is visible at a glance. Raw wins over
-  translate: with cleanup off the glyph stays Glagoli. The resting idle glyph
+  translate: in raw mode the glyph stays Glagoli. The resting idle glyph
   shows Slovo "Ⱄ" (U+2C14) normally, swapping to Nash "Ⱀ" (U+2C10) while a
   downloaded update awaits Restart. The failure glyph "Ⱁ" (U+2C11) is unchanged.
   During a hold the glyph follows the current switch, not the setting the
@@ -172,7 +174,7 @@ Clarifications:
   naming both devices. A change applies from the next dictation; a dictation in progress
   keeps its device.
 - **Settings during a hold.** A dictation keeps the settings it had when its
-  recording began: cleanup on or off, cleanup model,
+  recording began: the Clean Up Dictation toggle, cleanup model,
   writing style, target language, Mute Audio While Dictating, vocabulary bias and
   recognition language. A change made during a hold applies from the next
   dictation. A hold that began with cleanup on sends its transcript for cleanup
@@ -233,16 +235,23 @@ Clarifications:
 
 ### Dev builds
 
-A dev build is the app the owner checks before a change ships. It is built
-locally where a local build is available, and by the `dev-build` label on the
-pull request where none is. A fork's pull request needs a local build, because
-the packaging job runs only when the pull request's head is in this repository.
+A dev build is the app the owner checks before a change ships. A change that
+alters how the app behaves or looks, so that it could break, misbehave or look
+wrong, needs a dev build and the owner's check. A refactoring that the
+unchanged tests cover needs neither. Every dev build comes with numbered check
+steps for the changes it carries, so the owner knows exactly what to check.
+
+It is built locally where a local build is available, and by the `dev-build`
+label on the pull request where none is. A role never runs `Scripts/build_and_run.sh`, so its
+pull request gets the dev build from the label. A fork's pull request needs a
+local build, because the packaging job runs only when the pull request's head is
+in this repository.
 Release builds are made only on GitHub, by CI, after a pull request merges
 ([docs/release-ci.md](docs/release-ci.md)). A local or dev build is never a
 release. The `dev-build-check` skill holds the commands, the verification and
 the steps for the owner's check.
 
-### Gate RED→GREEN by Cynefin
+### Decide RED→GREEN by Cynefin
 
 Before starting a RED→GREEN cycle, classify the change with Cynefin and decide
 whether the cycle is warranted at all:
@@ -268,11 +277,16 @@ breakage each regression test catches. The rest of what a test must earn is in
 ### The path to done
 
 1. Work on a branch.
-2. Run the four change reviews, each by a separate agent.
-3. Open a draft pull request whose merge result passes the gate (CI's Swift
-   `test` run, `Scripts/diagnose.sh` on a macOS runner).
-4. Build and verify a dev build.
-5. The owner's check.
+2. Run several change reviews, each by a separate agent. The agent doing the
+   work picks the review methods that fit the change, from the skills and
+   plugins its harness offers. A prose review for a text change is one example.
+3. If the change needs a dev build and a local build is available, build the
+   dev build. Then comes the owner's check.
+4. Push the branch and open a draft pull request, whose merge result passes the
+   gate (CI's Swift `test` run, `Scripts/diagnose.sh` on a macOS runner).
+5. If the change needs a dev build and no local build is available (a role, a
+   cloud session), add the `dev-build` label to the pull request. Then comes
+   the owner's check.
 6. Mark the pull request ready, and the review bot reviews it.
 7. Merge on the owner's word.
 
@@ -284,8 +298,8 @@ chat. No role ever pushes to `main` or merges
 
 ### New checks
 
-A new gate stage, lint rule or stop condition goes in only on the owner's
-agreement.
+A new gate stage, lint rule or a new stop condition in a role's run goes in
+only on the owner's agreement.
 
 ### License compliance is part of every change
 
@@ -300,9 +314,9 @@ a real trap already caught once: Lightning-SimulWhisper).
 
 ### Before you open a pull request
 
-- A releasable change, a linked dependency included, gets a `feat:`, `fix:` or
-  `perf:` header on the pull request title and on the single commit. Any other
-  header merges green and releases nothing.
+- A releasable change gets a `feat:`, `fix:` or
+  `perf:` header on the pull request title and on the single commit. A commit
+  with no release header merges green and releases nothing.
 - No commit message carries a CI skip instruction: `[skip ci]`, `[ci skip]`,
   `[no ci]`, `[skip actions]`, `[actions skip]`, or a `skip-checks:true` or
   `skip-checks: true` trailer. Describe a skip in words, never with a token.
@@ -310,8 +324,9 @@ a real trap already caught once: Lightning-SimulWhisper).
 - Cite CI's Swift `test` run on the pull request's merge result by number and
   conclusion. A local `Scripts/diagnose.sh` is never something to ask the owner
   for.
-- Keep raw audio local. Change the `docs/privacy.md` table, "Data Paths", in the
-  same change that adds a datum or a request.
+- Keep raw audio local, and send off the Mac only what `docs/privacy.md`, "Data
+  Paths", lists; change that table in the same change that adds a datum or a
+  request.
 - Never commit secrets, local databases, seed files, or signing material.
 - Update the docs when user-visible behavior, setup, privacy, or the release
   workflow changes.
@@ -347,7 +362,7 @@ not read their front matter.
 
 Rules:
 
-- `.agents/rules/boundaries.md` — Paths closed to hand edits, what never enters the tree or a published page, and the decisions only a person makes.
+- `.agents/rules/boundaries.md` — Paths closed to hand edits, what never enters the tree or a published page, and the decisions that need a person, or an interactive session on the owner's word.
 - `.agents/rules/verification.md` — The gate CI runs, what a green run does not prove, and what a result may claim.
 - `.agents/rules/context.md` — Precedence between instruction texts, and the standard every agent instruction in this repository is written to.
 - `.agents/rules/claims.md` — What a sentence about an outside system must cite beside it.
@@ -365,6 +380,6 @@ Rules:
 
 Skills:
 
-- `.agents/skills/dev-build-check/SKILL.md` — Build, verify and launch the local dev build, prove it carries the branch's change, and write the owner's check steps. Use before asking the owner to check a change.
-- `.agents/skills/open-pull-request/SKILL.md` — Check a change before its pull request opens: the commit header, CI skip instructions, the CI run to cite, the privacy table and the docs.
+- `.agents/skills/dev-build-check/SKILL.md` — Decide whether a change needs a dev build, build and verify it, prove it carries the branch's change, and write the owner's check steps. Use before asking the owner to check a change.
+- `.agents/skills/open-pull-request/SKILL.md` — Check a change before its pull request opens: the commit header, CI skip instructions and the CI run to cite.
 - `.agents/skills/cleanup-prompt-change/SKILL.md` — Change the cleanup prompt or its examples to alter model behaviour, and prove the result on the benchmark without wasting paid runs.

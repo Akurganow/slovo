@@ -11,7 +11,7 @@ nothing.
 
 ## Test Plan
 
-- [ ] The Swift check — `Scripts/diagnose.sh` on a macOS runner — is green on this pull request.
+- [ ] The gate — CI's `test` job, which runs `Scripts/diagnose.sh` on a macOS runner — is green on this pull request.
 
 ## Only a live run can prove
 

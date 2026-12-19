@@ -43,14 +43,14 @@ swift test --filter AppShellPackagingTests --disable-automatic-resolution
 
 ## Gate
 
-Run the gate locally when you want it before pushing:
+When you want a pre-check before pushing, run `Scripts/diagnose.sh`, the gate's first command:
 
 ```sh
 Scripts/diagnose.sh
 ```
 
-The gate runs build, tests, a cleanup-benchmark CLI smoke check, and strict
-lint as separate stages. This keeps one failure from hiding another. CI runs
+`Scripts/diagnose.sh` runs build, tests, a cleanup-benchmark CLI smoke check,
+and strict lint as separate stages. This keeps one failure from hiding another. CI runs
 this same script ([swift.yml](../.github/workflows/swift.yml)) on every pull
 request into `main`, and on every release and dev build: the same stages, on a
 GitHub macOS runner.
@@ -84,7 +84,7 @@ The lint script runs:
 
 ## Gate Self-Test
 
-The gate has an intentional red-path check, run by CI after the gate:
+The gate has an intentional red-path check, run by CI as the gate's second command:
 
 ```sh
 SLOVO_GATE_SELFTEST=red swift test --disable-automatic-resolution --filter gateGoesRedWhenSelfTestArmed
@@ -113,7 +113,7 @@ invoke `swift run slovo-cleanup-benchmark` with the same `--providers` /
 
 The benchmark reads API keys from environment variables or the optional env file,
 not from Keychain. It prints aggregate latency, quality counts, and optional
-failure-code counts only; transcripts and cleaned output stay out of the report.
+failure-code counts only; transcripts and cleanup answers stay out of the report.
 OpenRouter candidates require `OPENROUTER_API_KEY`; `passthrough` is the local
 baseline and does not read network credentials.
 
@@ -123,7 +123,7 @@ format and benchmark reporting notes.
 ## Speech Test Corpus
 
 A corpus of synthetic speech is published for recognition checks: dictation-style
-phrases in several languages, many of them mixed speech with English. It lives
+phrases in several languages, many of them mixed speech. It lives
 outside Git, as the OCI artifact `ghcr.io/akurganow/slovo-corpus`, and anyone can download it without signing in.
 Install [ORAS](https://oras.land/docs/installation) (docs version 1.3), then
 download the corpus into the ignored `tmp/` folder, check it and unpack it:
@@ -279,7 +279,7 @@ the resulting `Slovo.app` to a Mac running macOS 15 (Sequoia), and verify:
 - **Launch:** the app starts with no dyld or missing-symbol error, and its glyph
   appears in the menu bar.
 - **One full dictation round:** hold the push-to-talk key, speak, release — the
-  cleaned text lands in the frontmost app.
+  cleanup answer lands in the frontmost app.
 - **Update check:** the dropdown's "Check for Updates…" row completes and reports
   a result instead of an error.
 

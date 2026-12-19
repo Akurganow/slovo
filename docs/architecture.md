@@ -99,7 +99,8 @@ standalone WhisperKit package). What leaves the Mac is listed in
   measured 2.38 tokens/word) demands ~214 — dictation runs near the truncation
   ceiling by construction, observed live once as a five-fallback decode on an
   unbiased dictation (2026-08-12). The vocabulary-bias budget derivation in
-  `WhisperKitBiasPromptBuilder` and the release-checklist gate build on this
+  `WhisperKitBiasPromptBuilder` and the on-device vocabulary-bias gate of
+  `docs/release-checklist.md` build on this
   same arithmetic.
 - `WhisperKitTranscriptText.compose` guarantees the token-clean text domain in
   two layers: the compose-site sanitizer is the authoritative guarantor — every
@@ -142,7 +143,7 @@ dictation gate opens only on a loaded model. Only the composition still wired ma
 open the dictation gate. The personalization database is likewise opened once per
 launch and handed to every composition, so a rebuild opens no second connection to
 it. When it does not open, the app logs one fixed line and dictation runs without
-vocabulary — no vocabulary bias, no vocabulary hint, no miss recording — until the next launch.
+vocabulary — no vocabulary bias, no vocabulary in the cleanup prompt, no miss recording — until the next launch.
 `SlovoCore` owns the seams, value types, state machine, storage, cleanup,
 transcription, and injection behavior.
 
@@ -257,7 +258,7 @@ dictation for at most that long.
 ### The provider tag
 
 `CleanupProviderID` is the stored provider tag under `cleanup.provider`. Builds
-from v0.37.5 (`05720c1`) read that key. They turn cleanup off for a tag they do
+from v0.37.5 (`05720c1`) read that key. They switch the Clean Up Dictation toggle off for a tag they do
 not know and keep every other setting. Builds before v0.37.5 refuse the whole
 config and use the defaults. A new key that no old build reads would keep the
 settings through a downgrade. But every old build would then run OpenRouter
@@ -278,7 +279,7 @@ Slovo uses SQLite through GRDB for local personalization data:
 - `vocabulary` stores spelling anchors and term weights.
 - `term_misses` records which vocabulary term a plain (not translated) cleanup
   corrected, and when: the folded term and a timestamp, no transcript or
-  cleaned text. The rows are encrypted with the rest of the store and never
+  cleanup answer. The rows are encrypted with the rest of the store and never
   sent; rows older than 90 days are ignored and are deleted when the next one is
   written ([docs/privacy.md](privacy.md), "Data Paths").
   `GRDBTermMissStore` reads and writes them.
@@ -394,7 +395,7 @@ SwiftPM is the source of truth. All Swift targets build with warnings as errors,
 strict concurrency checking, and actor data-race checks; the one Objective-C
 target (`SlovoObjC`, an exception-catcher shim Swift cannot express) is exempt,
 since those settings do not apply to `.m` sources. SwiftLint is pinned through a
-SwiftPM plugin and is part of the release gate.
+SwiftPM plugin and is part of the gate.
 
 `SlovoCore` stays free of the app shell and of Sparkle: it declares no
 dependency on either (`Package.swift`), and the `explicit-target-imports` stage

@@ -1,12 +1,11 @@
 ---
-description: Paths closed to hand edits, what never enters the tree or a published page, and the decisions only a person makes.
+description: Paths closed to hand edits, what never enters the tree or a published page, and the decisions that need a person, or an interactive session on the owner's word.
 alwaysApply: true
 ---
 
 # Boundaries: closed paths and decisions that need a person
 
-What no hand edit touches, what never enters the tree or a published page,
-and which decisions only a person makes.
+Paths closed to hand edits, what never enters the tree or a published page, and the decisions that need a person, or an interactive session on the owner's word.
 
 ## Closed paths
 
@@ -19,7 +18,7 @@ one key inside an ordinary file, lives only in this table.
 | `CHANGELOG.md` | The release pipeline writes each section from the merged commit headers | `docs/release-ci.md`, "Changelog" |
 | The keys `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist` | The release pipeline stamps the version. Nobody moves a version by hand | `docs/release-ci.md`, "Versioning"; `CONTRIBUTING.md`, "Packaging" |
 | Tags `v*` | Only the release pipeline creates them | `docs/release-ci.md`, "Why one run does everything (no PAT, no double-fire)" |
-| `Benchmarks/cleanup/baseline.json`, `Benchmarks/cleanup/baseline-formal.json`, `Benchmarks/cleanup/baseline-chat.json` | One baseline per writing style. The benchmark command writes each, and the post-release run records them on `main`. Never edited by hand | `docs/release-ci.md`, "Cleanup benchmark" |
+| `Benchmarks/cleanup/baseline.json`, `Benchmarks/cleanup/baseline-formal.json`, `Benchmarks/cleanup/baseline-chat.json` | One baseline per writing style. The benchmark command writes each, and the post-release run records them on `main`, or in a pull request. Never edited by hand | `docs/release-ci.md`, "Cleanup benchmark" |
 | `data/seed*.sql`, `data/*.db*` | Vocabulary and the local database. Never committed | `.gitignore`; `AGENTS.md`, "Before you open a pull request" |
 | `secrets/`, `.env*`, `*.key`, `*.pem`, `*.p12`, `*.p8`, `*.token`, `credentials*.json`, `id_rsa*` | Key material and credentials. Never committed | `.gitignore`; `AGENTS.md`, "Before you open a pull request" |
 

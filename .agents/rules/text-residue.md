@@ -7,6 +7,7 @@ paths:
   - "Scripts/**"
   - "Lint/**"
   - "**/*.md"
+  - ".github/**"
 globs:
   - "Sources/**"
   - "Tests/**"
@@ -14,6 +15,7 @@ globs:
   - "Scripts/**"
   - "Lint/**"
   - "**/*.md"
+  - ".github/**"
 ---
 
 # Text residue: what a generator leaves behind
@@ -79,7 +81,7 @@ the docs.
 5. **Text outside English on purpose.** Recognising and cleaning mixed
    speech, in every language the speech model supports, is the product
    (`AGENTS.md`, "Non-negotiable principles", 6). So text in a language other
-   than English, alone or mixed with English, is deliberate in product prompts
+   than English, alone or mixed with another language, is deliberate in product prompts
    and examples under `Sources/SlovoCore/`, in test inputs under `Tests/` and
    `Tools/`, in the benchmark dataset under `Benchmarks/cleanup/`, and in
    quoted material under `docs/references/`. The Glagolitic glyph letters

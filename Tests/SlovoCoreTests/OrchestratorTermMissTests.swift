@@ -154,7 +154,7 @@ struct OrchestratorTermMissTests {
     }
 
     /// An unexpected cleaner error (`catch` branch) inserts the raw transcript and
-    /// spawns no detection, because no cleaned text exists to compare. The failure
+    /// spawns no detection, because no cleanup answer exists to compare. The failure
     /// must REACH the actor's catch: `FallbackCleaner` returns the raw transcript for every
     /// `CleanupError` (a success with `cleaned == raw`), so only a non-`CleanupError`
     /// propagates — the same `ThrowingCleaner` shape

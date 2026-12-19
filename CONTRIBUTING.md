@@ -22,7 +22,7 @@ Install Swift package dependencies from the checked-in lockfile:
 swift build --disable-automatic-resolution
 ```
 
-Run the gate locally when you want it before pushing:
+When you want a pre-check before pushing, run `Scripts/diagnose.sh`, the gate's first command:
 
 ```sh
 Scripts/diagnose.sh
@@ -77,7 +77,7 @@ request — which produces a signed (but not notarized) DMG; see
 ## Pull Request Checklist
 
 - [ ] The change is scoped to one behavior or documentation goal.
-- [ ] The Swift check — CI's `test` job, `Scripts/diagnose.sh` on a macOS
+- [ ] The gate — CI's `test` job, which runs `Scripts/diagnose.sh` on a macOS
       runner — is green on the pull request's merge result.
 - [ ] The title is a Conventional Commit header (`feat:`, `fix:`, `perf:`)
       when the change is releasable, and the branch's commits carry the

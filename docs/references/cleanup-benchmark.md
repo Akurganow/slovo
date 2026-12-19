@@ -36,7 +36,7 @@ With `--failure-breakdown`, the command appends aggregate failure-code counts
 `--category-breakdown`, it also appends category-level rows, then a row per language
 of the `languages` and `mixed-languages` samples, its code in the `category` column.
 
-Reports intentionally do not print raw transcripts, cleaned text, references,
+Reports intentionally do not print raw transcripts, cleanup answers, references,
 prompts, API keys, response bodies, or caller-provided sample ids. The opt-in
 `--outputs-file PATH` is the one place output text is written, as JSON lines: one
 after a run's cleanup and one after it is judged.

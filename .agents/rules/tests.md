@@ -56,13 +56,9 @@ Sources are cited, never restated.
    holds. A second test beside one that nearly held the case is redundancy
    born with the fix (§2.3, §2.7).
 7. **No test asserts on a repository file's text.** A contract about the
-   code's text is an ast-grep rule under `Lint/rules/` or an entry of
-   `.agents/rules/review-contracts-dictation.md`,
-   `.agents/rules/review-contracts-interface.md`,
-   `.agents/rules/review-contracts-updates.md`,
-   `.agents/rules/review-contracts-cleanup.md` or
-   `.agents/rules/review-contracts-build-release.md`. A test that asserts on one is a
-   finding (§4.2, §2.2).
+   code's text is an ast-grep rule under `Lint/rules/` or an entry in
+   the area files that `.agents/rules/review-contracts.md` lists. A test that
+   asserts on one is a finding (§4.2, §2.2).
 8. **A change that moves a test's protection elsewhere retires the test in
    the same change.** Legacy dies in the change that makes it legacy
    (`AGENTS.md`, "Standing owner directives", 2).
