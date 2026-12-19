@@ -8,20 +8,26 @@ import ApplicationServices
 /// kept in this process.
 ///
 /// The app's application element is asked, because the system-wide element does not
-/// answer for the focused element. Every call is synchronous and waits for the
-/// target's main thread, so all calls run on one serial queue of this reader, never
-/// on the main actor or the cooperative pool.
+/// answer for the focused element (a run on macOS 27.0: `kAXErrorCannotComplete`).
+/// Every call is synchronous messaging that an unresponsive app holds up to the
+/// timeout (`AXUIElement.h`, macOS 27.0 SDK, `kAXErrorCannotComplete`), so all calls
+/// run on one serial queue of this reader, never on the main actor or the
+/// cooperative pool.
 ///
 /// Build-only: compiles in CI, behavior validated by the manual runbook.
 public final class AXFocusedCaretReader: FocusedCaretReader, Sendable {
     /// Wraps an `AXUIElement`, which compares with `CFEqual` and hashes with `CFHash`.
-    /// A CF object is immutable and thread-safe, which the compiler cannot see.
+    /// Passing an immutable CF object between threads is safe (Apple documentation,
+    /// Threading Programming Guide, "Thread Safety Summary", updated 2014-07-15), which
+    /// the compiler cannot see.
     private struct Element: Hashable, @unchecked Sendable {
         let axElement: AXUIElement
     }
 
     /// The timeout the busy-target probe used. It bounds one message, so a read of the
     /// application and its focused element, and the baseline with it, takes at most 100 ms.
+    /// Set on one element, it applies to that element only, in this process
+    /// (`AXUIElement.h`, macOS 27.0 SDK, `AXUIElementSetMessagingTimeout`).
     private static let messagingTimeout: Float = 0.05
 
     private let queue = DispatchQueue(label: "com.slovo.accessibility-caret-reader")
@@ -60,7 +66,8 @@ public final class AXFocusedCaretReader: FocusedCaretReader, Sendable {
     }
 
     /// A Chromium or Electron app exposes its field only after something reads its role;
-    /// the app then switches its own basic accessibility mode on. The answer is not used.
+    /// the app then switches its own basic accessibility mode on (a run of Chrome
+    /// 159.0.8154.110 on macOS 27.0). The answer is not used.
     private static func readRole(of application: AXUIElement) {
         var role: CFTypeRef?
         _ = AXUIElementCopyAttributeValue(application, kAXRoleAttribute as CFString, &role)

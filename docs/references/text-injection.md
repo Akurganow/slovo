@@ -30,12 +30,14 @@ Paste is what the user would do by hand, so the receiving app handles it through
 normal paste path. (Note: synthetic key posting *still* requires the Accessibility
 permission — see [Accessibility requirement](#accessibility-requirement).)
 
-slovo does use the Accessibility API to read, never to write: after posting `Cmd-V` it
-reads the focused element and its selected text range (`kAXFocusedUIElementAttribute`,
-`kAXSelectedTextRangeAttribute`) to see that the text landed, and only then restores the
-clipboard. When the app reports no focused element, it also reads the application's role
+slovo does use the Accessibility API to read, never to write: before and after posting
+`Cmd-V` it reads the focused element and its selected text range
+(`kAXFocusedUIElementAttribute`, `kAXSelectedTextRangeAttribute`) to see that the text
+landed, and restores the clipboard then, or 3 s after `Cmd-V` when it cannot see that.
+When the read before `Cmd-V` gets no caret, it also reads the application's role
 (`kAXRoleAttribute`): a Chromium or Electron app then exposes its field and switches its
-own basic accessibility mode on until relaunch. slovo never reads the text and sets
+own basic accessibility mode on (a run of Chrome 159.0.8154.110 on macOS 27.0). slovo
+never reads the text and sets
 nothing in another app but its own messaging timeout, a value kept in slovo's process.
 
 ## Approach: save -> set -> paste -> restore
@@ -254,11 +256,14 @@ func injectText(_ text: String) throws {
 > clipboard, so slovo watches the caret instead. The insertion moves the focused field's
 > caret after the paste is read, so the restore waits until the caret sits right after the
 > inserted text (`CaretInsertionObserver`), read every 50 ms. A field that reports no
-> caret, or a caret that never lands there, restores 3 s after `Cmd-V`. A target busy
+> caret, or a caret that never lands there, restores 3 s after `Cmd-V`. Anything else that
+> moves the caret on that field by exactly the inserted length before the paste is read
+> also counts as landing, and restores early. A target busy
 > longer than that still gets the previous clipboard. `insert` returns once `Cmd-V` is
 > posted; the wait and the restore run in one pending task that the next insert awaits
 > before its snapshot, and that quitting the app takes at once. Until the restore, the
-> clipboard holds the dictated text.
+> clipboard holds the dictated text, or what the user copies meanwhile, which the restore
+> keeps.
 
 ## Secure input + clipboard-manager hygiene
 
@@ -354,7 +359,8 @@ with `AXIsProcessTrusted()` / `AXIsProcessTrustedWithOptions(...)`. Without trus
 events are dropped without error. This is required *in addition* to the choice of paste
 over setting the value through Accessibility — paste avoids its unreliability, but the
 keystroke that triggers it still needs the Accessibility grant. The caret read that
-confirms the insertion needs the same grant.
+confirms the insertion needs the same grant: without it every messaging call returns
+`kAXErrorAPIDisabled` (`AXUIElement.h`, macOS 27.0 SDK).
 
 ## Full sources
 

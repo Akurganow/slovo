@@ -31,6 +31,7 @@ globs:
   - "Sources/SlovoCore/Onboarding/**"
   - "Sources/SlovoCore/ASR/**"
   - "Sources/SlovoCore/Audio/**"
+  - "Sources/SlovoCore/Injection/**"
   - "Sources/SlovoCore/Resources/AudioCues/**"
   - "Sources/slovo/AppComposition.swift"
   - "Sources/slovo/AppDelegate.swift"

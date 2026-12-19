@@ -192,8 +192,8 @@ fails closed for secure fields. The previous clipboard contents are put back
 once the focused field's caret sits right after the inserted text, or 3 seconds
 after the text was sent when Slovo cannot see that. Until then the clipboard
 holds the dictated text. Through the Accessibility permission Slovo reads only
-which element has focus, where its caret is and, when no element answers, the
-application's role, never the text in it, and sets nothing in the other app. After the role read, a Chromium or Electron app switches its own basic accessibility mode on until it is relaunched. The
+which element has focus, where its caret is and, when that first read gets no caret, the
+application's role, never the text in it, and sets nothing in the other app. After the role read, a Chromium or Electron app switches its own basic accessibility mode on (a run of Chrome 159.0.8154.110 on macOS 27.0). The
 contents are not put back if the clipboard changed in the meantime, so a copy
 made during that wait is kept. The dictation itself ends when the paste is sent,
 so the clipboard can come back after it; quitting Slovo, or its update restart,

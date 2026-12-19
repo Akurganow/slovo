@@ -72,8 +72,11 @@ public struct ElementIdentity: Hashable, @unchecked Sendable {
 }
 
 /// The focused field's selection, as the Accessibility API reports it: which
-/// element of which app, where the selection starts and how many UTF-16 units it
-/// spans. Nothing else is read, least of all the text.
+/// element of which app, where the selection starts and how many characters it
+/// spans (`AXAttributeConstants.h`, macOS 27.0 SDK, `kAXSelectedTextRangeAttribute`).
+/// A `CFString` counts characters in 16-bit units (`CFString.h`, `CFStringGetLength`),
+/// so the inserted length is counted in UTF-16 units. Nothing else is read, least of
+/// all the text.
 public struct CaretReading: Sendable {
     let element: ElementIdentity
     let processID: Int32
