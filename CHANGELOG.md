@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.43.0] - 2026-12-19
+
+### Added
+
+- Name the Accessibility permission keyboard control and offer it beside its denial (#296)
+
 ## [0.42.3] - 2026-12-19
 
 ### Fixed
