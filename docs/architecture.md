@@ -99,7 +99,8 @@ standalone WhisperKit package). What leaves the Mac is listed in
   measured 2.38 tokens/word) demands ~214 — dictation runs near the truncation
   ceiling by construction, observed live once as a five-fallback decode on an
   unbiased dictation (2026-08-12). The vocabulary-bias budget derivation in
-  `WhisperKitBiasPromptBuilder` and the release-checklist gate build on this
+  `WhisperKitBiasPromptBuilder` and the on-device vocabulary-bias gate of
+  `docs/release-checklist.md` build on this
   same arithmetic.
 - `WhisperKitTranscriptText.compose` guarantees the token-clean text domain in
   two layers: the compose-site sanitizer is the authoritative guarantor — every
@@ -112,7 +113,7 @@ standalone WhisperKit package). What leaves the Mac is listed in
   the app and the cleanup benchmark build: it reaches a model through the
   `CleanupProvider` port ("Cleanup Mechanism"). `FallbackCleaner` wraps it in
   the pipeline and, on a `CleanupError`, reports the failure and returns the
-  spoken text. The orchestrator inserts the spoken text for an error that is not
+  raw transcript. The orchestrator inserts the raw transcript for an error that is not
   a `CleanupError`.
 - `Injector` inserts the final text into the focused field with an atomic paste.
 - `CleanupAvailability` is the app layer's single source of truth for whether
@@ -122,8 +123,8 @@ standalone WhisperKit package). What leaves the Mac is listed in
   never re-derived divergently. Its derivation is the `cleanupAvailability`
   selector on `AppState` (see App State); the store publishes synchronously, so
   the Settings pane and the menu reflect a change within one runloop turn.
-- `PersonalizationSource` supplies local vocabulary hints.
-- `InputSourceLanguageReading` supplies the on-device cleanup hint — the
+- `PersonalizationSource` supplies the vocabulary.
+- `InputSourceLanguageReading` supplies the language hint — the
   active keyboard language — as advisory context for the cleanup prompt.
 - `Orchestrator` owns the runtime state transitions (`DictationFsm`).
   `HotkeyEdgeSequencer` orders production key edges and stamps those sent while
@@ -142,7 +143,7 @@ dictation gate opens only on a loaded model. Only the composition still wired ma
 open the dictation gate. The personalization database is likewise opened once per
 launch and handed to every composition, so a rebuild opens no second connection to
 it. When it does not open, the app logs one fixed line and dictation runs without
-vocabulary — no bias, no glossary, no miss recording — until the next launch.
+vocabulary — no vocabulary bias, no vocabulary in the cleanup prompt, no miss recording — until the next launch.
 `SlovoCore` owns the seams, value types, state machine, storage, cleanup,
 transcription, and injection behavior.
 
@@ -164,7 +165,7 @@ keeps the old scope until the answer replaces it; a failed fetch resets the
 scope to unknown. The occasions are listed in [docs/privacy.md](privacy.md),
 "Cloud Cleanup".
 
-Before each cleanup, Slovo adds an advisory on-device hint to the prompt — the
+Before each cleanup, Slovo adds an advisory language hint to the prompt — the
 active keyboard language — which the model may use but never must. The prompt
 also lists every vocabulary term. When the transcript holds a term only in
 another letter case (the everyday word "ads" against the term ADS), the advisory
@@ -221,7 +222,7 @@ for every adapter, and writes the outcome lines:
 `cleanup ok`, `len=N` and `cleanup failed: <token>`, and no outcome line for
 `.missingKey`. The token is `CleanupError.logToken`, one switch with no
 `default`, so a new case is a compile error there and in `FallbackCleaner`. The
-route does not fall back to the spoken text: the benchmark calls it directly and
+route does not fall back to the raw transcript: the benchmark calls it directly and
 records each failure.
 
 `OpenRouterProvider` is the one adapter. It keeps the key read, the request
@@ -241,7 +242,7 @@ tag `<context>`. Both were chosen by measurement: with the two blocks in the sys
 message, or with that block tagged `<dictation>`, `anthropic/claude-haiku-5.5` answered
 some dictations addressed to an agent instead of cleaning them (runs through
 OpenRouter; pull request 276 holds the record). The benchmark's prompt hash covers
-`systemText` and, for a sample that carries a vocabulary or hints, its whole request.
+`systemText` and, for a sample that carries a vocabulary or language hints, its whole request.
 For Anthropic and OpenAI model ids, `OpenRouterProvider` sends `systemText` as one
 text part with the one-hour `cache_control` marker. Other models get the plain
 string. The constant `session_id` `slovo-cleanup` is OpenRouter's sticky-routing key.
@@ -257,7 +258,7 @@ dictation for at most that long.
 ### The provider tag
 
 `CleanupProviderID` is the stored provider tag under `cleanup.provider`. Builds
-from v0.37.5 (`05720c1`) read that key. They turn cleanup off for a tag they do
+from v0.37.5 (`05720c1`) read that key. They switch the Clean Up Dictation toggle off for a tag they do
 not know and keep every other setting. Builds before v0.37.5 refuse the whole
 config and use the defaults. A new key that no old build reads would keep the
 settings through a downgrade. But every old build would then run OpenRouter
@@ -278,7 +279,7 @@ Slovo uses SQLite through GRDB for local personalization data:
 - `vocabulary` stores spelling anchors and term weights.
 - `term_misses` records which vocabulary term a plain (not translated) cleanup
   corrected, and when: the folded term and a timestamp, no transcript or
-  cleaned text. The rows are encrypted with the rest of the store and never
+  cleanup answer. The rows are encrypted with the rest of the store and never
   sent; rows older than 90 days are ignored and are deleted when the next one is
   written ([docs/privacy.md](privacy.md), "Data Paths").
   `GRDBTermMissStore` reads and writes them.
@@ -312,10 +313,10 @@ the updater's own `canCheckForUpdates` answer in the app state. Below it sits th
 Dictation** switch, cleanup model selection, and the translate-to target
 language; while no OpenRouter key is saved the whole block collapses to a single
 **Add OpenRouter Key…** item that opens a dedicated key-entry window. Then come
-vocabulary quick-add, the **Microphone** submenu, and the mute-while-dictating and Sound Cues switches, then a bottom section
+vocabulary quick-add, the **Microphone** submenu, and the Mute Audio While Dictating and Sound Cues switches, then a bottom section
 with **Settings…**, **About**, and quit; first-run setup actions replace the
 dropdown until permissions are granted. The **Settings…** window covers the
-push-to-talk key, the translate key, recognition language, microphone, mute while dictating,
+push-to-talk key, the translate key, recognition language, microphone, Mute Audio While Dictating,
 Sound Cues, launch at
 login, automatic updates, cleanup model and style, translation target,
 OpenRouter key, and vocabulary. Its last pane, About, carries a quick guide and
@@ -394,7 +395,7 @@ SwiftPM is the source of truth. All Swift targets build with warnings as errors,
 strict concurrency checking, and actor data-race checks; the one Objective-C
 target (`SlovoObjC`, an exception-catcher shim Swift cannot express) is exempt,
 since those settings do not apply to `.m` sources. SwiftLint is pinned through a
-SwiftPM plugin and is part of the release gate.
+SwiftPM plugin and is part of the gate.
 
 `SlovoCore` stays free of the app shell and of Sparkle: it declares no
 dependency on either (`Package.swift`), and the `explicit-target-imports` stage

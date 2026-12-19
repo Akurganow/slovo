@@ -115,7 +115,7 @@ struct FsmTests {
         effects.contains { if case .inject = $0 { return true }; return false }
     }
 
-    /// Cleaned text reaches injection with its exact payload.
+    /// The cleanup answer reaches injection with its exact payload.
     /// Sensitivity: alter or drop the payload → RED.
     @Test
     func processingCleanedEmitsInjectWithSamePayload() {

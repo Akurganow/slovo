@@ -45,7 +45,7 @@ public enum DictationMenuItem: Equatable, Sendable {
     /// and the choice in state through their own listener, so a device event never
     /// rebuilds the menu.
     case microphone
-    /// The mute-while-dictating switch; the argument is the current setting so the
+    /// The Mute Audio While Dictating switch; the argument is the current setting so the
     /// builder renders the checkmark.
     case muteWhileDictating(isOn: Bool)
     /// Audible dictation boundaries and failures; adjacent to Mute because both

@@ -65,12 +65,12 @@ public enum CleanupBenchmarkCategory: String, Codable, Equatable, Hashable, Send
     case translation
     /// Plain samples whose point is the vocabulary they carry.
     case vocabulary
-    /// Plain samples whose point is the on-device hints they carry.
+    /// Plain samples whose point is the language hints they carry.
     case hints
 }
 
 /// The language a translation sample is cleaned into: its catalogue code and the name the
-/// translate prompt and the judge use.
+/// translate prompt and the benchmark judge use.
 public struct CleanupBenchmarkTranslationTarget: Equatable, Sendable {
     public let code: String
     public let name: String
@@ -87,7 +87,7 @@ public struct CleanupBenchmarkTranslationTarget: Equatable, Sendable {
 
 /// One dictation and the cleanup it should produce. It holds the reference list of the run's
 /// writing style, and every output is scored against it, never against the dirty `raw` text.
-/// The first reference is the expected result; the others are equally valid forms of it (the
+/// The first reference is the primary one; the others are equally valid forms of it (the
 /// other script of an English term).
 public struct CleanupBenchmarkSample: Equatable, Sendable {
     public let id: String
@@ -100,7 +100,7 @@ public struct CleanupBenchmarkSample: Equatable, Sendable {
     public let translationTarget: CleanupBenchmarkTranslationTarget?
     /// The vocabulary the cleanup call carries; empty when the sample has none.
     public let vocabulary: [CleanupBenchmarkVocabularyEntry]
-    /// The on-device hints the cleanup call carries; `CleanupHints()` when the sample has none.
+    /// The language hints the cleanup call carries; `CleanupHints()` when the sample has none.
     public let hints: CleanupHints
 
     /// The first reference.

@@ -1,3 +1,21 @@
+---
+description: What a sentence about an outside system must cite beside it.
+paths:
+  - "**/*.md"
+  - ".github/**"
+  - "Sources/**"
+  - "Scripts/**"
+  - "Tools/**"
+  - "Tests/**"
+globs:
+  - "**/*.md"
+  - ".github/**"
+  - "Sources/**"
+  - "Scripts/**"
+  - "Tools/**"
+  - "Tests/**"
+---
+
 # Claims: what a sentence about an outside system rests on
 
 What a sentence about a system this repository does not control may rest on.

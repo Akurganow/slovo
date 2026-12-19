@@ -84,7 +84,7 @@ enum CleanupBenchmarkOutputsFile {
     /// The last line of each run, as a run. A line that does not decode is the one a
     /// killed process left half written: its run is simply done again. A line written
     /// for other ids, raws or translation targets, or by another style, refuses the file. A line scored under
-    /// other judge settings or references keeps its output and loses its judge scores. The
+    /// other benchmark judge settings or references keeps its output and loses its benchmark judge scores. The
     /// fuzzy score is computed again from the output, against the current references.
     static func resume(
         from data: Data,
@@ -142,7 +142,7 @@ enum CleanupBenchmarkOutputsFile {
 
 /// What every line of the outputs file was written under. A resume refuses a file
 /// written for other ids, raws or translation targets, under another cleanup prompt or by another style. A line scored under other
-/// judge settings or other references (nil without `--judge`) is judged again, or only
+/// benchmark judge settings or other references (nil without `--judge`) is judged again, or only
 /// embedded again when just its alternative references changed.
 struct CleanupBenchmarkOutputsBinding: Sendable {
     let rawsSHA256: String
@@ -185,13 +185,13 @@ struct CleanupBenchmarkOutputsBinding: Sendable {
         references = Dictionary(samples.map { ($0.id, $0.references) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// What Jev scored a line under: the judge settings and the sample's first reference.
+    /// What Jev scored a line under: the benchmark judge settings and the sample's first reference.
     func jevSHA256(sampleId: String) -> String? {
         guard let judgeSHA256, let expected = references[sampleId]?.first else { return nil }
         return CleanupBenchmarkDigest.sha256(of: [judgeSHA256, expected])
     }
 
-    /// What scored a line: the judge settings and the sample's references.
+    /// What scored a line: the benchmark judge settings and the sample's references.
     func scoringSHA256(sampleId: String) -> String? {
         guard let judgeSHA256, let references = references[sampleId] else { return nil }
         return CleanupBenchmarkDigest.sha256(of: [judgeSHA256] + references)

@@ -116,7 +116,7 @@ struct CleanupBenchmarkJudgeTests {
     }
 
     /// Stated sensitivity: a refusal turned into a score (0, or skipped as if the
-    /// question were not asked) would rate an output the judge declined to judge.
+    /// question were not asked) would rate an output the benchmark judge declined to judge.
     @Test
     func refusalIsAJudgeErrorNotAScore() async throws {
         let settings = try judgeSettings()
@@ -267,7 +267,7 @@ struct CleanupBenchmarkJudgeTests {
 
     /// Stated sensitivity: `record` must receive the scored run, with its failures and the
     /// models that answered, and a rerun of a run that failed earlier must drop the old
-    /// judge failure codes. It does not show that `record` fires as each run is scored
+    /// benchmark judge failure codes. It does not show that `record` fires as each run is scored
     /// rather than once at the end: one run cannot tell.
     @Test
     func recordSeesEachScoredRunAndRejudgingDropsOldJudgeFailures() async throws {

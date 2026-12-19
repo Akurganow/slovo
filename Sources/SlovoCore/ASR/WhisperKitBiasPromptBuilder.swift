@@ -3,7 +3,7 @@ import Foundation
 /// Builds the prompt tokens that bias WhisperKit toward the user's vocabulary.
 ///
 /// The prompt is a fictitious PRECEDING TRANSCRIPT, so it carries a one-line
-/// glossary of bare surface forms — `"RCV, GitHub, OAuth."` — and never the
+/// vocabulary of bare surface forms — `"RCV, GitHub, OAuth."` — and never the
 /// expansions, which belong to the downstream cleanup prompt.
 enum WhisperKitBiasPromptBuilder {
     /// Upper bound on the tokens handed to `DecodingOptions.promptTokens`.
@@ -35,7 +35,7 @@ enum WhisperKitBiasPromptBuilder {
         // Lossless pre-bound on the key-down hot path: a surface costs at least one
         // token, so a prompt reaching index i spends at least i + 1 tokens and any
         // surface at index >= maxPromptTokens is already over budget. Trimming those
-        // one at a time would re-tokenize the whole glossary per dropped surface.
+        // one at a time would re-tokenize the whole vocabulary per dropped surface.
         //
         // That >= 1 token per surface is a tokenizer property, not a guarantee — but
         // it fails benignly: a tokenizer packing several surfaces into one token would
@@ -44,7 +44,7 @@ enum WhisperKitBiasPromptBuilder {
         var surfaces = Array(distinctSurfaces(of: biasTerms).prefix(maxPromptTokens))
         while !surfaces.isEmpty {
             let tokens = tokenizer(promptText(for: surfaces))
-            // No tokens for a non-empty glossary means the engine's tokenizer has not
+            // No tokens for a non-empty vocabulary means the engine's tokenizer has not
             // loaded, so there is nothing to trim toward: the session runs unbiased.
             guard !tokens.isEmpty else { return nil }
             if tokens.count <= maxPromptTokens {

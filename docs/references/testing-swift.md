@@ -204,8 +204,8 @@ concerns Swift Testing.
   > packages that have a tools version of `5.5` or newer.
 - The `SlovoAppTests` target in `Package.swift` depends on the `slovo`
   executable and tests the app shell by running its code. What it cannot reach
-  yet is checked by a lint rule or an entry of
-  `.agents/rules/review-contracts.md` (§4.2).
+  yet is checked by a lint rule or an entry of a
+  `.agents/rules/review-contracts-*.md` file (§4.2).
 
 ---
 
@@ -586,8 +586,8 @@ text and assert on it. The owner decided: «чтобы не было тесто�
 исходники. Чтение исходников — это уровень линтера, а не тестирования.»
 What no behaviour test of the app target reaches is checked by a lint rule or a
 reviewer instead (§1.6). The ast-grep rules under
-`Lint/rules/` ban constructs, and `.agents/rules/review-contracts.md` holds the
-contracts that require something to be present, ordered or counted.
+`Lint/rules/` ban constructs, and the `.agents/rules/review-contracts-*.md` files
+hold the contracts that require something to be present, ordered or counted.
 
 ### 4.3 Environment gates and shared state
 

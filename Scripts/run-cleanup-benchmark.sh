@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launches the full cleanup benchmark fully DETACHED (nohup): it survives the
+# Launches the cleanup benchmark fully DETACHED (nohup): it survives the
 # terminal, the IDE, and any agent session that started it. All state lives in
 # one timestamped directory so progress and results are inspectable at any time:
 #

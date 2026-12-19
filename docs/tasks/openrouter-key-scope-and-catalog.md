@@ -55,7 +55,7 @@ One new piece of state in the app funnel, beside cleanup availability:
 CleanupModelScope = .unknown | .known(Set<String>)   // ids from /models/user
 ```
 
-`.unknown` covers: no fetch yet, no key, cleanup effectively off, fetch failed
+`.unknown` covers: no fetch yet, no key, raw mode, fetch failed
 (offline / non-200 / decode). Fail open (K5).
 
 ### K2 — one pure derivation
@@ -186,8 +186,8 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
   can never block or delay pipeline readiness. This deliberately AMENDS the
   launch invariant "launch must not read the Keychain secret". The amended
   invariant is "nothing before hotkey start reads the Keychain secret; the
-  post-start scope fetch may". `.agents/rules/review-contracts.md`, "Cleanup
-  wiring", holds it. Owner-approved
+  post-start scope fetch may". `.agents/rules/review-contracts-cleanup.md`,
+  "Cleanup wiring", holds it. Owner-approved
   2026-08-26 (§9), with the Keychain-prompt acceptance check it carries.
 
 - **K11** The transition logic — reset-first, fetch generations,
@@ -199,7 +199,7 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
   events. This is what makes §6's behavioral tests real: an invariant left in
   `AppDelegate` is tested only through the app delegate, a heavier point than a
   pure reducer —
-  `CleanupAvailabilityModel` in SlovoCore is the existing precedent.
+  `CleanupAvailabilityModel` in SlovoCore is the existing example.
 
 ### Components
 
@@ -225,7 +225,7 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
 - No browsing of the key's full model list; the catalog stays curated.
 - No persisted scope, no TTL/refresh timers beyond K4's triggers.
 - No parsing of error message text; no new error UI beyond existing patterns.
-- No network activity while cleanup is effectively off (K10).
+- No network activity in raw mode (K10).
 - No changes to `StatusMessage`, the FSM, or cue/glyph behavior.
 
 ## 6. Verification plan (Cynefin-gated)
@@ -259,8 +259,8 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
   reducer and fetcher — a silently persisted scope must redden.
 - K7: the positively-anchored logging guard described in K7.
 - K10: fetch is gated on availability `.on` and ordered strictly after
-  hotkey start; the entry in `.agents/rules/review-contracts.md`, "Cleanup
-  wiring", holds the new boundary.
+  hotkey start; the entry in `.agents/rules/review-contracts-cleanup.md`,
+  "Cleanup wiring", holds the new boundary.
 - Source guards updated deliberately: `SettingsSurfaceSourceGuardTests`,
   `AppRuntimeSourceGuardTests` (both the catalog assertion AND the launch
   key-laziness guard), `AppShellPackagingTests`.
@@ -269,7 +269,7 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
 - Request shape of the fetcher: one live call per key kind (already evidenced
   by the 2026-08-26 run; re-verify once against the built fetcher).
 
-Full gates before integration: `Scripts/diagnose.sh`; owner hand-check via
+Before integration, as a pre-check: `Scripts/diagnose.sh`, the gate's first command; the owner's check via
 `SIGNING_IDENTITY=… Scripts/build_and_run.sh --verify` per the standing
 directives. Docs in the same change (pre-PR checklist): the privacy note —
 the scope fetch sends the API key and NO user content, and fires only while
@@ -287,7 +287,7 @@ so the standing brief never contradicts the shipped behavior.
   the effective model; Settings selects it and captions "Your key can't use
   <stored model> — using <default model>."; the menu shows "Cleanup Model:
   <default model>". If the org budget is exhausted, cleanup still fails
-  403 → raw text inserted with glyph+cue, as product intent dictates — but no
+  403 → raw transcript inserted with glyph+cue, as product intent dictates — but no
   longer *because of a model we offered and shouldn't have*.
 - Swap to an unrestricted key: key save resets scope, refetches; the hidden
   models return and the stored choice revives untouched (K1).

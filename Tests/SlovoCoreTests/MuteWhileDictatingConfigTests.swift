@@ -4,7 +4,7 @@ import Testing
 import SlovoCore
 import SlovoTestSupport
 
-// The mute-while-dictating switch is a CAPTURE-stage setting: it defaults ON
+// The Mute Audio While Dictating switch is a CAPTURE-stage setting: it defaults ON
 // (exactly today's unconditional-mute behavior) and persists backward-compatibly,
 // so pre-feature installs keep muting.
 @Suite("Mute-while-dictating config")

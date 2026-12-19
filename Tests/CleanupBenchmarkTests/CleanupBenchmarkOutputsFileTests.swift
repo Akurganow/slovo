@@ -24,7 +24,7 @@ struct CleanupBenchmarkOutputsFileTests {
         #expect(digest([plain, translated("de")]) != digest([plain, translated("es")]))
     }
 
-    /// Stated sensitivity: a dataset digest over ids and raws only keeps the cleaned outputs of a
+    /// Stated sensitivity: a dataset digest over ids and raws only keeps the cleanup answers of a
     /// sample whose target changed, so they would be scored against the new target; it must change
     /// with `translateTo`, and equal the ids-and-raws digest without one, so no older file is refused.
     @Test
@@ -115,7 +115,7 @@ struct CleanupBenchmarkOutputsFileTests {
 
     /// Stated sensitivity: a resume that runs the cleaner again for a run that already
     /// has an output pays for a paid cleaner call twice; one that treats a failed judge
-    /// as final never scores the run. The judge is down in the first run: both runs
+    /// as final never scores the run. The benchmark judge is down in the first run: both runs
     /// keep their outputs and fail; the second run judges them and cleans nothing.
     @Test
     func runWithOutputButNoFullScoreIsJudgedAgainWithoutTheCleaner() async throws {
@@ -180,7 +180,7 @@ struct CleanupBenchmarkOutputsFileTests {
     }
 
     /// Stated sensitivity: a resume that refuses an edited reference throws away paid
-    /// outputs; one that keeps its scores (a digest of the judge settings alone) compares
+    /// outputs; one that keeps its scores (a digest of the benchmark judge settings alone) compares
     /// the output with a reference it was never scored against; one that keeps its fuzzy
     /// score does the same on the cheap coefficient. The edited reference is judged
     /// again (3 repeats × 2 samples) with no cleaner call, and the fuzzy score is the new
@@ -270,7 +270,7 @@ struct CleanupBenchmarkOutputsFileTests {
     }
 
     /// Stated sensitivity: a run whose output was empty judged again on every resume pays
-    /// for a score it can never have; the judge must not see it (no decision for it), and
+    /// for a score it can never have; the benchmark judge must not see it (no decision for it), and
     /// the cleaner must not run again for it either.
     @Test
     func emptyOutputIsNeitherJudgedNorCleanedOnResume() async throws {
@@ -360,7 +360,7 @@ struct CleanupBenchmarkOutputsFileTests {
 
     /// Stated sensitivity: a resume that trusts the scores of a line whatever judge gave
     /// them never judges again after `judge.json` changes, so a run is compared with a
-    /// baseline another judge measured; one that drops the output with the scores pays
+    /// baseline another benchmark judge measured; one that drops the output with the scores pays
     /// for the cleaner twice. Two samples with the three coefficients are judged again
     /// (2 repeats each), and nothing is cleaned.
     @Test
@@ -385,8 +385,8 @@ struct CleanupBenchmarkOutputsFileTests {
     }
 
     /// Stated sensitivity: an outputs file written without the flag, under any path, leaks
-    /// output text to disk (the whole file map is compared before and after the run); one that omits a line when a run's cleanup finishes (before the judge),
-    /// the repetition or the null of a failed run loses what it exists to show. Sample
+    /// output text to disk (the whole file map is compared before and after the run); one that omits a line when a run's cleanup finishes (before the
+    /// benchmark judge), the repetition or the null of a failed run loses what it exists to show. Sample
     /// index and repetition are 1-based; each run has a cleanup line and a judged line.
     /// Stated sensitivity: an outputs file that holds no line at all → RED, reported as a
     /// failure because the first line is required, not as a trap on an index.

@@ -93,7 +93,7 @@ enum AppComposition {
     }
 
     /// The vocabulary while the database is not open: no terms, so a dictation
-    /// runs with no bias and no cleanup glossary.
+    /// runs with no vocabulary bias and no vocabulary block.
     private struct EmptyPersonalizationSource: PersonalizationSource {
         func vocabulary() -> [Term] {
             []
