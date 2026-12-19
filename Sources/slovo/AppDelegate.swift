@@ -18,15 +18,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The app's state and its one mutation path, seeded once in `init`. A stored
     /// `let`: a computed form would hand every reader a different store.
     let store: AppStore
-    /// Owned here and injected into every composition, like the key provider: the
-    /// pipeline is rebuilt on a permission grant, on Retry Setup and on the hotkey
-    /// retry, and none of those may download or load the speech model again.
-    private let speechModel: SharedSpeechModel
-    /// The personalization database, opened once per launch and injected into
-    /// every composition like the speech model, so a rebuild never opens a second
-    /// connection to the same file. Nil when it did not open: dictation runs
-    /// without vocabulary, and vocabulary edits do nothing, until relaunch.
-    let personalization: GRDBPersonalizationSource?
+    /// Built once per launch and handed to every composition, like the key provider: the
+    /// pipeline is rebuilt on a permission grant, on Retry Setup and on the hotkey retry,
+    /// and no rebuild may download the speech model again, open a second database
+    /// connection, or lose the clipboard restore a dictation left pending.
+    private let shared: AppComposition.Shared
+    var personalization: GRDBPersonalizationSource? { shared.personalization }
     var statusItem: NSStatusItem?
     var statusTextItem: NSMenuItem?
     var composition: AppComposition.Live?
@@ -86,13 +83,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         self.defaults = defaults
         self.fnKeyAssignmentReader = fnKeyAssignmentReader
         self.openRouterKeyProvider = openRouterKeyProvider
-        self.personalization = personalization
         store = AppStore(state: AppState(
             config: ConfigStore.load(from: defaults),
             isOpenRouterKeyPresent: openRouterKeyProvider.hasConfiguredKey(),
             isFnKeySystemAssigned: fnKeyAssignmentReader.isFnKeySystemAssigned
         ))
-        speechModel = SharedSpeechModel(config: store.state.config)
+        shared = AppComposition.Shared(
+            speechModel: SharedSpeechModel(config: store.state.config),
+            injector: ClipboardPasteInjector(
+                pasteboard: NSPasteboardAdapter(),
+                secureInput: CarbonSecureInput(),
+                keystroke: CGEventPasteKeystroke(),
+                observer: CaretInsertionObserver(reader: AXFocusedCaretReader())
+            ),
+            personalization: personalization
+        )
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -109,6 +114,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startPipeline()
         startUpdater()
         logger.info("menu bar app ready")
+    }
+
+    /// A dictation ends at ⌘V, so a quit can land while the copied clipboard is still
+    /// to come back. The restore runs first; a target about to read the paste by then
+    /// gets the old clipboard, the accepted cost of quitting.
+    func applicationWillTerminate(_ notification: Notification) {
+        shared.injector.takePendingRestore()
     }
 
     func makeMenu(
@@ -133,8 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let live = AppComposition.makeLive(
             state: store.state,
             openRouterKeyProvider: openRouterKeyProvider,
-            speechModel: speechModel,
-            personalization: personalization,
+            shared: shared,
             settings: store.dictationSettingsProvider,
             statusReporter: { [weak self] status in
                 Task { @MainActor [weak self] in

@@ -67,7 +67,7 @@ struct GeneralSettingsPane: View {
                 }
             } label: {
                 Text("Recognition Language")
-                Text("Auto handles mixed-language speech best.")
+                Text("Auto handles mixed speech best.")
             }
             vocabularyBiasRow
             microphoneRow
