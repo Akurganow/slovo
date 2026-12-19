@@ -15,6 +15,7 @@ paths:
   - "docs/development.md"
   - "Sources/slovo/main.swift"
   - "Sources/slovo/AppMainMenu.swift"
+  - "Sources/slovo/AppComposition.swift"
 globs:
   - "Package.swift"
   - "Resources/**"
@@ -30,6 +31,7 @@ globs:
   - "docs/development.md"
   - "Sources/slovo/main.swift"
   - "Sources/slovo/AppMainMenu.swift"
+  - "Sources/slovo/AppComposition.swift"
 ---
 
 # Contracts: packaging, release, notices and the package manifest

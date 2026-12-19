@@ -43,7 +43,7 @@ after a run's cleanup and one after it is judged.
 
 The exit code reflects each candidate's bar against its own entry only: a fail against
 the `--baseline-candidate` fallback entry alone still exits 0. `Benchmarks/cleanup/README.md`,
-"Running the judge", lists the codes. The command never prompts, and the key comes from
+"Running the benchmark judge", lists the codes. The command never prompts, and the key comes from
 the environment or `--env-file`.
 
 ## Sample File

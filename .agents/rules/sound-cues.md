@@ -43,3 +43,7 @@ Dictating in the menu-bar dropdown, is on by default.
   delaying the microphone is the worse outcome.
 - Cue loudness follows the macOS system alert volume — Slovo has no volume
   setting.
+
+This file states how the product must behave. A change that alters this
+behaviour edits this file in the same change. A change that breaks it without
+editing it is a finding.

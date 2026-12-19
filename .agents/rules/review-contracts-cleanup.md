@@ -17,6 +17,7 @@ paths:
   - "Sources/slovo/AppDelegate+Store.swift"
   - ".github/workflows/cleanup-benchmark.yml"
   - "Tools/cleanup-benchmark/**"
+  - "Sources/SlovoCore/ASR/RecognitionLanguageCatalog.swift"
 globs:
   - "Sources/SlovoCore/Cleaner/**"
   - "Sources/SlovoCore/Hints/**"
@@ -34,6 +35,7 @@ globs:
   - "Sources/slovo/AppDelegate+Store.swift"
   - ".github/workflows/cleanup-benchmark.yml"
   - "Tools/cleanup-benchmark/**"
+  - "Sources/SlovoCore/ASR/RecognitionLanguageCatalog.swift"
 ---
 
 # Contracts: cleanup wiring and its benchmark trigger

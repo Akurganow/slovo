@@ -18,9 +18,7 @@ An edit not meant to alter model behaviour, such as a typo, skips this order.
 
 ## Prove the change
 
-Prove it as `.agents/rules/cleanup-work.md` says: run the old and the new version
-on the same inputs, on the default cleanup model and on at least one other
-catalog model.
+Prove it as `.agents/rules/cleanup-work.md`, "Proving a cleanup fix", says.
 
 ## Spend paid runs once
 
