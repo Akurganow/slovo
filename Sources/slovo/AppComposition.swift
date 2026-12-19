@@ -31,11 +31,20 @@ enum AppComposition {
         }
     }
 
+    /// What the app builds once per launch and hands to every composition, so a
+    /// rebuild never starts a second download, database connection or injector, and
+    /// never loses the clipboard restore a dictation left pending. The personalization
+    /// is nil when the database did not open.
+    struct Shared {
+        let speechModel: SharedSpeechModel
+        let injector: ClipboardPasteInjector
+        let personalization: GRDBPersonalizationSource?
+    }
+
     static func makeLive(
         state: AppState,
         openRouterKeyProvider: KeychainOpenRouterKeyProvider,
-        speechModel: SharedSpeechModel,
-        personalization: GRDBPersonalizationSource?,
+        shared: Shared,
         settings: @escaping @Sendable () async -> DictationSettings,
         statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in },
         onCleanupFailure: (@Sendable (CleanupError) -> Void)? = nil
@@ -43,21 +52,16 @@ enum AppComposition {
         let config = state.config
         let log = RedactionSafeLog(subsystem: "com.slovo.app", category: "pipeline")
         let permissionPreflighter = SystemPermissionPreflighter()
-        let vocabulary: any PersonalizationSource = personalization ?? EmptyPersonalizationSource()
+        let vocabulary: any PersonalizationSource = shared.personalization ?? EmptyPersonalizationSource()
         // Every composition preloads the ONE speech model it was handed, so this
         // rebuild joins a load already in flight or retries a failed one, and the
         // app can gate dictation on its own warm-up either way.
-        let modelWarmUp = speechModel.startWarmUp()
-        let transcriber = speechModel.transcriber
+        let modelWarmUp = shared.speechModel.startWarmUp()
+        let transcriber = shared.speechModel.transcriber
         let cleaner = CleanupRoute(
             providers: CleanupProviders(openRouterKeys: openRouterKeyProvider),
             promptBuilder: PromptBuilder(examples: .bundled),
             log: log
-        )
-        let injector = ClipboardPasteInjector(
-            pasteboard: NSPasteboardAdapter(),
-            secureInput: CarbonSecureInput(),
-            keystroke: CGEventPasteKeystroke()
         )
         let cueController = AudioServicesDictationCueController(
             isEnabled: config.playsDictationSoundCues
@@ -66,7 +70,7 @@ enum AppComposition {
         var dependencies = Dependencies(
             transcriber: transcriber,
             cleaner: cleaner,
-            injector: injector,
+            injector: shared.injector,
             personalization: vocabulary,
             audio: CoreAudioOutputMute(),
             recorder: recorder,
@@ -75,7 +79,7 @@ enum AppComposition {
             settings: settings,
             statusReporter: statusReporter,
             inputSourceLanguage: SystemInputSourceLanguageReader(),
-            termMissRecorder: personalization?.missStore
+            termMissRecorder: shared.personalization?.missStore
         )
         dependencies.onCleanupFailure = onCleanupFailure
 

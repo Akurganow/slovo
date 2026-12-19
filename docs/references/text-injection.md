@@ -22,13 +22,21 @@ slovo uses option 2. The cost is that the transcript transits the system clipboa
 short window, which is why secure-input detection and clipboard hygiene below are
 mandatory, not optional.
 
-We deliberately do **not** use the Accessibility API to set a control's value directly
-(`AXUIElementSetAttributeValue` with `kAXValueAttribute`). It works only for elements
-that expose a settable `AXValue`, behaves inconsistently across apps (Electron, web
-views, terminals frequently reject it or mis-handle the caret), and does not reliably
-respect selection/insertion-point semantics. Paste is what the user would do by hand, so
-the receiving app handles it through its normal paste path. (Note: synthetic key posting
-*still* requires the Accessibility permission — see [Accessibility requirement](#accessibility-requirement).)
+We deliberately do **not** use the Accessibility API to insert text: setting a control's
+value (`kAXValueAttribute`) works only for elements that expose a settable value, behaves
+inconsistently across apps (Electron, web views, terminals frequently reject it or
+mis-handle the caret), and does not reliably respect selection/insertion-point semantics.
+Paste is what the user would do by hand, so the receiving app handles it through its
+normal paste path. (Note: synthetic key posting *still* requires the Accessibility
+permission — see [Accessibility requirement](#accessibility-requirement).)
+
+slovo does use the Accessibility API to read, never to write: after posting `Cmd-V` it
+reads the focused element and its selected text range (`kAXFocusedUIElementAttribute`,
+`kAXSelectedTextRangeAttribute`) to see that the text landed, and only then restores the
+clipboard. When the app reports no focused element, it also reads the application's role
+(`kAXRoleAttribute`): a Chromium or Electron app then exposes its field and switches its
+own basic accessibility mode on until relaunch. slovo never reads the text and sets
+nothing in another app but its own messaging timeout, a value kept in slovo's process.
 
 ## Approach: save -> set -> paste -> restore
 
@@ -36,7 +44,8 @@ the receiving app handles it through its normal paste path. (Note: synthetic key
 flowchart TD
     A[Transcript ready] --> B{IsSecureEventInputEnabled?}
     B -- yes --> X[Abort: do NOT put text on clipboard]
-    B -- no --> C[Snapshot pasteboard: all items, types in order]
+    B -- no --> B2[Read the baseline caret of the frontmost app]
+    B2 --> C[Snapshot pasteboard: all items, types in order]
     C --> D[clearContents]
     D --> R0[Read changeCount: the value we own]
     R0 --> S1{Secure input still off?}
@@ -48,7 +57,7 @@ flowchart TD
     W -- yes --> S2{Secure input still off?}
     S2 -. no .-> K
     S2 -- yes --> F[Post Cmd-V down, then Cmd-V up]
-    F --> G[Wait briefly for the paste to be consumed]
+    F --> G[Wait for the caret to land after the text, or for the 3 s deadline]
     G --> K{changeCount still the value we own?}
     K -- yes --> H[Restore original pasteboard items]
     K -- no --> Y[Keep the new copy: skip the restore]
@@ -61,7 +70,7 @@ Invariant: **every** exit path after we have mutated the pasteboard restores the
 clipboard while slovo still owns it. Slovo owns the clipboard while `changeCount` equals
 the value read after slovo's last write, or after its clear when no write has run yet (a
 secure-input abort before the write). A failed transcript write aborts before `Cmd-V`.
-Use `defer` so success, thrown errors, and early returns all reach the ownership check.
+Every exit inside the locked hold restores there, and after `Cmd-V` the pending task restores once the wait ends.
 
 ## Key APIs
 
@@ -240,12 +249,16 @@ func injectText(_ text: String) throws {
 > still owns the clipboard (see [slovo gotchas](#slovo-gotchas)). In production,
 > the paste is asynchronous — the keystroke is posted, the target app processes it on its
 > own run loop, and only then has it read the clipboard. Restoring too early clobbers the
-> clipboard before the paste reads it. macOS exposes no signal that the paste has consumed
-> the clipboard, so the robust option is a delay tuned for the slowest supported targets.
-> slovo uses **300 ms** (`ClipboardPasteInjector.restoreDelay`), matching mature paste
-> tools (Espanso's `restore_clipboard_delay` default). Electron apps such as Codex process
-> the synthesized ⌘V late, so shorter windows lose the race and paste the restored
-> clipboard instead of the transcript. Verify on the slowest target apps slovo supports.
+> clipboard before the paste reads it, and a fixed delay loses to any target whose main
+> thread is busy for longer. macOS exposes no signal that the paste has consumed the
+> clipboard, so slovo watches the caret instead. The insertion moves the focused field's
+> caret after the paste is read, so the restore waits until the caret sits right after the
+> inserted text (`CaretInsertionObserver`), read every 50 ms. A field that reports no
+> caret, or a caret that never lands there, restores 3 s after `Cmd-V`. A target busy
+> longer than that still gets the previous clipboard. `insert` returns once `Cmd-V` is
+> posted; the wait and the restore run in one pending task that the next insert awaits
+> before its snapshot, and that quitting the app takes at once. Until the restore, the
+> clipboard holds the dictated text.
 
 ## Secure input + clipboard-manager hygiene
 
@@ -296,7 +309,7 @@ some other application" to set it (same file and commit, `index.md:48`).
 
 ## slovo gotchas
 
-- **Restore on the failure path too.** Use `defer`. A thrown error after `clearContents()`
+- **Restore on the failure path too.** Every exit before `Cmd-V` restores inside the hold. A thrown error after `clearContents()`
   must still put the user's clipboard back, or slovo silently eats whatever they had
   copied.
 - **A failed transcript write aborts before `Cmd-V`.** A failed `setString` means
@@ -321,8 +334,8 @@ some other application" to set it (same file and commit, `index.md:48`).
 - **Re-check `IsSecureEventInputEnabled()` right before pasting**, not only when dictation
   starts — focus can move to a password field in between.
 - **Timing/race between set and paste, and between paste and restore.** Posting `Cmd-V`
-  then immediately restoring can restore before the target app reads the clipboard. Delay
-  the restore; tune for the slowest targets (remote desktops, Electron apps).
+  then immediately restoring can restore before the target app reads the clipboard. Hold
+  the restore until the caret shows the insertion, or until the deadline.
 - **Accessibility permission is required even for paste.** Synthetic `CGEvent` posting
   needs the app to be trusted for Accessibility (and/or appear in
   Privacy > Accessibility). Without it, `post(tap:)` is silently dropped. See below.
@@ -339,8 +352,9 @@ Posting synthetic events via `CGEvent.post(tap:)` requires the process to be a t
 Accessibility client (System Settings > Privacy & Security > Accessibility). Check/prompt
 with `AXIsProcessTrusted()` / `AXIsProcessTrustedWithOptions(...)`. Without trust, posted
 events are dropped without error. This is required *in addition* to the choice of paste
-over direct AX value-set — paste avoids the unreliability of `AXUIElementSetAttributeValue`,
-but the keystroke that triggers it still needs the Accessibility grant.
+over setting the value through Accessibility — paste avoids its unreliability, but the
+keystroke that triggers it still needs the Accessibility grant. The caret read that
+confirms the insertion needs the same grant.
 
 ## Full sources
 
