@@ -42,8 +42,8 @@ Every reviewer of a change that touches the listed paths reads the change agains
 
 - The app starts as an accessory menu-bar app. It has an Edit menu with paste
   and select all, and its status item draws an image, never a title string.
-- The production composition builds the real adapters and is seeded from the
-  state it is handed, never from a config reload. The recorder starts from the
+- The production composition builds the real adapters, except the injector, which
+  the app hands in, and is seeded from the state it is handed, never from a config reload. The recorder starts from the
   stored microphone choice, and each composition preloads the speech model it was
   handed. Launch starts the pipeline, and the sequencer hands the down, up and
   cancel edges to the orchestrator.

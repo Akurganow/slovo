@@ -2,28 +2,30 @@ import SlovoCore
 import Synchronization
 
 /// A `Pasteboard` fake that records every operation in order, so a test can
-/// assert the exact save→clear→write→paste→wait→restore sequence.
+/// assert the exact baseline→snapshot→clear→write→paste→…→restore sequence.
 ///
 /// The `.paste` op is recorded by a `FakePasteKeystroke` wired to this
-/// pasteboard (`recordingInto:`), and the `.wait` op by the injector's wait
-/// closure, placing both in the SAME ordered timeline as the pasteboard ops.
-/// A test can then pin that the paste happened strictly AFTER the write and
-/// BEFORE the restore — not merely count attempts.
+/// pasteboard (`recordingInto:`), the `.baseline` and `.read` ops by a wired
+/// `FakeCaretReader` and the `.wait` op by a wired `FakeTimeSource`, placing all of them in the SAME ordered
+/// timeline as the pasteboard ops. A test can then pin that the paste happened
+/// strictly AFTER the write and BEFORE the restore — not merely count attempts.
 ///
 /// The fake raises the change count on each clear, on the clear inside `write`
 /// and on each restore. That is an assumption, not documented AppKit behaviour
 /// (`docs/references/text-injection.md`). `writeSucceeds` makes `write` report
-/// failure. `copiesDuringWait` stands for a copy made during the restore wait.
+/// failure. `copiesDuringWait` stands for a copy made while the injector waits for the landing.
 ///
 /// The op timeline and the change count are `Mutex`-guarded so the fake is
 /// genuinely race-free.
 public final class FakePasteboard: Pasteboard {
     public enum Operation: Equatable, Sendable {
+        case baseline
+        case read
+        case wait
         case snapshot
         case clear
         case write(PasteboardWriteItem)
         case paste
-        case wait
         case restore([PasteboardSnapshotItem])
     }
 
@@ -58,8 +60,18 @@ public final class FakePasteboard: Pasteboard {
         recordedOps.withLock { $0.append(.paste) }
     }
 
+    /// Records a `.baseline` op. Called by a wired `FakeCaretReader`.
+    public func recordBaseline() {
+        recordedOps.withLock { $0.append(.baseline) }
+    }
+
+    /// Records a `.read` op. Called by a wired `FakeCaretReader`.
+    public func recordRead() {
+        recordedOps.withLock { $0.append(.read) }
+    }
+
     /// Records a `.wait` op. With `copiesDuringWait`, also raises the change count,
-    /// as a copy landing during the wait would.
+    /// as a copy landing during the wait would. Called by a wired `FakeTimeSource`.
     public func recordWait() {
         recordedOps.withLock { $0.append(.wait) }
         if copiesDuringWait { bumpChangeCount() }

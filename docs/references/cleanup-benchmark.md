@@ -189,7 +189,7 @@ log show --last 5m --style json \
 ```
 
 The latency is `timestamp(injection.pasted) − timestamp(dictation.stopRequested)`.
-The paste mark deliberately precedes the 300 ms clipboard-restore delay, which
+The paste mark deliberately precedes the wait before the clipboard restore, which
 is not user-visible latency. It is a live measurement on one Mac, not a CI gate.
 
 ## Sources

@@ -62,7 +62,7 @@ struct AboutSettingsPane: View {
         .frame(maxWidth: .infinity)
     }
 
-    // Cleanup precedes translate so the "needs cleanup on" dependency reads
+    // Cleanup precedes translate so the "needs Clean Up Dictation on" dependency reads
     // top-down.
     private var guide: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -90,7 +90,7 @@ struct AboutSettingsPane: View {
         GuideRow(
             systemImage: "wand.and.stars",
             description: "Add your own OpenRouter key to polish dictations into clean prose. "
-                + "Without a key — or with cleanup switched off — the transcript is inserted exactly as spoken. "
+                + "Without a key, or when Clean Up Dictation is off, the transcript is inserted exactly as spoken. "
                 + "Key and model: Settings ▸ Cleanup."
         ) {
             Text("Cleanup is optional")
@@ -102,7 +102,7 @@ struct AboutSettingsPane: View {
         return GuideRow(
             systemImage: "globe",
             description: gesture.lead
-                + "; your words arrive in the target language picked in the menu. Translation needs cleanup on."
+                + "; your words arrive in the target language picked in the menu. Translation works only when Clean Up Dictation is on."
         ) {
             HStack(spacing: 4) {
                 Text(gesture.verb)
@@ -130,7 +130,8 @@ struct AboutSettingsPane: View {
     private var privacyNote: some View {
         Text(
             "Speech is recognized on your Mac, and your audio never leaves it. "
-                + "With cleanup on, each dictation's transcript, your vocabulary and your keyboard language go to your own OpenRouter account."
+                + "When Clean Up Dictation is on, each dictation's transcript, your vocabulary and your keyboard language "
+                + "go to your own OpenRouter account."
         )
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
