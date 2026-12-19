@@ -182,6 +182,11 @@ Clarifications:
 - **Sound cues.** A switch in Settings → General and beside Mute Audio While
   Dictating in the menu-bar dropdown, on by default. Its behaviour is in
   `.agents/rules/sound-cues.md`.
+- **The copied clipboard comes back after the paste.** Slovo puts back what the
+  user had copied once it sees the inserted text land in the focused field, or 3 s
+  after the text was sent. Until then the clipboard holds the dictated text, and
+  any newer write wins. A press during that pause dictates; quitting Slovo puts the
+  copied contents back first.
 - **Empty result** (key held but only silence): the menu bar briefly shows the
   red failure glyph "Ⱁ" (U+2C11), nothing is inserted, and cleanup is never
   called — an empty or whitespace-only transcript must reach neither OpenRouter

@@ -8,6 +8,7 @@ paths:
   - "Sources/SlovoCore/Onboarding/**"
   - "Sources/SlovoCore/ASR/**"
   - "Sources/SlovoCore/Audio/**"
+  - "Sources/SlovoCore/Injection/**"
   - "Sources/SlovoCore/Resources/AudioCues/**"
   - "Sources/slovo/AppComposition.swift"
   - "Sources/slovo/AppDelegate.swift"
@@ -30,6 +31,7 @@ globs:
   - "Sources/SlovoCore/Onboarding/**"
   - "Sources/SlovoCore/ASR/**"
   - "Sources/SlovoCore/Audio/**"
+  - "Sources/SlovoCore/Injection/**"
   - "Sources/SlovoCore/Resources/AudioCues/**"
   - "Sources/slovo/AppComposition.swift"
   - "Sources/slovo/AppDelegate.swift"
@@ -91,6 +93,18 @@ Every reviewer of a change that touches the listed paths reads the change agains
   dead hold. A translate dictation is not downgraded to plain.
 - A key-down that is not the trigger reports only that a key went down. The
   modifier-change case reads the key code to detect the trigger key.
+- The copied clipboard comes back only once the focused field's caret sits right
+  after the inserted text, or 3 s after ⌘V. The reader reads three attributes only,
+  the application's role, the focused element and its selected range, never the
+  text. It sets nothing in another app but its own messaging timeout, and runs its
+  Accessibility calls on its own serial queue, never on the main actor or the
+  cooperative pool.
+- A dictation ends once ⌘V is posted. The injector's pending task waits and then
+  takes the slot, and the next insertion awaits that task before its snapshot.
+- Quitting takes the pending restore: `applicationWillTerminate` calls the
+  injector's synchronous take, which closes the slot, so an insertion that starts
+  its lock acquisition later touches nothing. The delegate implements no
+  `applicationShouldTerminate`.
 
 ## Speech recognition and audio capture
 
@@ -138,6 +152,9 @@ Every reviewer of a change that touches the listed paths reads the change agains
 
 Each entry below has exactly one site. Zero sites is as much a defect as two. No ast-grep rule bans a second site, so these entries hold the count.
 
+- The app builds one injector for the process and hands it to every
+  composition, so a rebuild neither loses the restore a dictation left pending
+  nor starts a second injector that does not know of it.
 - The app builds one speech model for the process and injects it into every
   composition. A composition builds no engine of its own, so a rebuild never
   starts a second download of the same model.
@@ -145,4 +162,4 @@ Each entry below has exactly one site. Zero sites is as much a defect as two. No
   the store's subscriber hands the hotkey target. Every key setting applies in
   place without a rebuild.
 
-This file describes what the product code under `Sources/SlovoCore/Hotkey/`, `Sources/SlovoCore/Orchestrator.swift`, `Sources/SlovoCore/ASR/`, `Sources/SlovoCore/Audio/` and the composition and delegate files of `Sources/slovo/` must do. A change that alters a contract edits its entry in the same change. A change that breaks an entry without editing it is a finding.
+This file describes what the product code under `Sources/SlovoCore/Hotkey/`, `Sources/SlovoCore/Orchestrator.swift`, `Sources/SlovoCore/ASR/`, `Sources/SlovoCore/Audio/`, `Sources/SlovoCore/Injection/` and the composition and delegate files of `Sources/slovo/` must do. A change that alters a contract edits its entry in the same change. A change that breaks an entry without editing it is a finding.
