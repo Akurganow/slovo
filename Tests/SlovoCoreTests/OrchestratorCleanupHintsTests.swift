@@ -10,28 +10,14 @@ struct OrchestratorCleanupHintsTests {
         cleaner: FakeCleaner,
         inputSource: (any InputSourceLanguageReading)?
     ) -> Dependencies {
-        Dependencies(
-            transcriber: FakeTranscriber(outcome: .success("hi")),
+        .fakes(
             cleaner: cleaner,
-            injector: FakeInjector(outcome: .success),
-            personalization: FakePersonalizationSource(terms: []),
-            audio: FakeSystemAudioController(
-                muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-            ),
-            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            cueController: FakeDictationCueController(),
             log: RedactionSafeLog(subsystem: "slovo", category: "orch-hints-test"),
             settings: FakeSettingsSource(
                 AppState(config: Config(), isOpenRouterKeyPresent: true).dictationSettings
             ).provider,
             inputSourceLanguage: inputSource
         )
-    }
-
-    private static func runSession(_ orchestrator: Orchestrator) async {
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
     }
 
     /// Stated sensitivity: an orchestrator that never gathers/forwards hints passes
@@ -46,7 +32,7 @@ struct OrchestratorCleanupHintsTests {
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(cleaner.calls.last?.hints.inputLocale == "ru")
     }

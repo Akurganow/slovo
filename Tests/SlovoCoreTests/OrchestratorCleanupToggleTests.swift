@@ -14,14 +14,8 @@ struct OrchestratorCleanupToggleTests {
         injector: FakeInjector,
         settings: DictationSettings
     ) -> Dependencies {
-        Dependencies(
+        .fakes(
             transcriber: transcriber, cleaner: cleaner, injector: injector,
-            personalization: FakePersonalizationSource(terms: []),
-            audio: FakeSystemAudioController(
-                muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-            ),
-            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            cueController: FakeDictationCueController(),
             log: RedactionSafeLog(subsystem: "slovo", category: "toggle-test"),
             settings: FakeSettingsSource(settings).provider
         )
@@ -43,9 +37,7 @@ struct OrchestratorCleanupToggleTests {
             )
         )
 
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(.translate))
-        await orchestrator.awaitPipelineDrain()
+        await orchestrator.dictate(.translate)
 
         #expect(cleaner.calls.isEmpty, "a translate hold with cleanup off must stay raw")
         #expect(injector.calls.last == "сырой текст")

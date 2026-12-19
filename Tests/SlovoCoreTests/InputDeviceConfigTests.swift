@@ -31,11 +31,7 @@ struct InputDeviceConfigTests {
     /// blob loads defaults and the language check goes RED.
     @Test
     func absentFieldMeansSystemDefault() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(),
-        ])
-
-        let loaded = ConfigStore.load(from: defaults)
+        let loaded = try ConfigFixtures.loadConfigData()
 
         #expect(loaded.language == .ru, "the fixture blob must actually decode, not fall back to defaults")
         #expect(loaded.preferredInputDevice == nil)
@@ -68,10 +64,6 @@ struct InputDeviceConfigTests {
     }
 
     private func storedKeys(of config: Config) throws -> Set<String> {
-        let defaults = FakeUserDefaults()
-        try ConfigStore.save(config, to: defaults)
-        let data = try #require(defaults.data(forKey: ConfigStore.defaultKey))
-        let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        return Set(object.keys)
+        Set(try ConfigFixtures.savedObject(config).keys)
     }
 }

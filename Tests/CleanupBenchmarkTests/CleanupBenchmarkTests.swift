@@ -7,6 +7,14 @@ import SlovoCore
 
 @Suite("Cleanup benchmark harness")
 struct CleanupBenchmarkTests {
+    /// A timer that reports, for each call, what `nextDuration` returns once the call has finished.
+    private static func timer(nextDuration: @escaping @Sendable () -> UInt64) -> CleanupBenchmarkTimer {
+        CleanupBenchmarkTimer { operation in
+            let output = try await operation()
+            return TimedCleanupOutput(output: output.text, durationNanoseconds: nextDuration())
+        }
+    }
+
     /// Stated sensitivity: a runner that times only one provider, skips samples, or compares
     /// providers in candidate-major batches will miss the recorded interleaved call matrix.
     /// A runner that reuses the first candidate's output for every candidate → RED on the
@@ -20,11 +28,7 @@ struct CleanupBenchmarkTests {
         let first = RecordingCleaner(output: "Запушь PR в GitHub, пожалуйста.")
         let second = RecordingCleaner(output: "Запусти swift test, потом swiftlint analyze.")
         let durations = Mutex<[UInt64]>([10, 20, 30, 40])
-        let timer = CleanupBenchmarkTimer { operation in
-            let output = try await operation()
-            let duration = durations.withLock { $0.removeFirst() }
-            return TimedCleanupOutput(output: output.text, durationNanoseconds: duration)
-        }
+        let timer = Self.timer { durations.withLock { $0.removeFirst() } }
 
         let report = await CleanupBenchmarkRunner(timer: timer).run(
             candidates: [
@@ -198,11 +202,7 @@ struct CleanupBenchmarkTests {
         )
         let cleaner = RecordingCleaner(output: "Надо прибрать мусор на рабочем столе.")
         let durations = Mutex<[UInt64]>([42])
-        let timer = CleanupBenchmarkTimer { operation in
-            let output = try await operation()
-            let duration = durations.withLock { $0.removeFirst() }
-            return TimedCleanupOutput(output: output.text, durationNanoseconds: duration)
-        }
+        let timer = Self.timer { durations.withLock { $0.removeFirst() } }
 
         let report = await CleanupBenchmarkRunner(timer: timer).run(
             candidates: [

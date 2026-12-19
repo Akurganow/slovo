@@ -17,18 +17,12 @@ struct OrchestratorDeliverTests {
 
         init() {
             orchestrator = PipelineFactory.makeOrchestrator(
-                dependencies: Dependencies(
+                dependencies: .fakes(
                     transcriber: transcriber,
                     cleaner: cleaner,
                     injector: injector,
-                    personalization: FakePersonalizationSource(terms: []),
-                    audio: FakeSystemAudioController(
-                        muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-                    ),
                     recorder: recorder,
-                    cueController: FakeDictationCueController(),
-                    log: RedactionSafeLog(subsystem: "slovo", category: "orch-deliver-test"),
-                    settings: FakeSettingsSource().provider
+                    log: RedactionSafeLog(subsystem: "slovo", category: "orch-deliver-test")
                 )
             )
         }

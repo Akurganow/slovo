@@ -40,10 +40,8 @@ struct WhisperKitLiveTranscriptionTests {
     @Test
     func cancelStopsWithoutFinalizing() async throws {
         let engine = FakeSpeechEngine(finalize: .success("must not return"))
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
-        try await transcriber.begin(biasTerms: [], language: .auto)
-        try await transcriber.feed(TranscriberFixtures.chunk())
         await transcriber.cancel()
 
         #expect(engine.streamCancelCount == 1)

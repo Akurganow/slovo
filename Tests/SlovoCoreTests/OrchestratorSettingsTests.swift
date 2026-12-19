@@ -10,7 +10,6 @@ import SlovoTestSupport
 // source standing in for the store.
 @Suite("Orchestrator settings read")
 struct OrchestratorSettingsTests {
-    private static let prior = PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
 
     private static func settings(
         cleanupEnabled: Bool = true,
@@ -29,32 +28,19 @@ struct OrchestratorSettingsTests {
         let orchestrator: Orchestrator
         let cleaner = FakeCleaner(outcome: .success("CLEANED"))
         let injector = FakeInjector(outcome: .success)
-        let audio = FakeSystemAudioController(muteReturns: OrchestratorSettingsTests.prior)
+        let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
 
         init(source: FakeSettingsSource) {
             orchestrator = PipelineFactory.makeOrchestrator(
-                dependencies: Dependencies(
+                dependencies: .fakes(
                     transcriber: FakeTranscriber(outcome: .success("raw")),
                     cleaner: cleaner,
                     injector: injector,
-                    personalization: FakePersonalizationSource(terms: []),
                     audio: audio,
-                    recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-                    cueController: FakeDictationCueController(),
                     log: RedactionSafeLog(subsystem: "slovo", category: "settings-test"),
                     settings: source.provider
                 )
             )
-        }
-
-        /// A hold that outlasts the readiness cue, which is when muting happens: a
-        /// release that beats the cue leaves audio untouched, so a mute count of zero
-        /// would then prove nothing.
-        func dictate() async {
-            await orchestrator.handle(.startRequested)
-            await orchestrator.awaitReadinessCue()
-            await orchestrator.handle(.stopRequested(.plain))
-            await orchestrator.awaitPipelineDrain()
         }
     }
 
@@ -71,7 +57,7 @@ struct OrchestratorSettingsTests {
         ])
         let rig = Rig(source: source)
 
-        await rig.dictate()
+        await rig.orchestrator.dictatePastReadinessCue()
 
         #expect(source.readCount == 1, "one dictation reads its settings once; got \(source.readCount)")
         #expect(rig.cleaner.calls.count == (firstIsOn ? 1 : 0))
@@ -87,7 +73,7 @@ struct OrchestratorSettingsTests {
         let source = FakeSettingsSource(script: [Self.settings(mutes: firstIsOn), Self.settings(mutes: !firstIsOn)])
         let rig = Rig(source: source)
 
-        await rig.dictate()
+        await rig.orchestrator.dictatePastReadinessCue()
 
         #expect(source.readCount == 1, "one dictation reads its settings once; got \(source.readCount)")
         #expect(rig.audio.muteCount == (firstIsOn ? 1 : 0))
@@ -106,11 +92,11 @@ struct OrchestratorSettingsTests {
         let source = FakeSettingsSource(Self.settings(model: "openai/model-a"))
         let rig = Rig(source: source)
 
-        await rig.dictate()
+        await rig.orchestrator.dictatePastReadinessCue()
         #expect(rig.cleaner.calls.last?.config.model == "openai/model-a")
 
         source.replace(with: Self.settings(model: "anthropic/model-b"))
-        await rig.dictate()
+        await rig.orchestrator.dictatePastReadinessCue()
 
         #expect(rig.cleaner.calls.last?.config.model == "anthropic/model-b",
                 "the changed model must reach the next dictation without a rebuild")
@@ -125,11 +111,11 @@ struct OrchestratorSettingsTests {
         let source = FakeSettingsSource(Self.settings(mutes: firstIsOn))
         let rig = Rig(source: source)
 
-        await rig.dictate()
+        await rig.orchestrator.dictatePastReadinessCue()
         #expect(rig.audio.muteCount == (firstIsOn ? 1 : 0))
 
         source.replace(with: Self.settings(mutes: !firstIsOn))
-        await rig.dictate()
+        await rig.orchestrator.dictatePastReadinessCue()
 
         #expect(rig.audio.muteCount == 1, "exactly one of the two dictations had mute on; got \(rig.audio.muteCount)")
     }
@@ -148,14 +134,11 @@ struct OrchestratorSettingsTests {
         let injector = FakeInjector(outcome: .success)
         let value = Self.settings()
         let orchestrator = PipelineFactory.makeOrchestrator(
-            dependencies: Dependencies(
+            dependencies: .fakes(
                 transcriber: FakeTranscriber(outcome: .success("raw")),
                 cleaner: FakeCleaner(outcome: .success("CLEANED")),
                 injector: injector,
-                personalization: FakePersonalizationSource(terms: []),
-                audio: FakeSystemAudioController(muteReturns: Self.prior),
                 recorder: recorder,
-                cueController: FakeDictationCueController(),
                 log: RedactionSafeLog(subsystem: "slovo", category: "settings-test"),
                 settings: {
                     await gate.park()
@@ -170,8 +153,7 @@ struct OrchestratorSettingsTests {
         await gate.open()
         await keyDown.value
         await orchestrator.awaitReadinessCue()
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
+        await orchestrator.releaseHold()
 
         #expect(entered, "the dictation must reach the settings read")
         #expect(startCountWhileParked == 1, "the microphone must be open while the read is suspended")

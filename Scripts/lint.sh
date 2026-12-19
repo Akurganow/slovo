@@ -192,6 +192,15 @@ run_stage "prompt-examples-schema" prompt_examples_schema
 
 run_stage "ast-grep-scan" ast_grep_scan
 
+# `.jscpd.json` names the scanned paths and makes one repeated block fail the stage.
+jscpd_scan() {
+    # CI pins the version; a local binary may differ, so the log names it.
+    jscpd --version || return 1
+    jscpd < /dev/null
+}
+
+run_stage "jscpd-scan" jscpd_scan
+
 run_stage "swiftlint-strict" swift_package_plugin swiftlint
 run_stage "swiftlint-compiler-log" generate_swiftlint_compiler_log
 run_stage "swiftlint-analyze" run_swiftlint_analyze

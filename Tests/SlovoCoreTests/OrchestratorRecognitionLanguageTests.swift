@@ -21,27 +21,13 @@ struct OrchestratorRecognitionLanguageTests {
         settings: FakeSettingsSource
     ) -> Orchestrator {
         PipelineFactory.makeOrchestrator(
-            dependencies: Dependencies(
+            dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,
-                injector: FakeInjector(outcome: .success),
-                personalization: FakePersonalizationSource(terms: []),
-                audio: FakeSystemAudioController(
-                    muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-                ),
-                recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-                cueController: FakeDictationCueController(),
                 log: RedactionSafeLog(subsystem: "slovo", category: "recognition-language-test"),
                 settings: settings.provider
             )
         )
-    }
-
-    /// One dictation from key-down to injection.
-    private static func runDictation(on orchestrator: Orchestrator) async {
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
     }
 
     /// The language the dictation read reaches the session the engine opens, so a
@@ -60,7 +46,7 @@ struct OrchestratorRecognitionLanguageTests {
             settings: FakeSettingsSource(Self.settings(language: .ru))
         )
 
-        await Self.runDictation(on: orchestrator)
+        await orchestrator.dictate()
 
         #expect(engine.sessionLanguages == [.ru],
                 "the session must decode the configured recognition language")
@@ -80,9 +66,9 @@ struct OrchestratorRecognitionLanguageTests {
         let orchestrator = Self.makeOrchestrator(transcriber: transcriber, cleaner: cleaner, settings: settings)
 
         try await transcriber.warmUp()
-        await Self.runDictation(on: orchestrator)
+        await orchestrator.dictate()
         settings.replace(with: Self.settings(language: .ru))
-        await Self.runDictation(on: orchestrator)
+        await orchestrator.dictate()
 
         #expect(engine.sessionLanguages == [.auto, .ru],
                 "the changed language must reach the next session, leaving the first one as it began")

@@ -13,6 +13,19 @@ enum TranscriberFixtures {
         WhisperKitTranscriber(engine: engine, converter: converter)
     }
 
+    /// A transcriber over `engine` with an open session that has been fed one chunk.
+    static func transcriberFedOneChunk(engine: FakeSpeechEngine) async throws -> WhisperKitTranscriber {
+        let transcriber = makeTranscriber(engine: engine)
+        try await transcriber.begin(biasTerms: [], language: .auto)
+        try await transcriber.feed(chunk())
+        return transcriber
+    }
+
+    /// A transcriber over `engine` whose Nth converted chunk holds `sampleCounts[N]` samples.
+    static func makeTranscriber(engine: FakeSpeechEngine, sampleCounts: [Int]) -> WhisperKitTranscriber {
+        makeTranscriber(engine: engine, converter: FakeAudioConverter(outcomes: sampleCounts.map { .samples(samples($0)) }))
+    }
+
     /// `count` constant Float samples — a scripted converter output; only the count
     /// is asserted.
     static func samples(_ count: Int) -> [Float] {

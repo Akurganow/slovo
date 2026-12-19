@@ -31,7 +31,7 @@ struct OrchestratorEmptyResultTests {
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(cleaner.calls.isEmpty, "silence must never reach the cleaner; got \(cleaner.calls.map(\.raw))")
         #expect(injector.calls.isEmpty, "silence must never reach the injector; got \(injector.calls)")
@@ -59,7 +59,7 @@ struct OrchestratorEmptyResultTests {
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(injector.calls.isEmpty, "raw-mode silence must never reach the injector; got \(injector.calls)")
         #expect(reported.withLock { $0 }.contains(.noSpeechDetected),
@@ -67,7 +67,6 @@ struct OrchestratorEmptyResultTests {
         #expect(await orchestrator.currentState() == .idle, "raw-mode silence must return the session to idle")
     }
 
-    /// Dependencies with the seam fakes, mirroring the sibling orchestrator suites.
     private static func deps(
         transcriber: any Transcriber,
         cleaner: FakeCleaner,
@@ -76,26 +75,14 @@ struct OrchestratorEmptyResultTests {
         cleanupEnabled: Bool = true,
         statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in }
     ) -> Dependencies {
-        Dependencies(
+        .fakes(
             transcriber: transcriber, cleaner: cleaner, injector: injector,
-            personalization: FakePersonalizationSource(terms: []),
-            audio: FakeSystemAudioController(
-                muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-            ),
-            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            cueController: cues,
+            cues: cues,
             log: RedactionSafeLog(subsystem: "slovo", category: "empty-result-test"),
             settings: FakeSettingsSource(
                 AppState(config: Config(cleanupEnabled: cleanupEnabled), isOpenRouterKeyPresent: true).dictationSettings
             ).provider,
             statusReporter: statusReporter
         )
-    }
-
-    /// Runs a full Start→Stop session through the orchestrator.
-    private static func runSession(_ orchestrator: Orchestrator) async {
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
     }
 }

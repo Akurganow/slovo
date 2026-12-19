@@ -33,14 +33,6 @@ public final class FakeCleaner: Cleaner {
     public func clean(
         _ raw: String,
         config: CleanupConfig,
-        context: PersonalizationContext
-    ) async throws -> String {
-        try await clean(raw, config: config, context: context, hints: CleanupHints())
-    }
-
-    public func clean(
-        _ raw: String,
-        config: CleanupConfig,
         context: PersonalizationContext,
         hints: CleanupHints
     ) async throws -> String {

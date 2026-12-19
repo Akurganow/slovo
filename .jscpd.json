@@ -1,0 +1,6 @@
+{
+  "path": ["Sources", "Tools", "Tests"],
+  "format": ["swift"],
+  "reporters": ["console"],
+  "exitCode": 1
+}

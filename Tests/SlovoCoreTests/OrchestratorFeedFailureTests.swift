@@ -10,17 +10,9 @@ import SlovoTestSupport
 // `PipelineFactory.makeOrchestrator` + `Orchestrator` over the seam FAKES.
 //
 // Split out of OrchestratorTests to keep both files under the strict
-// SwiftLint file_length gate; the harness helpers below mirror that suite's
-// (each source-level test suite carries its own private harness here).
+// SwiftLint file_length gate; it dictates with that suite's anchor vocabulary.
 @Suite("Total feed-failure surfacing")
 struct OrchestratorFeedFailureTests {
-    private static var vocab: [Term] {
-        [
-            Term(term: "ExampleCorp", expansion: nil, lang: .en, weight: 9),
-            Term(term: "GitHub", expansion: nil, lang: .en, weight: 7),
-        ]
-    }
-
     /// TOTAL feed failure must be surfaced honestly, not disguised as innocent
     /// silence. Every chunk fails to convert (zero successful feeds) and the session
     /// finalizes empty, so the orchestrator must route .failed(.transcription) — the
@@ -44,13 +36,14 @@ struct OrchestratorFeedFailureTests {
         let injector = FakeInjector(outcome: .success)
         let cues = FakeDictationCueController()
         let orchestrator = PipelineFactory.makeOrchestrator(
-            dependencies: Self.deps(
+            dependencies: .fakes(
                 transcriber: FakeTranscriber(
                     outcome: .success(""),
                     feedFailure: { _ in .engineFailure(underlying: FeedConversionFailure()) }
                 ),
                 cleaner: FakeCleaner(outcome: .success("HI")),
                 injector: injector,
+                vocabulary: Dependencies.anchorVocabulary,
                 cues: cues,
                 log: RedactionSafeLog(subsystem: "slovo", category: "orch-test") { message in
                     logged.withLock { $0.append(message) }
@@ -59,7 +52,7 @@ struct OrchestratorFeedFailureTests {
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(injector.calls.isEmpty,
                 "total feed failure must not inject a disguised-empty transcript; got \(injector.calls)")
@@ -85,19 +78,21 @@ struct OrchestratorFeedFailureTests {
         let reported = Mutex<[StatusMessage]>([])
         let injector = FakeInjector(outcome: .success)
         let orchestrator = PipelineFactory.makeOrchestrator(
-            dependencies: Self.deps(
+            dependencies: .fakes(
                 transcriber: FakeTranscriber(
                     outcome: .success("hi"),
                     feedFailure: { index in index.isMultiple(of: 2) ? nil : .engineFailure(underlying: FeedConversionFailure()) }
                 ),
                 cleaner: FakeCleaner(outcome: .success("HI")),
                 injector: injector,
+                vocabulary: Dependencies.anchorVocabulary,
                 recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true), chunkCount: 2),
+                log: RedactionSafeLog(subsystem: "slovo", category: "orch-test"),
                 statusReporter: { status in reported.withLock { $0.append(status) } }
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(injector.calls.last == "HI",
                 "some feed errors with at least one success must still inject the transcript; got \(String(describing: injector.calls.last))")
@@ -116,50 +111,22 @@ struct OrchestratorFeedFailureTests {
         let reported = Mutex<[StatusMessage]>([])
         let injector = FakeInjector(outcome: .success)
         let orchestrator = PipelineFactory.makeOrchestrator(
-            dependencies: Self.deps(
+            dependencies: .fakes(
                 transcriber: FakeTranscriber(outcome: .success("")),
                 cleaner: FakeCleaner(outcome: .success("HI")),
                 injector: injector,
+                vocabulary: Dependencies.anchorVocabulary,
+                log: RedactionSafeLog(subsystem: "slovo", category: "orch-test"),
                 statusReporter: { status in reported.withLock { $0.append(status) } }
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(!reported.withLock { $0 }.contains(.transcriptionFailed),
                 "empty decode with successful feeds is silence, not a transcription failure; got \(reported.withLock { $0 })")
         #expect(await orchestrator.currentState() == .idle,
                 "legitimate silence must return the session to idle")
-    }
-
-    /// Builds Dependencies with the given seam fakes (mic authorized; a pinned
-    /// PriorAudioState for mute/restore) — mirrors OrchestratorTests' harness.
-    private static func deps(
-        transcriber: any Transcriber,
-        cleaner: FakeCleaner,
-        injector: FakeInjector,
-        vocabulary: [Term] = vocab,
-        audio: FakeSystemAudioController = FakeSystemAudioController(
-            muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-        ),
-        recorder: FakeAudioRecorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-        cues: FakeDictationCueController = FakeDictationCueController(),
-        log: RedactionSafeLog = RedactionSafeLog(subsystem: "slovo", category: "orch-test"),
-        statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in }
-    ) -> Dependencies {
-        Dependencies(
-            transcriber: transcriber, cleaner: cleaner, injector: injector,
-            personalization: FakePersonalizationSource(terms: vocabulary),
-            audio: audio, recorder: recorder, cueController: cues,
-            log: log, settings: FakeSettingsSource().provider, statusReporter: statusReporter
-        )
-    }
-
-    /// Runs a full Start→Stop session through the orchestrator.
-    private static func runSession(_ orchestrator: Orchestrator) async {
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
     }
 }
 

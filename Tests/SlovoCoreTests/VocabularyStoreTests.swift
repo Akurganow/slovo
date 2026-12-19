@@ -12,12 +12,6 @@ import SlovoCore
 @Suite("Vocabulary store")
 struct VocabularyStoreTests {
 
-    private static func openStore() throws -> (pool: DatabasePool, teardown: () -> Void) {
-        let path = TempDatabase.freshPath()
-        let pool = try PersonalizationDatabase.open(at: path, passphrase: TempDatabase.passphrase)
-        return (pool, { TempDatabase.remove(at: path) })
-    }
-
     /// The same `term` under two DIFFERENT categories both survive; the same
     /// `term` + same `category` dedups to one, and adding vocabulary never
     /// writes `corrections` (inert in v1).
@@ -27,7 +21,7 @@ struct VocabularyStoreTests {
     /// during the add → count > 0 → RED.
     @Test
     func dedupIsPerTermAndCategory() throws {
-        let (pool, teardown) = try Self.openStore()
+        let (pool, teardown) = try TempDatabase.openPool()
         defer { teardown() }
 
         try GRDBPersonalizationSource(database: pool).addVocabulary([
@@ -62,7 +56,7 @@ struct VocabularyStoreTests {
     /// ascending → the anchor head stops being [w9, w7, w5, w3, w1] → RED.
     @Test
     func vocabularyReturnsEveryTermByWeightInOrder() throws {
-        let (pool, teardown) = try Self.openStore()
+        let (pool, teardown) = try TempDatabase.openPool()
         defer { teardown() }
 
         // Insert in a deliberately non-weight order so insertion-order ≠ weight order.
@@ -102,7 +96,7 @@ struct VocabularyStoreTests {
     /// (compare `lowercased()` scalars) → `alpha` sorts before `Bravo` → RED.
     @Test
     func equalWeightsAreOrderedByTerm() throws {
-        let (pool, teardown) = try Self.openStore()
+        let (pool, teardown) = try TempDatabase.openPool()
         defer { teardown() }
 
         try GRDBPersonalizationSource(database: pool).addVocabulary([

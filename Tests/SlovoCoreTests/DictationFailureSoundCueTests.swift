@@ -65,18 +65,9 @@ struct DictationFailureSoundCueTests {
         cues: FakeDictationCueController,
         statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in }
     ) -> Dependencies {
-        Dependencies(
-            transcriber: FakeTranscriber(outcome: .success("hi")),
-            cleaner: FakeCleaner(outcome: .success("HI")),
-            injector: FakeInjector(outcome: .success),
-            personalization: FakePersonalizationSource(terms: []),
-            audio: FakeSystemAudioController(
-                muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-            ),
-            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            cueController: cues,
+        .fakes(
+            cues: cues,
             log: RedactionSafeLog(subsystem: "slovo", category: "failure-cue-test"),
-            settings: FakeSettingsSource().provider,
             statusReporter: statusReporter
         )
     }
