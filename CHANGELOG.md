@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.42.3] - 2026-12-19
+
+### Fixed
+
+- Remove repeated Swift code and fail lint on new repeats (#295)
+
 ## [0.42.2] - 2026-12-19
 
 ### Fixed
