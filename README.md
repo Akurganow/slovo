@@ -125,9 +125,12 @@ tuned.
 
 - Apple Silicon Mac.
 - macOS 15 (Sequoia) or newer.
-- Microphone and Accessibility permissions. Input Monitoring may be
-  requested only as a targeted hotkey recovery step if the event tap
-  cannot start.
+- Microphone and keyboard control permissions. System Settings lists
+  keyboard control in Privacy & Security as **Accessibility** on macOS 15–26
+  and as **Device Control and Data Access** on macOS 27.0.1, the newest
+  release checked, where the **Request Keyboard Control Access** row opens it.
+  Input Monitoring may be requested only as a targeted hotkey recovery step if
+  the event tap cannot start.
 - An OpenRouter API key for cleanup (optional — without one, Slovo still
   dictates, inserting the raw transcript).
 
@@ -145,10 +148,11 @@ on the Mac.
 2. Open the DMG and drag **Slovo** into **Applications**.
 3. Launch Slovo from Applications. It lives in the menu bar — there is no
    Dock icon.
-4. Grant **Microphone** and **Accessibility** when prompted. Accessibility
-   is required for the global `fn` / Globe hotkey. Until both are granted, the
-   menu shows **Slovo Setup Required**, a **Request Microphone Access** or
-   **Request Accessibility Access** row for each missing permission, and
+4. Grant **Microphone** and **keyboard control** when prompted. Keyboard
+   control is required for the global `fn` / Globe hotkey and for typing the
+   text. Until both are granted, the menu shows **Slovo Setup Required**, a
+   **Request Microphone Access** or **Request Keyboard Control Access** row for
+   each missing permission, and
    **Retry Setup**. If the hotkey cannot start, it shows **Slovo Hotkey Setup
    Required** with **Request Input Monitoring Access** and **Retry Setup**.
 5. Cleanup is optional: open the menu-bar item, choose **Add OpenRouter

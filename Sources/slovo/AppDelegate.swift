@@ -254,7 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(actionItem("Request Microphone Access", #selector(openMicrophoneSettings)))
         }
         if steps.contains(.requestAccessibility) {
-            menu.addItem(actionItem("Request Accessibility Access", #selector(openAccessibilitySettings)))
+            menu.addItem(actionItem("Request Keyboard Control Access", #selector(openAccessibilitySettings)))
         }
         menu.addItem(.separator())
         menu.addItem(actionItem("Retry Setup", #selector(retrySetup)))

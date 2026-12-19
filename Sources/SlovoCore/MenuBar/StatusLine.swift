@@ -36,7 +36,7 @@ public enum StatusLine: Equatable, Sendable {
         case .cleanupUnavailableInsertedAsSpoken:
             return "Inserted as Spoken"
         case .accessibilityDenied:
-            return "Accessibility Denied"
+            return "Keyboard Control Denied"
         case .transcriptionFailed:
             return "Transcription Failed"
         case .secureFieldActive:

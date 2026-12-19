@@ -14,7 +14,7 @@ struct StatusLineTests {
         let titles: [(StatusMessage, String)] = [
             (.preparingSpeechModel, "Preparing Speech Model"),
             (.cleanupUnavailableInsertedAsSpoken, "Inserted as Spoken"),
-            (.accessibilityDenied, "Accessibility Denied"),
+            (.accessibilityDenied, "Keyboard Control Denied"),
             (.transcriptionFailed, "Transcription Failed"),
             (.secureFieldActive, "Secure Field Active"),
             (.injectionFailed, "Insertion Failed"),
