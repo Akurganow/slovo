@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sqlcipher/GRDB.swift.git",
       "state" : {
-        "revision" : "a7bf50c615d256ddbbcba98eb038ee3673c24311",
-        "version" : "7.12.0"
+        "revision" : "c609cb3b7e1cfe2959cd05852186975725f10339",
+        "version" : "7.12.1"
       }
     },
     {
