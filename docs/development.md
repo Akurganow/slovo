@@ -72,8 +72,8 @@ The lint script runs:
   generator residue (catalogue: `.agents/rules/text-residue.md`) or a banned
   call. Each rule's `message` states the harm and the fix, and one finding
   fails the stage
-- the jscpd scan: one block of Swift code repeated at or above jscpd's minimum
-  clone size, under a path `.jscpd.json` names, fails the stage
+- the jscpd scan: one clone under a path `.jscpd.json` names fails the stage.
+  `.agents/rules/verification.md`, the `jscpd-scan` row, says what a clone is
 - strict SwiftLint
 - SwiftLint analyzer checks over `Sources/` and `Tools/`, backed by a
   compiler log. The log must carry a `swiftc` invocation for every module
