@@ -22,7 +22,8 @@ Requirements:
 - [Lefthook](https://github.com/evilmartians/lefthook), which runs the hooks of
   `lefthook.yml`: the jscpd scan before each commit that stages a Swift file.
   Whoever commits, a person or an agent, turns it on once per clone with
-  `lefthook install`.
+  `lefthook install` (lefthook documentation, `docs/usage/commands/install.md`,
+  tag `v2.3.3`).
 
 Install Swift package dependencies from the checked-in lockfile:
 

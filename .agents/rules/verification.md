@@ -48,7 +48,7 @@ Each passes when `Scripts/lint.sh` prints `--- PASS: <stage>` for it.
 | `plist-lint` | `plutil -lint` parses `Resources/Info.plist` and `slovo.entitlements` |
 | `prompt-examples-schema` | `xmllint --schema` validates every file under `Sources/SlovoCore/Resources/PromptExamples` against `Lint/schemas/prompt-examples.xsd`: the root, the element order, and one non-empty text per style |
 | `ast-grep-scan` | No file under the scanned paths holds a construct that a rule under `Lint/rules/` bans. `sgconfig.yml` lists the rules, and every rule has severity `error` |
-| `jscpd-scan` | jscpd, with `.jscpd.json`, finds no clone under the paths that file names: a block of Swift code repeated token for token over at least jscpd's `min_tokens` tokens and `min_lines` lines. `jscpd --config .jscpd.json --debug` prints both values (`jscpd --help` of the version `.github/workflows/swift.yml` installs). One clone fails the stage, and so does a scan that reads no file |
+| `jscpd-scan` | jscpd, with `.jscpd.json`, finds no clone under the paths that file names: a block of Swift code repeated token for token over at least jscpd's `min_tokens` tokens and `min_lines` lines. `jscpd --config .jscpd.json --debug` prints both values (`jscpd --help` of jscpd 5.4.4). One clone fails the stage, and so does a scan that reads no file |
 | `swiftlint-strict` | SwiftLint's command plugin lints the configuration's whole `included:` set in strict mode, `Package.swift` among it, so a warning fails |
 | `swiftlint-compiler-log` | After every Swift file under `Sources` and `Tools` is touched, a verbose build exits 0, writes its log to `.build/swiftlint-compiler.log`, and prints the modules with a compiler invocation in it. That every analyzed file has one is checked by `swiftlint-analyze` |
 | `swiftlint-analyze` | SwiftLint's analyzer rules pass in strict mode on every Swift file under `Sources` and `Tools`, and the analyzer read as many files as it was given |
@@ -163,10 +163,12 @@ cannot exist on a green `main`.
 - **The review contracts.** No stage checks an entry in
   the area files that `.agents/rules/review-contracts.md` lists. A reviewer reads
   the change against them.
-- **Near-miss and short clones.** A block repeated with other names or other
-  literals passes `jscpd-scan`, and so does a repeat under either of its
-  minimums, a long one packed onto a few lines included. Source: a run of the
-  version `.github/workflows/swift.yml` installs, on planted pairs.
+- **Near-miss, short and oversized clones.** jscpd matches unchanged token
+  runs only. A repeat with other names or other literals passes `jscpd-scan`
+  when no unchanged run in it reaches both minimums, and so does a repeat under
+  either minimum, a long one packed onto a few lines included. A file larger
+  than jscpd's `max_size`, which `--debug` also prints, is skipped with a
+  warning, and the stage passes. Source: a run of jscpd 5.4.4 on planted files.
 - **The grammar gap of ast-grep.** Its Swift grammar fails to parse some valid
   Swift. Known cases include an `if let x = await <expr> {` binding and a local
   `nonisolated(unsafe) let`. After such a line, a rule can stay silent for the

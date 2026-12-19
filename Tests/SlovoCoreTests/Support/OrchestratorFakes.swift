@@ -52,7 +52,7 @@ extension Dependencies {
 
 // Nonisolated, so each key edge is its own call into the actor, as a key monitor makes it.
 extension Orchestrator {
-    /// One dictation whose key-up follows key-down at once, before the readiness cue.
+    /// One dictation whose key-up follows key-down with no wait for the readiness cue.
     nonisolated func dictate(_ mode: DictationMode = .plain) async {
         await handle(.startRequested)
         await releaseHold(mode)
