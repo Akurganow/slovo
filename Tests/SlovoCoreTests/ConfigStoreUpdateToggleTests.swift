@@ -32,12 +32,7 @@ struct ConfigStoreUpdateToggleTests {
     /// key → RED.
     @Test
     func savedConfigCarriesTheUpdateKeyOnTheWire() throws {
-        let defaults = FakeUserDefaults()
-
-        try ConfigStore.save(.defaults, to: defaults)
-
-        let data = try #require(defaults.data(forKey: ConfigStore.defaultKey))
-        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let object = try ConfigFixtures.savedObject(.defaults)
         #expect(object["automaticallyInstallsUpdates"] as? Bool == true)
     }
 
@@ -50,11 +45,7 @@ struct ConfigStoreUpdateToggleTests {
     /// Born green on the current tree — flagged for the mutation demonstration.
     @Test
     func legacyConfigWithoutTheKeyDefaultsToOnKeepingOtherFields() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(),
-        ])
-
-        let loaded = ConfigStore.load(from: defaults)
+        let loaded = try ConfigFixtures.loadConfigData()
         #expect(loaded.automaticallyInstallsUpdates == true)
         #expect(loaded.language == .ru, "the legacy blob's other fields must survive the missing update key")
     }

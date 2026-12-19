@@ -28,6 +28,15 @@ struct PersonalizationDatabaseEncryptionTests {
         return header
     }
 
+    /// Opens the database at `path` with passphrase A and reads its vocabulary terms.
+    private static func storedTerms(at path: String) throws -> [String] {
+        let pool = try PersonalizationDatabase.open(at: path, passphrase: passphraseA)
+        defer { try? pool.close() }
+        return try pool.read { db in
+            try String.fetchAll(db, sql: "SELECT term FROM vocabulary")
+        }
+    }
+
     /// Spec test 1: "no file → create encrypted from the start".
     /// Stated sensitivity: dropping the passphrase hookup (keyless creation)
     /// leaves the plaintext header → RED; a codec-less GRDB build → RED (the
@@ -48,12 +57,7 @@ struct PersonalizationDatabaseEncryptionTests {
 
         #expect(try Self.header(at: path) != Self.plaintextHeader)
 
-        let reopened = try PersonalizationDatabase.open(at: path, passphrase: Self.passphraseA)
-        defer { try? reopened.close() }
-        let terms = try reopened.read { db in
-            try String.fetchAll(db, sql: "SELECT term FROM vocabulary")
-        }
-        #expect(terms == ["fresh-term"])
+        #expect(try Self.storedTerms(at: path) == ["fresh-term"])
     }
 
     /// Fabricates the pre-encryption on-disk state: a keyless (plaintext)
@@ -123,12 +127,7 @@ struct PersonalizationDatabaseEncryptionTests {
         let first = try PersonalizationDatabase.open(at: path, passphrase: Self.passphraseA)
         try first.close()
 
-        let second = try PersonalizationDatabase.open(at: path, passphrase: Self.passphraseA)
-        defer { try? second.close() }
-        let terms = try second.read { db in
-            try String.fetchAll(db, sql: "SELECT term FROM vocabulary")
-        }
-        #expect(terms == ["gamma-two-term"])
+        #expect(try Self.storedTerms(at: path) == ["gamma-two-term"])
     }
 
     /// Spec test 4: crash BEFORE the swap leaves plaintext + a stale temp;
@@ -310,12 +309,7 @@ struct PersonalizationDatabaseEncryptionTests {
         // The documented manual-recovery path: take the set-aside bytes
         // elsewhere and open them with the key that made them.
         try manager.moveItem(atPath: copy + ".unreadable", toPath: recovered)
-        let reopened = try PersonalizationDatabase.open(at: recovered, passphrase: Self.passphraseA)
-        defer { try? reopened.close() }
-        let terms = try reopened.read { db in
-            try String.fetchAll(db, sql: "SELECT term FROM vocabulary")
-        }
-        #expect(terms == ["wal-only-term"])
+        #expect(try Self.storedTerms(at: recovered) == ["wal-only-term"])
     }
 
     /// Spec test 6: if re-encryption cannot complete, THIS session serves the
@@ -411,9 +405,7 @@ struct PersonalizationDatabaseEncryptionTests {
         }
         #expect(!FileManager.default.fileExists(atPath: path + ".unreadable"),
                 "a failed derivation must not be treated as a wrong key")
-        let reopened = try PersonalizationDatabase.open(at: path, passphrase: Self.passphraseA)
-        defer { try? reopened.close() }
-        let terms = try reopened.read { db in try String.fetchAll(db, sql: "SELECT term FROM vocabulary") }
+        let terms = try Self.storedTerms(at: path)
         #expect(terms == ["kept"], "the original database must stay in place with its rows; got \(terms)")
     }
 

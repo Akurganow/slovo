@@ -256,20 +256,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func makeOnboardingMenu(for steps: [OnboardingStep]) -> NSMenu {
-        let menu = NSMenu()
-        menu.delegate = self
-        let title = NSMenuItem(title: "Slovo Setup Required", action: nil, keyEquivalent: "")
-        title.isEnabled = false
-        menu.addItem(title)
+        var requests: [NSMenuItem] = []
         if steps.contains(.requestMicrophone) {
-            menu.addItem(actionItem("Request Microphone Access", #selector(openMicrophoneSettings)))
+            requests.append(actionItem("Request Microphone Access", #selector(openMicrophoneSettings)))
         }
         if steps.contains(.requestAccessibility) {
-            menu.addItem(actionItem("Request Accessibility Access", #selector(openAccessibilitySettings)))
+            requests.append(actionItem("Request Accessibility Access", #selector(openAccessibilitySettings)))
         }
-        menu.addItem(.separator())
-        menu.addItem(actionItem("Retry Setup", #selector(retrySetup)))
-        menu.addItem(NSMenuItem(title: "Quit Slovo", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        let menu = makeSetupMenu(title: "Slovo Setup Required", requests: requests)
+        menu.delegate = self
         return menu
     }
 
@@ -278,11 +273,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func makeHotkeyRecoveryMenu() -> NSMenu {
+        makeSetupMenu(
+            title: "Slovo Hotkey Setup Required",
+            requests: [actionItem("Request Input Monitoring Access", #selector(openInputMonitoringSettings))]
+        )
+    }
+
+    /// The layout onboarding and hotkey recovery share: a disabled title, the
+    /// permission requests, then Retry Setup and Quit.
+    private func makeSetupMenu(title: String, requests: [NSMenuItem]) -> NSMenu {
         let menu = NSMenu()
-        let title = NSMenuItem(title: "Slovo Hotkey Setup Required", action: nil, keyEquivalent: "")
-        title.isEnabled = false
-        menu.addItem(title)
-        menu.addItem(actionItem("Request Input Monitoring Access", #selector(openInputMonitoringSettings)))
+        let titleItem = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        titleItem.isEnabled = false
+        menu.addItem(titleItem)
+        for request in requests {
+            menu.addItem(request)
+        }
         menu.addItem(.separator())
         menu.addItem(actionItem("Retry Setup", #selector(retrySetup)))
         menu.addItem(NSMenuItem(title: "Quit Slovo", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))

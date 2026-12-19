@@ -57,18 +57,13 @@ struct AppStoreEffectsTests {
         let store = Self.makeStore()
         let transcriber = FakeTranscriber(outcome: .success("raw words"))
         let cleaner = FakeCleaner(outcome: .success("CLEANED"))
-        let audio = FakeSystemAudioController(
-            muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-        )
+        let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
         let orchestrator = PipelineFactory.makeOrchestrator(
-            dependencies: Dependencies(
+            dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,
-                injector: FakeInjector(outcome: .success),
-                personalization: FakePersonalizationSource(terms: Self.vocabulary),
+                vocabulary: Self.vocabulary,
                 audio: audio,
-                recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-                cueController: FakeDictationCueController(),
                 log: RedactionSafeLog(subsystem: "slovo", category: "store-effects-test"),
                 settings: store.dictationSettingsProvider
             )

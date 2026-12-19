@@ -10,10 +10,7 @@ struct OpenRouterCacheMarkerTests {
     /// split into more than one part, or sent without the marker -> RED.
     @Test(arguments: ["anthropic/claude-haiku-5.5", "openai/gpt-6-luna"])
     func markedModelsSendTheSystemMessageAsOneMarkedPart(model: String) async throws {
-        let prompt = CleanupPrompt(model: model, systemText: "instructions block", userText: "<transcript>raw</transcript>", deadline: 10)
-
-        let json = try await sentRequest(for: prompt)
-        let messages = try #require(json["messages"] as? [[String: Any]])
+        let messages = try await sentMessages(model: model, systemText: "instructions block")
         let parts = try #require(messages.first?["content"] as? [[String: Any]])
 
         try #require(parts.count == 1, "one part expected, got \(parts.count)")
@@ -25,16 +22,14 @@ struct OpenRouterCacheMarkerTests {
     /// included) -> RED.
     @Test(arguments: ["qwen/qwen3.8-flash", "deepseek/deepseek-v4.1-flash"])
     func unmarkedModelsSendThePlainSystemString(model: String) async throws {
-        let prompt = CleanupPrompt(model: model, systemText: "instructions block", userText: "<transcript>raw</transcript>", deadline: 10)
-
-        let json = try await sentRequest(for: prompt)
-        let messages = try #require(json["messages"] as? [[String: Any]])
+        let messages = try await sentMessages(model: model, systemText: "instructions block")
 
         #expect(messages.first?["content"] as? String == "instructions block")
     }
 
-    /// Sends one cleanup request for `prompt` through a stub session and returns its body.
-    private func sentRequest(for prompt: CleanupPrompt) async throws -> [String: Any] {
+    /// Sends one cleanup request through a stub session and returns its `messages`.
+    private func sentMessages(model: String, systemText: String) async throws -> [[String: Any]] {
+        let prompt = CleanupPrompt(model: model, systemText: systemText, userText: "<transcript>raw</transcript>", deadline: 10)
         let scenario = StubScenario(response: .http(
             status: 200,
             headers: [:],
@@ -48,6 +43,7 @@ struct OpenRouterCacheMarkerTests {
         _ = try await provider.reply(to: prompt)
 
         try #require(scenario.recordedRequests.count == 1, "exactly one request expected")
-        return try #require(JSONSerialization.jsonObject(with: scenario.recordedRequests[0].body) as? [String: Any])
+        let json = try #require(JSONSerialization.jsonObject(with: scenario.recordedRequests[0].body) as? [String: Any])
+        return try #require(json["messages"] as? [[String: Any]])
     }
 }

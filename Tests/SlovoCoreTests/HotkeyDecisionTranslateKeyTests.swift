@@ -9,6 +9,12 @@ import SlovoCore
 // distinct keys, exactly as the app can produce.
 @Suite("Hotkey decision core: configurable translate key")
 struct HotkeyDecisionTranslateKeyTests {
+    /// Control as the push-to-talk key, Left ⇧ as the additional translate key.
+    private static func controlMainKeyCore() -> HotkeyDecisionCore {
+        HotkeyDecisionCore(
+            configuration: HotkeyConfiguration(main: .control, translate: .leftShift, translateIsAdditional: true)
+        )
+    }
 
     // MARK: - The latch follows the configured key
 
@@ -21,9 +27,7 @@ struct HotkeyDecisionTranslateKeyTests {
     /// starts AND stops in `.translate` → RED, as proven against that code.
     @Test
     func controlAsMainKeyDoesNotSelfLatchTranslate() {
-        var core = HotkeyDecisionCore(
-            configuration: HotkeyConfiguration(main: .control, translate: .leftShift, translateIsAdditional: true)
-        )
+        var core = Self.controlMainKeyCore()
         #expect(core.handle(.flagsChanged(keyCode: 59, flags: [.control])) == .start(suppress: false, mode: .plain))
         // A foreign modifier mid-hold is not the configured translate key.
         #expect(core.handle(.flagsChanged(keyCode: 55, flags: [.control, .command])) == .passThrough)
@@ -39,9 +43,7 @@ struct HotkeyDecisionTranslateKeyTests {
     /// survives → RED.
     @Test
     func controlAsMainKeyIsInterruptCancelledByAKeyPress() {
-        var core = HotkeyDecisionCore(
-            configuration: HotkeyConfiguration(main: .control, translate: .leftShift, translateIsAdditional: true)
-        )
+        var core = Self.controlMainKeyCore()
         _ = core.handle(.flagsChanged(keyCode: 59, flags: [.control]))
         #expect(core.handle(.keyDown) == .interruptCancel)
         #expect(!core.isTriggerHeld, "an interrupt releases the held trigger")
@@ -207,9 +209,7 @@ struct HotkeyDecisionTranslateKeyTests {
     /// ⌘ release re-opens it → RED.
     @Test
     func cancelledControlMainKeyStaysDisarmedUntilReleased() {
-        var core = HotkeyDecisionCore(
-            configuration: HotkeyConfiguration(main: .control, translate: .leftShift, translateIsAdditional: true)
-        )
+        var core = Self.controlMainKeyCore()
         #expect(core.handle(.flagsChanged(keyCode: 59, flags: [.control])) == .start(suppress: false, mode: .plain))
         #expect(core.handle(.keyDown) == .interruptCancel)
         #expect(!core.isTriggerHeld)
@@ -258,9 +258,7 @@ struct HotkeyDecisionTranslateKeyTests {
     /// change → Left ⇧ stays a latch key and its press passes through → RED.
     @Test
     func aKeyChangeWaitsForACancelledHoldToComeUp() {
-        var core = HotkeyDecisionCore(
-            configuration: HotkeyConfiguration(main: .control, translate: .leftShift, translateIsAdditional: true)
-        )
+        var core = Self.controlMainKeyCore()
         _ = core.handle(.flagsChanged(keyCode: 59, flags: [.control]))
         #expect(core.handle(.keyDown) == .interruptCancel)
 

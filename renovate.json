@@ -7,10 +7,10 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "ast-grep release pinned by version and SHA-256 in the Swift workflow",
+      "description": "Release binaries pinned by version and SHA-256 in the Swift workflow: ast-grep and jscpd",
       "managerFilePatterns": ["/^\\.github/workflows/swift\\.yml$/"],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\n\\s+AST_GREP_VERSION: (?<currentValue>\\S+)\\n\\s+AST_GREP_SHA256: (?<currentDigest>[a-f0-9]{64})"
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\n\\s+[A-Z_]+_VERSION: (?<currentValue>\\S+)\\n\\s+[A-Z_]+_SHA256: (?<currentDigest>[a-f0-9]{64})"
       ]
     }
   ]

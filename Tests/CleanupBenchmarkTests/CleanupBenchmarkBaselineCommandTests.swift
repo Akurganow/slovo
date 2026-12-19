@@ -15,18 +15,24 @@ struct CleanupBenchmarkBaselineCommandTests {
         try CleanupBenchmarkBaselineFile.decode(try #require(fixture.file("baseline.json")))
     }
 
+    /// The files of a fixture whose `baseline.json` holds `candidates`.
+    private func baselineFiles(_ candidates: [String: CleanupBenchmarkBaselineEntry]) throws -> [String: String] {
+        ["baseline.json": String(decoding: try CleanupBenchmarkBaselineFile(candidates: candidates).encoded(), as: UTF8.self)]
+    }
+
+    /// The entry a `--write-baseline` run of `good` alone records.
+    private func writtenGoodEntry() async throws -> CleanupBenchmarkBaselineEntry {
+        let writer = try DriverFixture()
+        _ = await writer.run(["--providers", "openrouter:good", "--judge", "--write-baseline", "baseline.json"])
+        return try #require(try baseline(writer).candidates["fake:good"])
+    }
+
     /// A fixture whose baseline file holds the entries `good` and `bad` record when both run well:
     /// `bad`'s entry is the same copy of `good`'s, so `bad`'s low-scoring output fails the bar against
     /// its own entry.
     private func fixtureWhereBadFailsItsOwnEntry(transport: FakeJudgeTransport = FakeJudgeTransport()) async throws -> DriverFixture {
-        let writer = try DriverFixture()
-        _ = await writer.run(["--providers", "openrouter:good", "--judge", "--write-baseline", "baseline.json"])
-        let good = try #require(try baseline(writer).candidates["fake:good"])
-        let both = CleanupBenchmarkBaselineFile(candidates: ["fake:good": good, "fake:bad": good])
-        return try DriverFixture(
-            files: ["baseline.json": String(decoding: try both.encoded(), as: UTF8.self)],
-            transport: transport
-        )
+        let good = try await writtenGoodEntry()
+        return try DriverFixture(files: try baselineFiles(["fake:good": good, "fake:bad": good]), transport: transport)
     }
 
     /// Stated sensitivity: a write that replaces the file loses the entry of the catalogue
@@ -39,12 +45,7 @@ struct CleanupBenchmarkBaselineCommandTests {
     func writeBaselineAddsEntriesForCandidatesThatRanKeepsCatalogueModelsAndDropsTheRest() async throws {
         let recorded = try #require(try CleanupBenchmarkBaselineFile.decode(Data(Self.other.utf8)).candidates["other:untouched"])
         let catalogueName = "openrouter:\(Config.defaultOpenRouterModel)"
-        let fixture = try DriverFixture(files: [
-            "baseline.json": String(
-                decoding: try CleanupBenchmarkBaselineFile(candidates: [catalogueName: recorded, "other:orphan": recorded]).encoded(),
-                as: UTF8.self
-            ),
-        ])
+        let fixture = try DriverFixture(files: try baselineFiles([catalogueName: recorded, "other:orphan": recorded]))
 
         let result = await fixture.run([
             "--providers", "openrouter:good,openrouter:bad", "--judge",
@@ -92,8 +93,9 @@ struct CleanupBenchmarkBaselineCommandTests {
 
         // Only `good` keeps an entry; `bad` is judged against it.
         let onlyGood = try CleanupBenchmarkBaselineFile.decode(both)
-        let reduced = CleanupBenchmarkBaselineFile(candidates: ["fake:good": try #require(onlyGood.candidates["fake:good"])])
-        let fallbackFixture = try DriverFixture(files: ["baseline.json": String(decoding: try reduced.encoded(), as: UTF8.self)])
+        let fallbackFixture = try DriverFixture(
+            files: try baselineFiles(["fake:good": try #require(onlyGood.candidates["fake:good"])])
+        )
         let fallback = await fallbackFixture.run([
             "--providers", "openrouter:good,openrouter:bad", "--judge",
             "--baseline", "baseline.json", "--baseline-candidate", "fake:good",
@@ -205,17 +207,12 @@ struct CleanupBenchmarkBaselineCommandTests {
     /// against slack another benchmark judge measured.
     @Test
     func baselineFromAnotherJudgeIsRefusedBeforeAnyRequest() async throws {
-        let fixture = try DriverFixture()
-        _ = await fixture.run(["--providers", "openrouter:good", "--judge", "--write-baseline", "baseline.json"])
-        let written = try CleanupBenchmarkBaselineFile.decode(try #require(fixture.file("baseline.json")))
-        let entry = try #require(written.candidates["fake:good"])
+        let entry = try await writtenGoodEntry()
         let foreign = CleanupBenchmarkBaselineEntry(
             judgeSHA256: "other-judge", snapshots: [], datasetSHA256: entry.datasetSHA256,
             repetitions: 5, dropWorst: 2, style: entry.style, samples: entry.samples
         )
-        let other = try DriverFixture(files: [
-            "baseline.json": String(decoding: try CleanupBenchmarkBaselineFile(candidates: ["fake:good": foreign]).encoded(), as: UTF8.self),
-        ])
+        let other = try DriverFixture(files: try baselineFiles(["fake:good": foreign]))
 
         let result = await other.run(["--providers", "openrouter:good", "--judge", "--baseline", "baseline.json"])
 
@@ -255,17 +252,12 @@ struct CleanupBenchmarkBaselineCommandTests {
     /// before any request, naming the remedy.
     @Test(arguments: [(repetitions: 3, dropWorst: 2), (repetitions: 5, dropWorst: 1)])
     func baselineEntryOfOtherSchemeIsRefused(repetitions: Int, dropWorst: Int) async throws {
-        let fixture = try DriverFixture()
-        _ = await fixture.run(["--providers", "openrouter:good", "--judge", "--write-baseline", "baseline.json"])
-        let written = try CleanupBenchmarkBaselineFile.decode(try #require(fixture.file("baseline.json")))
-        let entry = try #require(written.candidates["fake:good"])
+        let entry = try await writtenGoodEntry()
         let shorter = CleanupBenchmarkBaselineEntry(
             judgeSHA256: entry.judgeSHA256, snapshots: [], datasetSHA256: entry.datasetSHA256,
             repetitions: repetitions, dropWorst: dropWorst, style: entry.style, samples: entry.samples
         )
-        let other = try DriverFixture(files: [
-            "baseline.json": String(decoding: try CleanupBenchmarkBaselineFile(candidates: ["fake:good": shorter]).encoded(), as: UTF8.self),
-        ])
+        let other = try DriverFixture(files: try baselineFiles(["fake:good": shorter]))
 
         let result = await other.run(["--providers", "openrouter:good", "--judge", "--baseline", "baseline.json"])
 

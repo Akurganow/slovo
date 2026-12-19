@@ -23,14 +23,8 @@ struct OrchestratorOwedRestoreTests {
         let settings = FakeSettingsSource(state.dictationSettings)
         let reported = StatusLog()
         let orchestrator = PipelineFactory.makeOrchestrator(
-            dependencies: Dependencies(
-                transcriber: FakeTranscriber(outcome: .success("hi")),
-                cleaner: FakeCleaner(outcome: .success("HI")),
-                injector: FakeInjector(outcome: .success),
-                personalization: FakePersonalizationSource(terms: []),
+            dependencies: .fakes(
                 audio: audio,
-                recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-                cueController: FakeDictationCueController(),
                 log: RedactionSafeLog(subsystem: "slovo", category: "orch-owed-restore-test"),
                 settings: settings.provider,
                 statusReporter: { status in reported.append(status) }
@@ -39,19 +33,16 @@ struct OrchestratorOwedRestoreTests {
         return (orchestrator, settings, reported)
     }
 
-    private static func startHold(_ orchestrator: Orchestrator) async {
-        await orchestrator.handle(.startRequested)
-        await orchestrator.awaitReadinessCue()
-    }
-
-    private static func releaseHold(_ orchestrator: Orchestrator) async {
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
-    }
-
-    private static func dictate(_ orchestrator: Orchestrator) async {
-        await startHold(orchestrator)
-        await releaseHold(orchestrator)
+    /// A dictation whose key-up restore fails, then the next hold up to its readiness cue.
+    /// The first `failingRestores` restores fail: with 2, the retry at that hold's mute step fails too.
+    private static func holdAfterAFailedRestore(
+        failingRestores: Int
+    ) async -> (audio: FakeSystemAudioController, orchestrator: Orchestrator, reported: StatusLog) {
+        let audio = FakeSystemAudioController(failingRestores: failingRestores)
+        let (orchestrator, _, reported) = rig(audio: audio)
+        await orchestrator.dictatePastReadinessCue()
+        await orchestrator.startHold()
+        return (audio, orchestrator, reported)
     }
 
     /// A restore that failed at key-up must not leave the Mac muted after the next
@@ -64,9 +55,9 @@ struct OrchestratorOwedRestoreTests {
         let audio = FakeSystemAudioController(failingRestores: 1)
         let (orchestrator, _, _) = Self.rig(audio: audio)
 
-        await Self.dictate(orchestrator)
+        await orchestrator.dictatePastReadinessCue()
         #expect(audio.isMuted, "the failed restore leaves output muted until a later restore succeeds")
-        await Self.dictate(orchestrator)
+        await orchestrator.dictatePastReadinessCue()
 
         #expect(!audio.isMuted, "the Mac must not stay muted; calls: \(audio.calls)")
         #expect(
@@ -80,11 +71,7 @@ struct OrchestratorOwedRestoreTests {
     /// first and reads Slovo's own mute as its baseline → RED.
     @Test
     func retryAtTheMuteStepClearsTheOwedRestoreBeforeTheNewMute() async {
-        let audio = FakeSystemAudioController(failingRestores: 1)
-        let (orchestrator, _, reported) = Self.rig(audio: audio)
-
-        await Self.dictate(orchestrator)
-        await Self.startHold(orchestrator)
+        let (audio, orchestrator, reported) = await Self.holdAfterAFailedRestore(failingRestores: 1)
 
         #expect(
             audio.calls == [.mute, .restore(wasAlreadyMuted: false), .restore(wasAlreadyMuted: false), .mute],
@@ -93,7 +80,7 @@ struct OrchestratorOwedRestoreTests {
         #expect(audio.isMuted, "the hold's own mute must be on")
         #expect(reported.all == [.outputRestoreFailed], "a successful retry reports nothing more")
 
-        await Self.releaseHold(orchestrator)
+        await orchestrator.releaseHold()
 
         #expect(!audio.isMuted, "the key-up restore must leave output unmuted; calls: \(audio.calls)")
         #expect(
@@ -109,11 +96,7 @@ struct OrchestratorOwedRestoreTests {
     /// RED.
     @Test
     func failedRetryAtTheMuteStepIssuesNoMuteAndKeyUpRetriesIt() async {
-        let audio = FakeSystemAudioController(failingRestores: 2)
-        let (orchestrator, _, reported) = Self.rig(audio: audio)
-
-        await Self.dictate(orchestrator)
-        await Self.startHold(orchestrator)
+        let (audio, orchestrator, reported) = await Self.holdAfterAFailedRestore(failingRestores: 2)
 
         #expect(
             audio.calls == [.mute, .restore(wasAlreadyMuted: false), .restore(wasAlreadyMuted: false)],
@@ -121,7 +104,7 @@ struct OrchestratorOwedRestoreTests {
         )
         #expect(reported.all == [.outputRestoreFailed], "the mute step reports nothing; got \(reported.all)")
 
-        await Self.releaseHold(orchestrator)
+        await orchestrator.releaseHold()
 
         #expect(
             audio.calls.suffix(1) == [.restore(wasAlreadyMuted: false)] && audio.calls.count == 4,
@@ -140,15 +123,15 @@ struct OrchestratorOwedRestoreTests {
         let audio = FakeSystemAudioController(failingRestores: 1)
         let (orchestrator, settings, _) = Self.rig(audio: audio)
 
-        await Self.dictate(orchestrator)
+        await orchestrator.dictatePastReadinessCue()
         settings.replace(
             with: AppState(config: Config(mutesSystemAudioWhileDictating: false), isOpenRouterKeyPresent: true).dictationSettings
         )
-        await Self.startHold(orchestrator)
+        await orchestrator.startHold()
 
         #expect(!audio.isMuted, "the owed restore must be retried at the mute step even with mute off; calls: \(audio.calls)")
 
-        await Self.releaseHold(orchestrator)
+        await orchestrator.releaseHold()
 
         #expect(!audio.isMuted, "output must end unmuted; calls: \(audio.calls)")
         #expect(audio.calls.filter { $0 == .mute }.count == 1, "a mute-off dictation issues no mute; calls: \(audio.calls)")
@@ -164,11 +147,11 @@ struct OrchestratorOwedRestoreTests {
         let audio = FakeSystemAudioController(failingRestores: 2)
         let (orchestrator, _, _) = Self.rig(audio: audio)
 
-        await Self.startHold(orchestrator)
+        await orchestrator.startHold()
         await orchestrator.handle(.cancelRequested)
         #expect(audio.isMuted, "the cancel's failed restore leaves output muted")
 
-        await Self.dictate(orchestrator)
+        await orchestrator.dictatePastReadinessCue()
 
         #expect(!audio.isMuted, "the next dictation must clear the owed restore; calls: \(audio.calls)")
         #expect(

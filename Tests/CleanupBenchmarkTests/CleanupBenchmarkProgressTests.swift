@@ -30,6 +30,14 @@ struct CleanupBenchmarkProgressTests {
         return (report, events.withLock { $0 })
     }
 
+    /// A `fake` candidate answering "Hello.", failing a call while `fails` returns true.
+    private static func candidate(
+        _ model: String,
+        fails: @escaping @Sendable () -> Bool = { false }
+    ) -> CleanupBenchmarkCandidate {
+        CleanupBenchmarkCandidate(provider: "fake", model: model, cleaner: CountingCleaner(output: "Hello.", called: {}, fails: fails))
+    }
+
     private static func kept(_ candidate: String, _ sample: String, _ repetition: Int) -> (CleanupBenchmarkRunKey, CleanupBenchmarkRun) {
         let run = CleanupBenchmarkRun(
             sampleId: sample, candidateName: candidate, repetition: repetition, durationNanoseconds: 1, output: "Hello.", errorKind: nil
@@ -47,12 +55,8 @@ struct CleanupBenchmarkProgressTests {
     @Test
     func runnerEmitsOneEventPerStageOfTheMatrix() async {
         let failures = Mutex(0)
-        let first = CleanupBenchmarkCandidate(provider: "fake", model: "a", cleaner: CountingCleaner(output: "Hello.", called: {}))
-        let second = CleanupBenchmarkCandidate(
-            provider: "fake",
-            model: "b",
-            cleaner: CountingCleaner(output: "Hello.", called: {}, fails: { failures.withLock { $0 += 1; return $0 == 2 } })
-        )
+        let first = Self.candidate("a")
+        let second = Self.candidate("b", fails: { failures.withLock { $0 += 1; return $0 == 2 } })
         let (key, earlier) = Self.kept("fake:a", "one", 1)
 
         let (report, events) = await Self.run([first, second], repetitions: 2, previous: [key: earlier])
@@ -75,8 +79,8 @@ struct CleanupBenchmarkProgressTests {
     /// finish, or none that it has no call to make → RED.
     @Test
     func candidateWithEveryRunKeptSaysSoAndAnEmptyRepetitionIsSilent() async {
-        let first = CleanupBenchmarkCandidate(provider: "fake", model: "a", cleaner: CountingCleaner(output: "Hello.", called: {}))
-        let second = CleanupBenchmarkCandidate(provider: "fake", model: "b", cleaner: CountingCleaner(output: "Hello.", called: {}))
+        let first = Self.candidate("a")
+        let second = Self.candidate("b")
         let previous = Dictionary(uniqueKeysWithValues: [
             Self.kept("fake:a", "one", 1), Self.kept("fake:a", "one", 2), Self.kept("fake:b", "one", 1),
         ])

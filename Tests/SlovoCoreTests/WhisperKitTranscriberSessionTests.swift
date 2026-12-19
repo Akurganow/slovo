@@ -38,8 +38,7 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func beginWithDanglingSessionStartsFreshWithoutDoubleLoad() async throws {
         let engine = FakeSpeechEngine(finalize: .success(""))
-        let converter = FakeAudioConverter(outcomes: [.samples(TranscriberFixtures.samples(100)), .samples(TranscriberFixtures.samples(200))])
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, converter: converter)
+        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, sampleCounts: [100, 200])
 
         try await transcriber.warmUp()
         try await transcriber.begin(biasTerms: [], language: .auto)
@@ -64,8 +63,7 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func feedForwardsEveryConvertedChunkToTheLiveSession() async throws {
         let engine = FakeSpeechEngine(finalize: .success(""))
-        let converter = FakeAudioConverter(outcomes: [.samples(TranscriberFixtures.samples(100)), .samples(TranscriberFixtures.samples(200))])
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, converter: converter)
+        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, sampleCounts: [100, 200])
 
         try await transcriber.begin(biasTerms: [], language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())
@@ -135,10 +133,8 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func finishReturnsTrimmedTranscript() async throws {
         let engine = FakeSpeechEngine(finalize: .success("  привет  "))
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
-        try await transcriber.begin(biasTerms: [], language: .auto)
-        try await transcriber.feed(TranscriberFixtures.chunk())
         #expect(try await transcriber.finish() == "привет")
     }
 
@@ -149,10 +145,8 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func finishReturnsEmptyStringWhenFinalizationYieldsEmpty() async throws {
         let engine = FakeSpeechEngine(finalize: .success(""))
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
-        try await transcriber.begin(biasTerms: [], language: .auto)
-        try await transcriber.feed(TranscriberFixtures.chunk())
         #expect(try await transcriber.finish().isEmpty)
         #expect(engine.finalizeCalls.count == 1, "real audio must be finalized even when the transcript comes back empty")
     }
@@ -179,10 +173,8 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func cancelDiscardsTheLiveSessionWithoutFinalizing() async throws {
         let engine = FakeSpeechEngine(finalize: .success("should not run"))
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
-        try await transcriber.begin(biasTerms: [], language: .auto)
-        try await transcriber.feed(TranscriberFixtures.chunk())
         await transcriber.cancel()
 
         #expect(engine.finalizeCalls.isEmpty, "cancel must not finalize")
@@ -203,10 +195,8 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func finishAfterFinishDoesNotFinalizeAgain() async throws {
         let engine = FakeSpeechEngine(finalize: .success("привет"))
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
-        try await transcriber.begin(biasTerms: [], language: .auto)
-        try await transcriber.feed(TranscriberFixtures.chunk())
         #expect(try await transcriber.finish() == "привет")
         #expect(try await transcriber.finish().isEmpty, "a second finish on a closed session returns empty")
 
@@ -224,10 +214,7 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func finalizationFailureMapsToEngineFailure() async throws {
         let engine = FakeSpeechEngine(finalize: .failure)
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
-
-        try await transcriber.begin(biasTerms: [], language: .auto)
-        try await transcriber.feed(TranscriberFixtures.chunk())
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
         do {
             _ = try await transcriber.finish()

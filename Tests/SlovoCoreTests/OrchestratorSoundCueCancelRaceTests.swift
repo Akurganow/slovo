@@ -8,13 +8,6 @@ import SlovoTestSupport
 /// touch nothing B owns, and must contribute no cue of its own.
 @Suite("Orchestrator readiness cancellation races")
 struct OrchestratorSoundCueCancelRaceTests {
-    private static let priorAudio = PriorAudioState(
-        deviceID: 42,
-        method: .mute,
-        wasAlreadyMuted: false,
-        priorVolumeScalar: nil
-    )
-
     /// Suspended at the readiness cue's completion, after A's slot claim outlived A.
     ///
     /// Sensitivity: dropping `readinessCueTask?.cancel()` in `.returnToIdle`, or the
@@ -24,19 +17,16 @@ struct OrchestratorSoundCueCancelRaceTests {
     func readinessCueOutlivingItsSessionCannotAffectReplacement() async {
         let cues = BlockingStartCueController(startCueCount: 2)
         let recorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true))
-        let audio = FakeSystemAudioController(muteReturns: Self.priorAudio)
+        let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
         let transcriber = FakeTranscriber(outcome: .success("spoken"))
         let orchestrator = Orchestrator(
-            dependencies: Dependencies(
+            dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: FakeCleaner(outcome: .success("CLEANED")),
-                injector: FakeInjector(outcome: .success),
-                personalization: FakePersonalizationSource(terms: []),
                 audio: audio,
                 recorder: recorder,
-                cueController: cues,
-                log: RedactionSafeLog(subsystem: "slovo", category: "cue-cancel-race-test"),
-                settings: FakeSettingsSource().provider
+                cues: cues,
+                log: RedactionSafeLog(subsystem: "slovo", category: "cue-cancel-race-test")
             )
         )
 

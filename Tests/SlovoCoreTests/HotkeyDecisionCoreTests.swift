@@ -18,6 +18,17 @@ func makeDecisionCore(main: HotkeyTrigger) -> HotkeyDecisionCore {
 // the trigger policy that hardware-only code cannot cover in CI.
 @Suite("Hotkey decision core")
 struct HotkeyDecisionCoreTests {
+    /// A fresh fn hold with no Control must stop plain: no latch outlived the hold before it.
+    private static func expectAFreshFnHoldStopsPlain(
+        _ core: inout HotkeyDecisionCore,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        _ = core.handle(.flagsChanged(keyCode: 63, flags: [.secondaryFn]))
+        #expect(
+            core.handle(.flagsChanged(keyCode: 63, flags: [])) == .stop(suppress: true, mode: .plain),
+            sourceLocation: sourceLocation
+        )
+    }
 
     /// fn: the secondary-fn flag edge starts and stops, and the event is
     /// suppressed (hidden from the OS) — exactly today's behavior.
@@ -375,8 +386,7 @@ struct HotkeyDecisionCoreTests {
         #expect(core.handle(.flagsChanged(keyCode: 63, flags: [])) == .stop(suppress: true, mode: .translate))
 
         // Session B: no control at all → plain.
-        _ = core.handle(.flagsChanged(keyCode: 63, flags: [.secondaryFn]))
-        #expect(core.handle(.flagsChanged(keyCode: 63, flags: [])) == .stop(suppress: true, mode: .plain))
+        Self.expectAFreshFnHoldStopsPlain(&core)
     }
 
     /// F2(a) — a latched hold that ends ABNORMALLY via `.tapDisabled` must not leave a
@@ -396,8 +406,7 @@ struct HotkeyDecisionCoreTests {
         #expect(core.handle(.tapDisabled) == .resync(synthesizedStop: .translate))
 
         // Session 2: a fresh no-Control hold must stop plain.
-        _ = core.handle(.flagsChanged(keyCode: 63, flags: [.secondaryFn]))
-        #expect(core.handle(.flagsChanged(keyCode: 63, flags: [])) == .stop(suppress: true, mode: .plain))
+        Self.expectAFreshFnHoldStopsPlain(&core)
     }
 
     /// F2(b) — a latched hold that ends ABNORMALLY via a `.keyDown` interrupt-cancel

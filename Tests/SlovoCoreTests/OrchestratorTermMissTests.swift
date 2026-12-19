@@ -69,18 +69,11 @@ struct OrchestratorTermMissTests {
         log: RedactionSafeLog,
         runsCleaner: Bool = true
     ) -> Dependencies {
-        Dependencies(
+        .fakes(
             transcriber: FakeTranscriber(outcome: .success(rawTranscript)),
             cleaner: cleaner,
             injector: injector,
-            personalization: FakePersonalizationSource(
-                terms: [Term(term: "GitHub", expansion: nil, lang: .en, weight: 1)]
-            ),
-            audio: FakeSystemAudioController(
-                muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-            ),
-            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            cueController: FakeDictationCueController(),
+            vocabulary: [Term(term: "GitHub", expansion: nil, lang: .en, weight: 1)],
             log: log,
             settings: FakeSettingsSource(
                 AppState(config: Config(cleanupEnabled: runsCleaner), isOpenRouterKeyPresent: true).dictationSettings
@@ -96,12 +89,6 @@ struct OrchestratorTermMissTests {
         events.all.contains { $0.hasPrefix("termMisses detected=") }
     }
 
-    private static func runSession(_ orchestrator: Orchestrator, mode: DictationMode = .plain) async {
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(mode))
-        await orchestrator.awaitPipelineDrain()
-    }
-
     /// The golden path: one batch recorded and the coarse detection line
     /// emitted — even though `.returnToIdle` (which clears
     /// `sessionVocabulary`) has already run by the time we assert.
@@ -112,7 +99,7 @@ struct OrchestratorTermMissTests {
     func successfulDictationRecordsMisses() async {
         let harness = Self.harness()
 
-        await Self.runSession(harness.orchestrator)
+        await harness.orchestrator.dictate()
         await harness.orchestrator.awaitTermMissDrain()
 
         let batches = await harness.recorder.recordedBatches()
@@ -129,7 +116,7 @@ struct OrchestratorTermMissTests {
     func translateSessionSpawnsNoDetection() async {
         let harness = Self.harness()
 
-        await Self.runSession(harness.orchestrator, mode: .translate)
+        await harness.orchestrator.dictate(.translate)
         await harness.orchestrator.awaitTermMissDrain()
 
         let batches = await harness.recorder.recordedBatches()
@@ -145,7 +132,7 @@ struct OrchestratorTermMissTests {
     func cleanupOffSpawnsNoDetection() async {
         let harness = Self.harness(runsCleaner: false)
 
-        await Self.runSession(harness.orchestrator)
+        await harness.orchestrator.dictate()
         await harness.orchestrator.awaitTermMissDrain()
 
         let batches = await harness.recorder.recordedBatches()
@@ -165,7 +152,7 @@ struct OrchestratorTermMissTests {
     func failedCleanupSpawnsNoDetection() async {
         let harness = Self.harness(cleaner: ThrowingCleaner(CancellationError()))
 
-        await Self.runSession(harness.orchestrator)
+        await harness.orchestrator.dictate()
         await harness.orchestrator.awaitTermMissDrain()
 
         // Precondition: the failure reached the actor's catch branch, which inserts

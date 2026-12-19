@@ -1,6 +1,7 @@
 import Foundation
 import SlovoCore
 import SlovoTestSupport
+import Testing
 
 /// Builds persisted-config JSON blobs for `ConfigStore` decode tests.
 /// A field passed as `nil` (where optional) is OMITTED from the wire blob, so
@@ -44,6 +45,19 @@ enum ConfigFixtures {
             object["preferredInputDevice"] = preferredInputDevice
         }
         return try encoded(object)
+    }
+
+    /// `configData()` with every default, decoded through `ConfigStore.load`.
+    static func loadConfigData() throws -> Config {
+        ConfigStore.load(from: FakeUserDefaults(dataByKey: [ConfigStore.defaultKey: try configData()]))
+    }
+
+    /// The top-level JSON object `ConfigStore.save` writes for `config`.
+    static func savedObject(_ config: Config) throws -> [String: Any] {
+        let defaults = FakeUserDefaults()
+        try ConfigStore.save(config, to: defaults)
+        let data = try #require(defaults.data(forKey: ConfigStore.defaultKey))
+        return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 
     static func encoded(_ object: [String: Any]) throws -> Data {
