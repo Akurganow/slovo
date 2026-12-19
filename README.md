@@ -125,9 +125,11 @@ tuned.
 - Apple Silicon Mac.
 - macOS 15 (Sequoia) or newer.
 - Microphone and keyboard control permissions. Privacy & Security in System
-  Settings lists keyboard control as **Accessibility** before macOS 27, and as
-  **Device Control and Data Access** on macOS 27.0.1 (that release's System
-  Settings strings). The **Request Keyboard Control Access** row asks macOS for
+  Settings lists keyboard control as **Accessibility** on macOS 15 and 26
+  (macOS User Guide, "Allow accessibility apps to access your Mac", versions
+  15.0 and 26), and as **Device Control and Data Access** on macOS 27.0.1 (a
+  run of System Settings on that release; the guide's version 27 still says
+  Accessibility). The **Request Keyboard Control Access** row asks macOS for
   it and, when macOS shows no prompt, opens that list. The same row appears
   under **Keyboard Control Denied**, the status a dictation leaves when it
   cannot insert its text because keyboard control is off.

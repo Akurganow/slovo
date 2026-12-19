@@ -85,8 +85,8 @@ xcrun stapler validate .build/dist/Slovo.dmg
 ## Manual behavior checks
 
 - first launch shows setup only when required permissions are missing.
-- Microphone and keyboard control (Accessibility before macOS 27, Device Control
-  and Data Access on macOS 27.0.1) prompts or deep links lead to the correct System
+- Microphone and keyboard control (its names in System Settings are in
+  `README.md`, "Requirements") prompts or deep links lead to the correct System
   Settings panes.
 - Input Monitoring is shown only as targeted hotkey recovery after an event-tap
   startup failure.

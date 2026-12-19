@@ -342,7 +342,7 @@ Effects are subscribers keyed on slices of the state. `AppStoreEffects.wire` in
 SlovoCore registers them: saving `Config`, the hotkey tap and the cue
 controller. It also registers the recorder's input device, the updater switch
 and the scope fetch. The app target
-adds only what needs AppKit: the menu's build subscriber and its five row
+adds only what needs AppKit: the menu's build subscriber and its row
 listeners, described below.
 
 An effect that is not a function of state stays reducer output, as in
