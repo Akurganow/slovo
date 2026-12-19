@@ -92,12 +92,19 @@ in [`renovate.json`](../renovate.json), opens the update pull requests for these
 pins and for the Swift packages. Its `github-actions` manager updates a pinned
 commit SHA to follow the version tag in the trailing comment (Renovate's
 documentation, `lib/modules/manager/github-actions/readme.md`, "Digest pinning and
-updating", tag `44.257.9`). `minimumReleaseAge` holds each new version for 7 days
-after its release, and a security update skips that wait (Renovate's documentation,
-`docs/usage/key-concepts/minimum-release-age.md`, "What happens to security
-updates?", tag `44.257.9`).
+updating", tag `44.257.9`). The config extends `config:best-practices`, the
+preset that Renovate's documentation recommends instead of `config:recommended`
+(`docs/usage/upgrade-best-practices.md`, tag `45.43.8`). `minimumReleaseAge`
+holds each new version for 7 days after its release. Under
+`internalChecksFilter: "strict"`, the setting Renovate recommends for that hold,
+a version inside the hold gets no branch and no pull request. It waits under
+"Pending Status Checks" on the Dependency Dashboard. A security update skips the
+hold by default (Renovate's documentation,
+`docs/usage/key-concepts/minimum-release-age.md`, "Recommended settings" and
+"What happens to security updates?", tag `45.43.8`).
 
-Two limits of that setup, both read in Renovate's source at tag `44.257.9`:
+Three limits of that setup. The first two were read in Renovate's source at tag
+`44.257.9`:
 
 - **The release date comes from git.** Every dependency here resolves through
   `github-tags`. It takes the commit date for a lightweight tag and the tagger
@@ -113,6 +120,14 @@ Two limits of that setup, both read in Renovate's source at tag `44.257.9`:
   that needs a newer transitive package fails the gate, which builds with
   `--disable-automatic-resolution`. Fix such a pull request with
   `swift package resolve` on its branch.
+- **Only GitHub Actions get security updates at once.** Renovate reads Dependabot
+  alerts only for the ecosystems its schema lists, and Swift is not among them
+  (`lib/modules/platform/github/schema.ts`, `Ecosystem`, tag `45.43.8`). A fix for
+  a Swift package waits out the 7-day hold like any other update. Dependabot
+  still raises the alert. Ticking the update under "Pending Status Checks" on the
+  Dependency Dashboard opens its pull request at once (Renovate's documentation,
+  `docs/usage/key-concepts/minimum-release-age.md`, "`internalChecksFilter=strict`",
+  tag `45.43.8`).
 
 ## Dev builds on demand
 
