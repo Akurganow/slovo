@@ -10,6 +10,9 @@ public enum DictationMenuItem: Equatable, Sendable {
     /// A disabled informational line warning that macOS also claims the fn key, so
     /// the user can see why an fn hold misbehaves; the argument is the remedy text.
     case fnConflictNotice(String)
+    /// The request for keyboard control, the action the setup menu offers, placed
+    /// under the status line while that line says the permission is denied.
+    case keyboardControlRequest
     /// The disabled second idle line, naming what the translate key does. It is its
     /// own case rather than more text on `status`: that row is retitled at runtime
     /// ("Recording"), which would wipe a shared line.
@@ -94,8 +97,8 @@ public struct DictationMenuRows: Equatable, Sendable {
 /// Builds the ordered dropdown model from the current configuration.
 public enum DictationMenu {
     /// The dropdown's top-level items in display order, grouped by role so each part
-    /// reads where it is expected: the header (the status line, and the fn conflict
-    /// notice when it applies), then the untitled cleanup block (see
+    /// reads where it is expected: the header (the status line, then the keyboard
+    /// control request and the fn conflict notice when each applies), then the untitled cleanup block (see
     /// `cleanupBlock`), the vocabulary block (Add Vocabulary, the Microphone submenu,
     /// then the availability-independent Mute and Sound Cues switches), and the bottom section
     /// holding Settings, then About, then Quit — each group fenced by a separator.
@@ -110,7 +113,7 @@ public enum DictationMenu {
     ) -> [DictationMenuItem] {
         let header: [DictationMenuItem] = [
             .status(rows.statusLine),
-        ] + fnConflictNotice(hotkeys: hotkeys, isFnKeySystemAssigned: rows.isFnKeySystemAssigned) + [
+        ] + (rows.offersKeyboardControlRequest ? [.keyboardControlRequest] : []) + fnConflictNotice(hotkeys: hotkeys, isFnKeySystemAssigned: rows.isFnKeySystemAssigned) + [
             .translateHint(translateHintLine(hotkeys: hotkeys)),
         ]
         let rest: [DictationMenuItem] = [

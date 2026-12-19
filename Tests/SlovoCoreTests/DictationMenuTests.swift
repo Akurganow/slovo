@@ -21,7 +21,8 @@ struct DictationMenuTests {
         translateTrigger: HotkeyTrigger = .control,
         translateIsAdditional: Bool = true,
         fnAssigned: Bool = false,
-        statusLine: String = "Hold fn to talk"
+        statusLine: String = "Hold fn to talk",
+        offersKeyboardControlRequest: Bool = false
     ) -> [DictationMenuItem] {
         DictationMenu.items(
             hotkeys: HotkeyConfiguration(
@@ -36,7 +37,11 @@ struct DictationMenuTests {
             ),
             mutesSystemAudioWhileDictating: mute,
             playsDictationSoundCues: soundCues,
-            rows: DictationMenuRows(statusLine: statusLine, isFnKeySystemAssigned: fnAssigned, offersKeyboardControlRequest: false)
+            rows: DictationMenuRows(
+                statusLine: statusLine,
+                isFnKeySystemAssigned: fnAssigned,
+                offersKeyboardControlRequest: offersKeyboardControlRequest
+            )
         )
     }
 
@@ -190,6 +195,18 @@ struct DictationMenuTests {
             return
         }
         #expect(list[statusIndex + 1] == .fnConflictNotice(fnConflictCopy))
+    }
+
+    /// The keyboard control request follows the status line exactly when the rows
+    /// offer it, so the way to grant the permission sits under the line naming the denial.
+    /// Stated sensitivity: drop the emission, emit it without the offer, or move it
+    /// out of the after-status slot → RED.
+    @Test
+    func keyboardControlRequestFollowsTheStatusLineWhenOffered() {
+        let offered = items(availability: .on, statusLine: "Keyboard Control Denied", offersKeyboardControlRequest: true)
+        #expect(offered.first == .status("Keyboard Control Denied"))
+        #expect(offered.dropFirst().first == .keyboardControlRequest)
+        #expect(!items(availability: .on).contains(.keyboardControlRequest))
     }
 
     /// The notice is fn-trigger-ONLY: with the `.rightOption` trigger the fn key's
