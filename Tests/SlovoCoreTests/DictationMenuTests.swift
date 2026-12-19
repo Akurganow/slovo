@@ -197,15 +197,12 @@ struct DictationMenuTests {
         #expect(list[statusIndex + 1] == .fnConflictNotice(fnConflictCopy))
     }
 
-    /// The keyboard control request follows the status line exactly when the rows
-    /// offer it, so the way to grant the permission sits under the line naming the denial.
-    /// Stated sensitivity: drop the emission, emit it without the offer, or move it
-    /// out of the after-status slot → RED.
+    /// The menu carries the keyboard control request exactly when the rows offer it.
+    /// The app's header-order test holds where the row shows.
+    /// Stated sensitivity: drop the emission, or emit it without the offer → RED.
     @Test
-    func keyboardControlRequestFollowsTheStatusLineWhenOffered() {
-        let offered = items(availability: .on, statusLine: "Keyboard Control Denied", offersKeyboardControlRequest: true)
-        #expect(offered.first == .status("Keyboard Control Denied"))
-        #expect(offered.dropFirst().first == .keyboardControlRequest)
+    func keyboardControlRequestIsInTheMenuExactlyWhenOffered() {
+        #expect(items(availability: .on, offersKeyboardControlRequest: true).contains(.keyboardControlRequest))
         #expect(!items(availability: .on).contains(.keyboardControlRequest))
     }
 

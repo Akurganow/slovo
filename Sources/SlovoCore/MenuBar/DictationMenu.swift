@@ -10,8 +10,9 @@ public enum DictationMenuItem: Equatable, Sendable {
     /// A disabled informational line warning that macOS also claims the fn key, so
     /// the user can see why an fn hold misbehaves; the argument is the remedy text.
     case fnConflictNotice(String)
-    /// The request for keyboard control, the action the setup menu offers, placed
-    /// under the status line while that line says the permission is denied.
+    /// The request for keyboard control: asks macOS for the permission, or opens its
+    /// list in System Settings. Placed under the status line while that line says the
+    /// permission is denied.
     case keyboardControlRequest
     /// The disabled second idle line, naming what the translate key does. It is its
     /// own case rather than more text on `status`: that row is retitled at runtime
@@ -111,9 +112,9 @@ public enum DictationMenu {
         playsDictationSoundCues: Bool,
         rows: DictationMenuRows
     ) -> [DictationMenuItem] {
-        let header: [DictationMenuItem] = [
-            .status(rows.statusLine),
-        ] + (rows.offersKeyboardControlRequest ? [.keyboardControlRequest] : []) + fnConflictNotice(hotkeys: hotkeys, isFnKeySystemAssigned: rows.isFnKeySystemAssigned) + [
+        let notices = keyboardControlRequest(offered: rows.offersKeyboardControlRequest)
+            + fnConflictNotice(hotkeys: hotkeys, isFnKeySystemAssigned: rows.isFnKeySystemAssigned)
+        let header: [DictationMenuItem] = [.status(rows.statusLine)] + notices + [
             .translateHint(translateHintLine(hotkeys: hotkeys)),
         ]
         let rest: [DictationMenuItem] = [
@@ -166,6 +167,10 @@ public enum DictationMenu {
     /// system action instead of dictating. With fn bound to neither key that
     /// assignment is harmless, so the menu never warns about a conflict the user does
     /// not have.
+    private static func keyboardControlRequest(offered: Bool) -> [DictationMenuItem] {
+        offered ? [.keyboardControlRequest] : []
+    }
+
     private static func fnConflictNotice(
         hotkeys: HotkeyConfiguration,
         isFnKeySystemAssigned: Bool
