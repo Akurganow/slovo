@@ -120,12 +120,16 @@ Three limits of that setup. The first two were read in Renovate's source at tag
   that needs a newer transitive package fails the gate, which builds with
   `--disable-automatic-resolution`. Fix such a pull request with
   `swift package resolve` on its branch.
-- **Only GitHub Actions get security updates at once.** Renovate reads Dependabot
-  alerts only for the ecosystems its schema lists, and Swift is not among them
-  (`lib/modules/platform/github/schema.ts`, `Ecosystem`, tag `45.43.8`). A fix for
-  a Swift package waits out the 7-day hold like any other update. Dependabot
-  still raises the alert. Ticking the update under "Pending Status Checks" on the
-  Dependency Dashboard opens its pull request at once (Renovate's documentation,
+- **No dependency here gets a security update at once.** GitHub raises no
+  Dependabot alert for an action pinned to a commit SHA ("alerts are only generated
+  for actions that use semantic versioning, not SHA versioning", `github/docs`,
+  `data/reusables/dependabot/dependabot-alert-actions-semver.md`, revision
+  `92b5c4d58ad626ce9babb7aef4e37f687f76f1ca`). Renovate reads Dependabot alerts
+  only for the ecosystems its schema lists, and Swift is not among them
+  (`lib/modules/platform/github/schema.ts`, `Ecosystem`, tag `45.43.8`). A
+  security fix therefore waits out the 7-day hold like any other update. Ticking
+  it under "Pending Status Checks" on the Dependency Dashboard opens its pull
+  request at once (Renovate's documentation,
   `docs/usage/key-concepts/minimum-release-age.md`, "`internalChecksFilter=strict`",
   tag `45.43.8`).
 
