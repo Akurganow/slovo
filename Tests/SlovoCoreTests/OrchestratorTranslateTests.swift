@@ -18,6 +18,7 @@ struct OrchestratorTranslateTests {
         statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in }
     ) -> Dependencies {
         .fakes(
+            transcriber: FakeTranscriber(outcome: .success("hi")),
             cleaner: cleaner,
             injector: injector,
             log: RedactionSafeLog(subsystem: "slovo", category: "orch-translate-test"),

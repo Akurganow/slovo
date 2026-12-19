@@ -18,7 +18,7 @@ struct OrchestratorVocabularyBiasTests {
 
     /// One dictation through the real transcriber over an engine that finalizes
     /// "raw words", cleaned to "CLEANED".
-    private static func dictate(
+    private static func runDictation(
         usesVocabularyBias: Bool
     ) async -> (engine: FakeSpeechEngine, cleaner: FakeCleaner) {
         let engine = FakeSpeechEngine(finalize: .success("raw words"))
@@ -46,7 +46,7 @@ struct OrchestratorVocabularyBiasTests {
     /// gate `sessionVocabulary` on the same flag → the cleaner's context empties → RED.
     @Test
     func offKeepsTheRecognizerUnbiasedButStillPersonalizesCleanup() async {
-        let (engine, cleaner) = await Self.dictate(usesVocabularyBias: false)
+        let (engine, cleaner) = await Self.runDictation(usesVocabularyBias: false)
 
         #expect(engine.sessionBiasTerms.map { $0.map(\.term) } == [[]],
                 "the switch is off, so no term may reach the speech engine")
@@ -59,7 +59,7 @@ struct OrchestratorVocabularyBiasTests {
     /// terms on the way to `begin` → the recorded terms differ → RED.
     @Test
     func onHandsTheSessionVocabularyToTheSpeechEngine() async {
-        let (engine, cleaner) = await Self.dictate(usesVocabularyBias: true)
+        let (engine, cleaner) = await Self.runDictation(usesVocabularyBias: true)
 
         #expect(engine.sessionBiasTerms.map { $0.map(\.term) } == [["RCV", "GitHub"]],
                 "the switch is on, so the session vocabulary must reach the speech engine")

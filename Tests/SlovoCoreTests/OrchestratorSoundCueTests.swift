@@ -206,7 +206,7 @@ struct OrchestratorSoundCueTests {
         let orchestrator = Self.makeOrchestrator(
             timeline: CueTimeline(), transcriber: FakeTranscriber(outcome: .success("spoken")),
             cues: cues, recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            audio: FakeSystemAudioController(muteReturns: mutedState), cleaner: FakeCleaner(outcome: .failure(.transport))
+            audio: FakeSystemAudioController(muteReturns: .fakeDevice42), cleaner: FakeCleaner(outcome: .failure(.transport))
         )
 
         await orchestrator.handle(.startRequested)
@@ -251,7 +251,7 @@ struct OrchestratorSoundCueTests {
         transcriber: any Transcriber
     ) async -> (cues: FakeDictationCueController, audio: FakeSystemAudioController, recorder: FakeAudioRecorder, state: DictationState) {
         let cues = FakeDictationCueController()
-        let audio = FakeSystemAudioController(muteReturns: mutedState)
+        let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
         let orchestrator = PipelineFactory.makeOrchestrator(
             dependencies: Dependencies(
                 transcriber: transcriber, cleaner: FakeCleaner(outcome: .success("HI")),
@@ -287,9 +287,6 @@ struct OrchestratorSoundCueTests {
         )
     }
 }
-
-/// The audio state every fake mute returns, so a restore is traceable to its mute.
-private let mutedState = PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
 
 private enum CueTimelineEvent: Equatable, Sendable {
     case sessionBegan, recorderStarted, asrBeginEntered, asrBecameReady
@@ -431,7 +428,7 @@ private final class TimelineAudioController: SystemAudioController {
 
     func muteSystemOutput() throws -> PriorAudioState? {
         timeline.record(.systemMuted)
-        return mutedState
+        return .fakeDevice42
     }
 
     func restoreSystemOutput(_ state: PriorAudioState) throws { timeline.record(.systemRestored) }

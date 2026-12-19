@@ -77,8 +77,9 @@ jobs:
           echo "${RUNNER_TEMP}/ast-grep" >> "${GITHUB_PATH}"
       - name: Install jscpd
         # Scripts/lint.sh runs the duplicate-code scan of .jscpd.json with this
-        # binary. It is pinned as ast-grep is above, through the same Renovate
-        # entry, so the comment and the two env lines stay adjacent and in order.
+        # binary. It is pinned as ast-grep is above and moved by the same Renovate
+        # entry, whose regex expects the comment and the two env lines below,
+        # adjacent and in this order.
         env:
           # renovate: datasource=github-release-attachments depName=kucherenko/jscpd
           JSCPD_VERSION: v5.4.4

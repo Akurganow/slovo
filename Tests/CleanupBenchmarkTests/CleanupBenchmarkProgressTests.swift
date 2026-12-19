@@ -56,7 +56,7 @@ struct CleanupBenchmarkProgressTests {
     func runnerEmitsOneEventPerStageOfTheMatrix() async {
         let failures = Mutex(0)
         let first = Self.candidate("a")
-        let second = Self.candidate("b") { failures.withLock { $0 += 1; return $0 == 2 } }
+        let second = Self.candidate("b", fails: { failures.withLock { $0 += 1; return $0 == 2 } })
         let (key, earlier) = Self.kept("fake:a", "one", 1)
 
         let (report, events) = await Self.run([first, second], repetitions: 2, previous: [key: earlier])

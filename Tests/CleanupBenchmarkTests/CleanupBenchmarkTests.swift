@@ -28,7 +28,7 @@ struct CleanupBenchmarkTests {
         let first = RecordingCleaner(output: "Запушь PR в GitHub, пожалуйста.")
         let second = RecordingCleaner(output: "Запусти swift test, потом swiftlint analyze.")
         let durations = Mutex<[UInt64]>([10, 20, 30, 40])
-        let timer = Self.timer { durations.withLock { $0.removeFirst() } }
+        let timer = Self.timer(nextDuration: { durations.withLock { $0.removeFirst() } })
 
         let report = await CleanupBenchmarkRunner(timer: timer).run(
             candidates: [
@@ -202,7 +202,7 @@ struct CleanupBenchmarkTests {
         )
         let cleaner = RecordingCleaner(output: "Надо прибрать мусор на рабочем столе.")
         let durations = Mutex<[UInt64]>([42])
-        let timer = Self.timer { durations.withLock { $0.removeFirst() } }
+        let timer = Self.timer(nextDuration: { durations.withLock { $0.removeFirst() } })
 
         let report = await CleanupBenchmarkRunner(timer: timer).run(
             candidates: [

@@ -109,8 +109,10 @@ only to catch a named mutation can pin the implementation and become a
    - a platform behaviour that has broken the product before, on record.
 4. Exactness that is itself the requirement: a prompt sent verbatim, a
    byte-exact wire format, a call count or order with side effects.
-5. Duplication kept for clarity: setup repeated so each test reads alone, or
-   tests left apart because merging would hurt readability (§2.5).
+5. Duplication kept for clarity that `jscpd-scan` lets through: setup
+   repeated with the values each test needs, so each test reads alone, or
+   tests left apart because merging would hurt readability (§2.5). A
+   token-for-token repeat fails that stage (`.agents/rules/verification.md`).
 6. A distinct regression input. A test feeding a case no other test feeds is
    not redundant because another test runs the same lines (§2.3).
 7. A shape with a recorded reason, for as long as the reason is true.

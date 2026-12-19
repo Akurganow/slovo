@@ -3,8 +3,10 @@
 pre-commit:
   jobs:
     - name: jscpd
-      # The jscpd-scan stage of Scripts/lint.sh: the same command and the same
-      # .jscpd.json. It scans the whole tree, so a staged block that repeats
-      # unchanged code is found; the glob only skips commits with no Swift file.
+      # The jscpd-scan stage of Scripts/lint.sh, the same command. It scans the
+      # working tree, unstaged and untracked files included, and CI's run of
+      # that stage is the gate. A glob with no file template in `run` filters
+      # the staged files and skips the job when none is left (lefthook
+      # documentation, docs/configuration/glob.md, tag v2.3.3).
       glob: "*.swift"
-      run: jscpd
+      run: jscpd --config .jscpd.json

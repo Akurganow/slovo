@@ -11,9 +11,8 @@ import SlovoCore
 struct VocabularyManagementTests {
 
     private static func openStore() throws -> (source: GRDBPersonalizationSource, teardown: () -> Void) {
-        let path = TempDatabase.freshPath()
-        let pool = try PersonalizationDatabase.open(at: path, passphrase: TempDatabase.passphrase)
-        return (GRDBPersonalizationSource(database: pool), { TempDatabase.remove(at: path) })
+        let (pool, teardown) = try TempDatabase.openPool()
+        return (GRDBPersonalizationSource(database: pool), teardown)
     }
 
     /// list-all returns every stored row, so the Settings table can never silently

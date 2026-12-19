@@ -32,8 +32,9 @@ struct SigningScriptPlan {
         process.standardOutput = pipe
         process.standardError = pipe
         try process.run()
-        process.waitUntilExit()
+        // Read before the wait: a plan larger than the pipe buffer would block the script on write.
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
         return Self(
             exitCode: process.terminationStatus,
             output: String(decoding: data, as: UTF8.self)
