@@ -34,7 +34,7 @@ struct OrchestratorOwedRestoreTests {
     }
 
     /// A dictation whose key-up restore fails, then the next hold up to its readiness cue.
-    /// The first `failingRestores` restores fail, so 2 also fails that hold's retry at its mute step.
+    /// The first `failingRestores` restores fail: with 2, the retry at that hold's mute step fails too.
     private static func holdAfterAFailedRestore(
         failingRestores: Int
     ) async -> (audio: FakeSystemAudioController, orchestrator: Orchestrator, reported: StatusLog) {

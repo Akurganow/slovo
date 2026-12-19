@@ -13,7 +13,7 @@ struct TermMissStoreTests {
     /// Stated sensitivity: fetch WHERE term_key = '' → empty dictionary → RED.
     @Test
     func recordedMissesRoundTrip() async throws {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
         let store = GRDBTermMissStore(database: pool)
 
@@ -35,7 +35,7 @@ struct TermMissStoreTests {
     /// 91-day row is still in the table → RED.
     @Test
     func pruneRemovesOnlyExpiredRows() async throws {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
         try await pool.write { db in
             try db.execute(
@@ -63,7 +63,7 @@ struct TermMissStoreTests {
     /// the prune runs and deletes the row → RED.
     @Test
     func emptyBatchIsANoOp() async throws {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
         try await pool.write { db in
             try db.execute(sql: "INSERT INTO term_misses (term_key, created_at) VALUES ('old', datetime('now', '-91 days'))")
@@ -86,7 +86,7 @@ struct TermMissStoreTests {
     /// `missDatesByKey` → the stale row comes back → RED.
     @Test
     func staleRowsAreInvisibleWithoutAPrune() throws {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
         try pool.write { db in
             try db.execute(
@@ -107,7 +107,7 @@ struct TermMissStoreTests {
     /// logging → this test crashes → RED.
     @Test
     func writeFailureIsCoarselyLoggedNotThrown() async throws {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
         try await pool.write { db in try db.execute(sql: "DROP TABLE term_misses") }
         var events: [String] = []

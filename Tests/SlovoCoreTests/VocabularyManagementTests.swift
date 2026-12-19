@@ -11,7 +11,7 @@ import SlovoCore
 struct VocabularyManagementTests {
 
     private static func openStore() throws -> (source: GRDBPersonalizationSource, teardown: () -> Void) {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         return (GRDBPersonalizationSource(database: pool), teardown)
     }
 

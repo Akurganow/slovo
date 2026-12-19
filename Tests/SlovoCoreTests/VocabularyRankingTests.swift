@@ -11,7 +11,7 @@ import Testing
 struct VocabularyRankingTests {
     /// "stable" at weight 2 and "missed" at weight 1, with one recent miss of "missed".
     private static func openPoolWithARecentMiss() async throws -> (pool: DatabasePool, teardown: () -> Void) {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         do {
             try GRDBPersonalizationSource(database: pool).addVocabulary([
                 VocabularyRecord(term: "stable", category: "term", weight: 2),
@@ -66,7 +66,7 @@ struct VocabularyRankingTests {
     /// reversed → RED.
     @Test
     func brokenEventsTableDegradesToWeightOrder() throws {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
         try GRDBPersonalizationSource(database: pool).addVocabulary([
             VocabularyRecord(term: "alpha", category: "term", weight: 1),
@@ -93,7 +93,7 @@ struct VocabularyRankingTests {
     /// and no `vocabulary read failed` → RED.
     @Test
     func failedVocabularyReadLogsTheFailure() throws {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
         try GRDBPersonalizationSource(database: pool).addVocabulary([
             VocabularyRecord(term: "alpha", category: "term", weight: 1),

@@ -20,16 +20,13 @@ struct OrchestratorSoundCueCancelRaceTests {
         let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
         let transcriber = FakeTranscriber(outcome: .success("spoken"))
         let orchestrator = Orchestrator(
-            dependencies: Dependencies(
+            dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: FakeCleaner(outcome: .success("CLEANED")),
-                injector: FakeInjector(outcome: .success),
-                personalization: FakePersonalizationSource(terms: []),
                 audio: audio,
                 recorder: recorder,
-                cueController: cues,
-                log: RedactionSafeLog(subsystem: "slovo", category: "cue-cancel-race-test"),
-                settings: FakeSettingsSource().provider
+                cues: cues,
+                log: RedactionSafeLog(subsystem: "slovo", category: "cue-cancel-race-test")
             )
         )
 

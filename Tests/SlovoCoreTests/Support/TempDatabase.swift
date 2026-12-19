@@ -15,7 +15,7 @@ enum TempDatabase {
     }
 
     /// A personalization database at a fresh path, and the teardown that deletes it.
-    static func openPool() throws -> (pool: DatabasePool, teardown: () -> Void) {
+    static func openPersonalizationPool() throws -> (pool: DatabasePool, teardown: () -> Void) {
         let path = freshPath()
         let pool = try PersonalizationDatabase.open(at: path, passphrase: passphrase)
         return (pool, { remove(at: path) })

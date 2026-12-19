@@ -61,7 +61,7 @@ jobs:
         # Scripts/lint.sh runs the rules under Lint/rules/ with this binary. The
         # release is pinned by version and SHA-256; Renovate moves both together
         # through the customManagers entry in renovate.json, whose regex expects
-        # the comment and the two env lines below, adjacent and in this order.
+        # the `# renovate:` line and the two env lines below, adjacent and in this order.
         env:
           # renovate: datasource=github-release-attachments depName=ast-grep/ast-grep
           AST_GREP_VERSION: 0.51.3
@@ -78,8 +78,8 @@ jobs:
       - name: Install jscpd
         # Scripts/lint.sh runs the duplicate-code scan of .jscpd.json with this
         # binary. It is pinned as ast-grep is above and moved by the same Renovate
-        # entry, whose regex expects the comment and the two env lines below,
-        # adjacent and in this order.
+        # entry, whose regex expects the `# renovate:` line and the two env lines
+        # below, adjacent and in this order.
         env:
           # renovate: datasource=github-release-attachments depName=kucherenko/jscpd
           JSCPD_VERSION: v5.4.4

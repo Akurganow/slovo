@@ -21,7 +21,7 @@ struct VocabularyStoreTests {
     /// during the add → count > 0 → RED.
     @Test
     func dedupIsPerTermAndCategory() throws {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
 
         try GRDBPersonalizationSource(database: pool).addVocabulary([
@@ -56,7 +56,7 @@ struct VocabularyStoreTests {
     /// ascending → the anchor head stops being [w9, w7, w5, w3, w1] → RED.
     @Test
     func vocabularyReturnsEveryTermByWeightInOrder() throws {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
 
         // Insert in a deliberately non-weight order so insertion-order ≠ weight order.
@@ -96,7 +96,7 @@ struct VocabularyStoreTests {
     /// (compare `lowercased()` scalars) → `alpha` sorts before `Bravo` → RED.
     @Test
     func equalWeightsAreOrderedByTerm() throws {
-        let (pool, teardown) = try TempDatabase.openPool()
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
         defer { teardown() }
 
         try GRDBPersonalizationSource(database: pool).addVocabulary([

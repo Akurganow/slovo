@@ -5,9 +5,9 @@ import SlovoCore
 // The byte-exact VOCABULARY block — the third pinned block beside the plain and
 // translate rule goldens. The literal is authored independently, NOT copied from the
 // builder's own output, so it pins drift and mutation rather than tautologically
-// mirroring the implementation under test. Unlike its two siblings it is assembled from
-// per-line literals: one rule line exceeds the 160-char source-line convention, and the
-// newline join is itself part of what the comparison pins.
+// mirroring the implementation under test. It is assembled from one literal per line,
+// because one rule line exceeds the 160-char source-line convention; the newline join
+// is itself part of what the comparison pins.
 @Suite("Cleanup prompt vocabulary golden")
 struct PromptBuilderVocabularyGoldenTests {
     private static func prompt(hints: CleanupHints = CleanupHints()) -> CleanupPrompt {

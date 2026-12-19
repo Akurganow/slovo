@@ -194,7 +194,8 @@ run_stage "ast-grep-scan" ast_grep_scan
 
 # `.jscpd.json` names the scanned paths, and one repeated block or a scan that reads
 # no file fails the stage. `--config` fails when that file is missing, where a bare
-# `jscpd` would scan the root with its defaults and exit 0 on any clone.
+# `jscpd` would scan the root with its defaults and exit 0 on any clone (a run of
+# jscpd 5.4.4).
 jscpd_scan() {
     # CI pins the version; a local binary may differ, so the log names it.
     jscpd --version || return 1

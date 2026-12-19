@@ -18,8 +18,7 @@ Requirements:
 - [jscpd](https://github.com/kucherenko/jscpd), for the same script. Install the
   version `.github/workflows/swift.yml` pins (`JSCPD_VERSION`) from the
   [jscpd releases](https://github.com/kucherenko/jscpd/releases) and put its
-  `jscpd` binary on `PATH`. Homebrew's `jscpd` formula installs its current
-  release, which can differ from the pin; the stage prints the version it ran.
+  `jscpd` binary on `PATH`.
 - [Lefthook](https://github.com/evilmartians/lefthook), which runs the hooks of
   `lefthook.yml`: the jscpd scan before each commit that stages a Swift file.
   Whoever commits, a person or an agent, turns it on once per clone with

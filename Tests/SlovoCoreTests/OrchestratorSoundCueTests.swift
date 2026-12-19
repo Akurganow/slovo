@@ -253,12 +253,12 @@ struct OrchestratorSoundCueTests {
         let cues = FakeDictationCueController()
         let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
         let orchestrator = PipelineFactory.makeOrchestrator(
-            dependencies: Dependencies(
-                transcriber: transcriber, cleaner: FakeCleaner(outcome: .success("HI")),
-                injector: FakeInjector(outcome: .success), personalization: FakePersonalizationSource(terms: []),
-                audio: audio, recorder: recorder, cueController: cues,
-                log: RedactionSafeLog(subsystem: "slovo", category: "cue-start-failure-test"),
-                settings: FakeSettingsSource().provider
+            dependencies: .fakes(
+                transcriber: transcriber,
+                audio: audio,
+                recorder: recorder,
+                cues: cues,
+                log: RedactionSafeLog(subsystem: "slovo", category: "cue-start-failure-test")
             )
         )
         await orchestrator.handle(.startRequested)
@@ -276,13 +276,14 @@ struct OrchestratorSoundCueTests {
         injector: any Injector = FakeInjector(outcome: .success)
     ) -> Orchestrator {
         Orchestrator(
-            dependencies: Dependencies(
-                transcriber: transcriber, cleaner: cleaner, injector: injector,
-                personalization: FakePersonalizationSource(terms: []),
+            dependencies: .fakes(
+                transcriber: transcriber,
+                cleaner: cleaner,
+                injector: injector,
                 audio: audio ?? TimelineAudioController(timeline: timeline),
                 recorder: recorder ?? TimelineRecorder(timeline: timeline),
-                cueController: cues, log: RedactionSafeLog(subsystem: "slovo", category: "cue-orchestrator-test"),
-                settings: FakeSettingsSource().provider
+                cues: cues,
+                log: RedactionSafeLog(subsystem: "slovo", category: "cue-orchestrator-test")
             )
         )
     }
