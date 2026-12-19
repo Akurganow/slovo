@@ -41,8 +41,8 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - Between rebuilds, the status, keyboard control request, fn and update rows,
   the mute item and the Microphone submenu follow the app state through
   listeners. The request row shows only while the status line says keyboard
-  control is denied. A rebuild seeds them
-  from the committed state. One listener writes the status row's title.
+  control is denied. A rebuild seeds them from the committed state. One
+  listener writes the status row's title.
 - The menu in use follows the app mode in the state. Onboarding, hotkey recovery,
   a refresh and Retry Setup each write the mode, so a setting changed during
   onboarding rebuilds the setup menu.
