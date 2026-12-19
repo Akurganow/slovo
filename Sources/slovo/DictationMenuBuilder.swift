@@ -66,9 +66,7 @@ struct DictationMenuBuilder {
             statusItem = entry
             menu.addItem(entry)
             menu.addItem(makeKeyboardControlRequestItem())
-            if hotkeys.usesFnKey {
-                menu.addItem(makeFnConflictItem())
-            }
+            if hotkeys.usesFnKey { menu.addItem(makeFnConflictItem()) }
         case .keyboardControlRequest:
             // The model's build-time verdict reveals the row; the status listener
             // follows the line between rebuilds.
