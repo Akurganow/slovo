@@ -125,10 +125,11 @@ tuned.
 
 - Apple Silicon Mac.
 - macOS 15 (Sequoia) or newer.
-- Microphone and keyboard control permissions. System Settings lists
-  keyboard control in Privacy & Security as **Accessibility** on macOS 15–26
-  and as **Device Control and Data Access** on macOS 27.0.1, the newest
-  release checked, where the **Request Keyboard Control Access** row opens it.
+- Microphone and keyboard control permissions. Privacy & Security in System
+  Settings lists keyboard control as **Accessibility** before macOS 27, and as
+  **Device Control and Data Access** on macOS 27.0.1 (that release's System
+  Settings strings). The **Request Keyboard Control Access** row asks macOS for
+  it and, when macOS shows no prompt, opens that list.
   Input Monitoring may be requested only as a targeted hotkey recovery step if
   the event tap cannot start.
 - An OpenRouter API key for cleanup (optional — without one, Slovo still
