@@ -1,3 +1,15 @@
+---
+description: Words for a design objection, and the shapes in this tree that already have a recorded reason.
+paths:
+  - "Sources/**"
+  - "Tools/**"
+  - "Package.swift"
+globs:
+  - "Sources/**"
+  - "Tools/**"
+  - "Package.swift"
+---
+
 # Design vocabulary
 
 The standard is "do not complicate the code", and cognitive load is the
@@ -66,10 +78,9 @@ analysed commit.
   and effects are subscribers keyed on slices of the state
   (`docs/architecture.md`, "App State"). A second path to the same state is
   information leakage, never a convenience.
-- **Reliability mechanisms `AGENTS.md` argues for.** The sound-cue FIFO and
+- **Reliability mechanisms `.agents/rules/sound-cues.md` argues for.** The sound-cue FIFO and
   its release deadline and the per-dictation cue queue are recorded as
-  earning their keep (`AGENTS.md`, "Product intent — how the app must work",
-  "Sound cues").
+  earning their keep (`.agents/rules/sound-cues.md`).
 
 This file describes shapes in the tree. Where the tree and this file
 disagree, the tree wins and this file is stale.

@@ -71,7 +71,7 @@ struct CleanupBenchmarkBarTests {
         #expect(abs(sample.jev - 0.3) < 1e-9)
     }
 
-    /// Stated sensitivity: an unscored coefficient (a judge error, a provider error) read
+    /// Stated sensitivity: an unscored coefficient (a benchmark judge error, a provider error) read
     /// as slack 0 would let a failed run be a candidate's best repetition; it is the
     /// worst, so two of them are dropped and a third is not.
     @Test
@@ -106,7 +106,7 @@ struct CleanupBenchmarkBarTests {
         }
     }
 
-    /// Stated sensitivity: a run counted as within slack that carries a judge error would
+    /// Stated sensitivity: a run counted as within slack that carries a benchmark judge error would
     /// let a candidate pass on outputs nobody judged; with three of five repetitions
     /// unscored the sample is out, with two it is not (they are dropped).
     @Test
@@ -295,7 +295,7 @@ struct CleanupBenchmarkBarTests {
         #expect(positions == positions.sorted())
     }
 
-    /// Stated sensitivity: an entry built from a run a judge failed on raises a slack
+    /// Stated sensitivity: an entry built from a run a benchmark judge failed on raises a slack
     /// (near 1) and loosens the bar on that sample for good, so such a run refuses the
     /// entry. An empty output is the candidate's own failure: it is named as one, since
     /// resuming cannot change it.
@@ -350,7 +350,7 @@ struct CleanupBenchmarkBarTests {
 
     /// Stated sensitivity: a digest over the bar section would force a new baseline
     /// for every floor change; one that ignores the questions or the embedding section
-    /// lets a retuned judge pass against slack another judge measured.
+    /// lets a retuned benchmark judge pass against slack another benchmark judge measured.
     @Test
     func judgeDigestFollowsTheQuestionsAndNotTheBar() throws {
         let settings = try judgeSettings()

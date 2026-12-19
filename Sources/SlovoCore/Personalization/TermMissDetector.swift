@@ -1,6 +1,6 @@
 /// One dictation's detection result: the folded keys of confirmed misses, plus
 /// two coarse audit counts that are never stored — terms found only in the
-/// cleaned text with no near-match in raw (`unmatchedTermCount`), and terms the
+/// cleanup answer with no near-match in raw (`unmatchedTermCount`), and terms the
 /// short-key gate refused to fuzzy-match at all (`shortTermSkippedCount`).
 /// The two are separate so legitimate short corrections cannot drown the
 /// never-introduce audit in noise.
@@ -11,7 +11,7 @@ struct TermMissDetection: Equatable, Sendable {
 }
 
 /// Pure detection of vocabulary-term ASR misses by comparing a raw transcript
-/// with its cleanup output. No storage, no side effects — the orchestrator
+/// with its cleanup answer. No storage, no side effects — the orchestrator
 /// feeds it and a `TermMissRecording` sink persists its result.
 ///
 /// One `TermSearch.fold` serves both roles: it turns a vocabulary surface into its

@@ -40,7 +40,7 @@ public struct GRDBPersonalizationSource: PersonalizationSource {
     /// ties. With no stored misses this is exactly the old weight-descending
     /// order. The events read is SEPARATELY fallible: if `term_misses` cannot
     /// be read, ranking degrades to weight order — the vocabulary itself must
-    /// never vanish with it (the cleanup glossary rides on this read too).
+    /// never vanish with it (the cleanup prompt's vocabulary block rides on this read too).
     /// A failed vocabulary read returns `[]` and logs `vocabulary read failed`, never
     /// the error: an error's text may carry SQL or a row's values.
     public func vocabulary() -> [Term] {

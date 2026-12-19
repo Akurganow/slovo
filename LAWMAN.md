@@ -68,6 +68,13 @@ contract_version: 4
 - .agents/rules/boundaries.md
 - .agents/rules/verification.md
 - .agents/rules/review-contracts.md
+- .agents/rules/review-contracts-dictation.md
+- .agents/rules/review-contracts-interface.md
+- .agents/rules/review-contracts-updates.md
+- .agents/rules/review-contracts-cleanup.md
+- .agents/rules/review-contracts-build-release.md
+- .agents/rules/cleanup-work.md
+- .agents/rules/sound-cues.md
 
 ## Labels
 

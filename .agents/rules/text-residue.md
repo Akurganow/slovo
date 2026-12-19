@@ -1,3 +1,23 @@
+---
+description: What a code generator leaves behind in comments, names, tests and docs, and how each kind is measured.
+paths:
+  - "Sources/**"
+  - "Tests/**"
+  - "Tools/**"
+  - "Scripts/**"
+  - "Lint/**"
+  - "**/*.md"
+  - ".github/**"
+globs:
+  - "Sources/**"
+  - "Tests/**"
+  - "Tools/**"
+  - "Scripts/**"
+  - "Lint/**"
+  - "**/*.md"
+  - ".github/**"
+---
+
 # Text residue: what a generator leaves behind
 
 What a code generator leaves behind and a person would not have written on
@@ -26,8 +46,8 @@ the docs.
 
 ## What the text covers here
 
-- Name-census concepts come from `AGENTS.md`, "Product intent — how the app
-  must work".
+- Name-census concepts come from `AGENTS.md`, "Glossary" and "Product intent —
+  how the app must work".
 - `docs/architecture.md` is excluded.
 - `docs/tasks/`, `docs/references/` and the templates under `.github/` are
   judged for `lying` only.
@@ -59,13 +79,14 @@ the docs.
 4. **The owner's decisions, quoted** in the owner's own words and language.
    The language is part of the evidence.
 5. **Text outside English on purpose.** Recognising and cleaning mixed
-   Russian and English speech within one utterance is the product
-   (`AGENTS.md`, "Non-negotiable principles", 6). So Russian text, alone or
-   mixed with English, is deliberate in product prompts and examples under
-   `Sources/SlovoCore/`, in test inputs under `Tests/` and `Tools/`, in the
-   benchmark dataset under `Benchmarks/cleanup/`, and in quoted material
-   under `docs/references/`. The Glagolitic glyph letters `AGENTS.md`,
-   "Product intent — how the app must work", names are product text.
+   speech, in every language the speech model supports, is the product
+   (`AGENTS.md`, "Non-negotiable principles", 6). So text in a language other
+   than English, alone or mixed with another language, is deliberate in product prompts
+   and examples under `Sources/SlovoCore/`, in test inputs under `Tests/` and
+   `Tools/`, in the benchmark dataset under `Benchmarks/cleanup/`, and in
+   quoted material under `docs/references/`. The Glagolitic glyph letters
+   `AGENTS.md`, "Product intent — how the app must work", names are product
+   text.
 6. **Test input:** planted junk in fixtures, and any value a rule has to be
    exercised with.
 7. **Machine-written text:** `CHANGELOG.md`, which the release pipeline

@@ -1,7 +1,7 @@
 name: Swift
 
 # Reusable gate: the same `Scripts/diagnose.sh` a contributor runs before
-# opening a pull request, so CI and the local gate cannot drift apart. Every
+# opening a pull request, so CI and the local pre-check cannot drift apart. Every
 # pull request runs it directly, whatever its base. The release pipeline
 # (release.yml) and the dev build (dev-build.yml) call it via workflow_call
 # before they build and sign the app, so every packaged trunk build and every
@@ -75,14 +75,14 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/ast-grep"
           unzip -q "${archive}" -d "${RUNNER_TEMP}/ast-grep"
           echo "${RUNNER_TEMP}/ast-grep" >> "${GITHUB_PATH}"
-      - name: Run the full gate
+      - name: Run the gate
         # Build, tests, the cleanup-benchmark CLI smoke check, and every
         # Scripts/lint.sh stage (explicit-import check, shell syntax, plist
         # lint, strict SwiftLint, `swiftlint analyze` over a compiler log, the
         # ast-grep scan of Lint/rules/).
         # Stages never fail fast: the complete failure set is printed at the end.
         run: Scripts/diagnose.sh
-      - name: Prove the test gate can fail
+      - name: Prove the gate can fail
         # The gate-integrity probe records a failure only when armed; assert the
         # armed run exits non-zero so a no-op gate would be caught here, not shipped.
         env:

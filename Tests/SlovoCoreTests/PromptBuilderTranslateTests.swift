@@ -27,11 +27,11 @@ struct PromptBuilderTranslateTests {
         translatePrompt(style: style, target: target).systemText
     }
 
-    /// The Russian-target directive and code-switch fold, and the absence of the
+    /// The Russian-target directive and mixed speech fold, and the absence of the
     /// bundled plain examples. The target-independent rules are pinned by the
     /// translate golden, which renders Spanish with an empty catalog.
     /// Stated sensitivity: drop the directive, hardcode/omit the target, drop the
-    /// Russian code-switch fold, or leak a bundled plain example → RED.
+    /// Russian mixed speech fold, or leak a bundled plain example → RED.
     @Test
     func translateModeSwapsInATranslationDirective() {
         let block = Self.translateSystemText(style: .casual)
@@ -46,7 +46,7 @@ struct PromptBuilderTranslateTests {
         #expect(block.contains("Write the output entirely in Russian"),
                 "the whole-output language contract must name the target")
 
-        // The intra-utterance code-switch fold guardrail.
+        // The mixed speech fold guardrail.
         #expect(block.contains("Fold code-switched input into Russian"))
         #expect(block.contains("read naturally to a native speaker of Russian"))
     }
