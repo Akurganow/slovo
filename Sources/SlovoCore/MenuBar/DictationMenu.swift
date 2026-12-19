@@ -162,15 +162,15 @@ public enum DictationMenu {
     public static let fnConflictRemedy =
         "fn also triggers a macOS action — set “Press 🌐 key to” to “Do Nothing” in System Settings ▸ Keyboard"
 
+    private static func keyboardControlRequest(offered: Bool) -> [DictationMenuItem] {
+        offered ? [.keyboardControlRequest] : []
+    }
+
     /// The header's conflict warning, present only when an fn hold — in either role —
     /// meets a macOS assignment of the same key, the case where the hold fires the
     /// system action instead of dictating. With fn bound to neither key that
     /// assignment is harmless, so the menu never warns about a conflict the user does
     /// not have.
-    private static func keyboardControlRequest(offered: Bool) -> [DictationMenuItem] {
-        offered ? [.keyboardControlRequest] : []
-    }
-
     private static func fnConflictNotice(
         hotkeys: HotkeyConfiguration,
         isFnKeySystemAssigned: Bool
