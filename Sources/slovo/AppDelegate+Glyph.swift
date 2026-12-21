@@ -7,8 +7,8 @@ extension AppDelegate {
     /// live dictation's hold glyph, the loading glyph and its pulse, or idle. The
     /// decision is `RestingGlyph.derive`. Idle is reached only through here, since
     /// idle is a projection of update state: painting the idle glyph directly would
-    /// silently drop the update-ready Nash Ⱀ while a downloaded update awaits
-    /// Restart. Every Sparkle callback calls this, because the Nash rides the idle
+    /// silently drop the update-ready Nash Ⱀ while an update awaits the user.
+    /// Every Sparkle callback calls this, because the Nash rides the idle
     /// slot; the decision keeps that repaint off the dictation-failure flash and
     /// gives a live dictation its hold glyph. The user-action failure flash sets no
     /// latch, so a later Sparkle event repaints over it on purpose
@@ -37,13 +37,7 @@ extension AppDelegate {
     }
 
     private func paintIdleGlyph(on button: NSStatusBarButton) {
-        let isUpdateReady: Bool
-        if case .ready = store.state.updateIndication {
-            isUpdateReady = true
-        } else {
-            isUpdateReady = false
-        }
-        paint(MenuBarGlyph.idleGlyph(isUpdateReady: isUpdateReady), tint: .normal, fallbackSymbol: "mic", on: button)
+        paint(MenuBarGlyph.idleGlyph(for: store.state.updateIndication), tint: .normal, fallbackSymbol: "mic", on: button)
     }
 
     /// Paints the live dictation's glyph for its phase: the recording family

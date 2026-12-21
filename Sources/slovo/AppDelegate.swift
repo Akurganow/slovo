@@ -304,7 +304,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// assignment, the default output device's mute availability and the input
     /// devices. Their row listeners update the fn notice, the mute item and the
     /// Microphone submenu. Then it re-renders the update row from state, which undoes
-    /// a highlight swap that left "Restart" on the row. The reads here keep the
+    /// a highlight swap that left the highlighted title on the row. The reads here keep the
     /// dropdown right even when a CoreAudio listener failed to register or was lost
     /// to an audio service reset. Apple's `NSMenuDelegate` documentation places this
     /// change in `menuNeedsUpdate(_:)`: "the delegate can change the menu by adding,

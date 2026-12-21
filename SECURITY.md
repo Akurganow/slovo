@@ -7,7 +7,8 @@ simple: raw audio stays on the Mac.
 
 Only the latest release is supported; fixes ship only in a new release. With
 **Automatically Install Updates** on (the default), Slovo downloads it and
-offers **Restart** in the menu to install it.
+offers **Restart** in the menu to install it, or **Install…** when macOS needs an
+administrator for that.
 
 ## Reporting A Vulnerability
 

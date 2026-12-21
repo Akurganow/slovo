@@ -155,7 +155,8 @@ Clarifications:
   standalone translate hold, so the mode is visible at a glance. Raw wins over
   translate: in raw mode the glyph stays Glagoli. The resting idle glyph
   shows Slovo "Ⱄ" (U+2C14) normally, swapping to Nash "Ⱀ" (U+2C10) while a
-  downloaded update awaits Restart. The failure glyph "Ⱁ" (U+2C11) is unchanged.
+  downloaded update awaits **Restart** or **Install…**. The failure glyph "Ⱁ"
+  (U+2C11) is unchanged.
   During a hold the glyph follows the current switch, not the setting the
   dictation began with. A failure flash during a hold that goes on lasts its
   moment, then the glyph shows what is happening: recording while the key is
