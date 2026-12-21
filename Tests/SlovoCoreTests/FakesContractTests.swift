@@ -40,7 +40,7 @@ struct FakesContractTests {
             case .transport:
                 break  // correct — exactly the programmed case
             case .missingKey, .timedOut, .offline, .tls, .badResponse,
-                 .rateLimited, .modelUnavailable, .refused, .noText:
+                 .rateLimited, .modelUnavailable, .refused, .noText, .incomplete:
                 Issue.record("FakeCleaner threw the wrong CleanupError case: \(error)")
             }
         } catch {

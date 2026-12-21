@@ -48,7 +48,7 @@ public struct FallbackCleaner: Cleaner, @unchecked Sendable {
     private func report(_ error: CleanupError) {
         switch error {
         case .missingKey, .timedOut, .offline, .tls, .transport, .badResponse,
-             .rateLimited, .modelUnavailable, .refused, .noText:
+             .rateLimited, .modelUnavailable, .refused, .noText, .incomplete:
             statusReporter(.cleanupUnavailableInsertedAsSpoken)
         }
     }

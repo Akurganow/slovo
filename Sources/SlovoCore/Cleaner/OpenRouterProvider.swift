@@ -135,6 +135,11 @@ struct OpenRouterProvider: CleanupProvider {
             Self.logFailure(failureKind: "undecodable", failureStatus: "\(http.statusCode)", failureMs: requestMs)
             throw CleanupError.noText
         }
+        if decoded.answerChoice?.breakOff != nil {
+            let failure = CleanupError.incomplete
+            Self.logFailure(failureKind: failure.logToken, failureStatus: "\(http.statusCode)", failureMs: requestMs)
+            throw failure
+        }
 
         return CleanupReply(text: cleaned, costUSD: decoded.cost)
     }

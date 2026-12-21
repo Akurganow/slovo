@@ -84,6 +84,7 @@ struct ContractsTests {
             .modelUnavailable,
             .refused,
             .noText,
+            .incomplete,
         ]
         let i: [InjectionError] = [.accessibilityDenied, .secureInputActive, .pasteFailed]
         for e in t {
@@ -94,7 +95,7 @@ struct ContractsTests {
         for e in c {
             switch e {
             case .missingKey, .timedOut, .offline, .tls, .transport, .badResponse,
-                 .rateLimited, .modelUnavailable, .refused, .noText: break
+                 .rateLimited, .modelUnavailable, .refused, .noText, .incomplete: break
             }
         }
         for e in i {

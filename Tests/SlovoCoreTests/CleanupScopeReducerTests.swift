@@ -133,7 +133,7 @@ struct CleanupScopeReducerTests {
         #expect(s2.scope == .known(["a/b"]))  // stale-until-replaced: no interim reversion
         for error in [
             CleanupError.missingKey, .timedOut, .offline, .tls, .transport, .badResponse,
-            .rateLimited(retryAfter: nil), .refused, .noText,
+            .rateLimited(retryAfter: nil), .refused, .noText, .incomplete,
         ] {
             #expect(reduce(s, .cleanupFailed(error)) == s)
         }
