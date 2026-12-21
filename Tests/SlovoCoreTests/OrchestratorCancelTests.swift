@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-import SlovoCore
+@testable import SlovoCore
 import SlovoTestSupport
 
 // The running orchestrator's silent-cancel behavior: a cancel tears the ASR
@@ -23,21 +23,17 @@ struct OrchestratorCancelTests {
         let transcriber = FakeTranscriber(outcome: .success("hi"))
         let cleaner = FakeCleaner(outcome: .success("HI"))
         let injector = FakeInjector(outcome: .success)
-        let audio = FakeSystemAudioController(
-            muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-        )
+        let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
         let recorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true))
         let cues = FakeDictationCueController()
         let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(),
-            dependencies: Dependencies(
+            dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,
                 injector: injector,
-                personalization: FakePersonalizationSource(terms: []),
                 audio: audio,
                 recorder: recorder,
-                cueController: cues,
+                cues: cues,
                 log: RedactionSafeLog(subsystem: "slovo", category: "orch-cancel-test")
             )
         )

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 import Synchronization
 
-import SlovoCore
+@testable import SlovoCore
 import SlovoTestSupport
 
 // Running pipeline + degradation + the FOLDED vocab→biasTerms, single-flight (no
@@ -17,73 +17,17 @@ import SlovoTestSupport
 // SEED-LEAK RULE: synthetic neutral public anchors only.
 @Suite("Orchestrator pipeline")
 struct OrchestratorTests {
-    // Computed (not a stored non-Sendable global) for Swift-6.
-    private static var vocab: [Term] {
-        [
-            Term(term: "ExampleCorp", expansion: nil, lang: .en, weight: 9),
-            Term(term: "GitHub", expansion: nil, lang: .en, weight: 7),
-        ]
-    }
-
-    private static var cleanupConfig: Config {
-        Config()
-    }
-
-    /// Builds Dependencies with the given seam fakes (mic authorized; a pinned
-    /// PriorAudioState for mute/restore).
     private static func deps(
         transcriber: any Transcriber,
         cleaner: FakeCleaner,
         injector: FakeInjector,
-        vocabulary: [Term] = vocab,
-        audio: FakeSystemAudioController = FakeSystemAudioController(
-            muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-        ),
-        recorder: FakeAudioRecorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-        log: RedactionSafeLog = RedactionSafeLog(subsystem: "slovo", category: "orch-test"),
-        statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in }
+        vocabulary: [Term] = Dependencies.anchorVocabulary,
+        settings: FakeSettingsSource = FakeSettingsSource()
     ) -> Dependencies {
-        Dependencies(
-            transcriber: transcriber, cleaner: cleaner, injector: injector,
-            personalization: FakePersonalizationSource(terms: vocabulary),
-            audio: audio, recorder: recorder, cueController: FakeDictationCueController(),
-            log: log, statusReporter: statusReporter
+        .fakes(
+            transcriber: transcriber, cleaner: cleaner, injector: injector, vocabulary: vocabulary,
+            log: RedactionSafeLog(subsystem: "slovo", category: "orch-test"), settings: settings.provider
         )
-    }
-
-    /// Runs a full Start→Stop session through the orchestrator.
-    private static func runSession(_ orchestrator: Orchestrator) async {
-        await orchestrator.handle(.startRequested)   // mute + beginCapture
-        await orchestrator.handle(.stopRequested(.plain))    // finalize transcript + restore → clean → inject → injected
-        await orchestrator.awaitPipelineDrain()
-    }
-
-    /// Happy path + folded biasTerms: the cleaned text is injected AND the
-    /// transcriber and cleaner received the resolved vocabulary. Run with the
-    /// experimental bias switch ON, the one configuration where the vocabulary
-    /// reaches BOTH consumers (the gated behavior lives in
-    /// `OrchestratorVocabularyBiasTests`).
-    /// Stated sensitivity: drop the vocab→biasTerms resolve (pass `[]`) → recorded
-    /// biasTerms/context empty → RED.
-    @Test
-    func cleanedTextIsInjectedAndVocabReachesTranscriberAndCleaner() async {
-        let transcriber = FakeTranscriber(outcome: .success("hi"))
-        let cleaner = FakeCleaner(outcome: .success("HI"))
-        let injector = FakeInjector(outcome: .success)
-        let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(usesVocabularyBias: true),
-            dependencies: Self.deps(transcriber: transcriber, cleaner: cleaner, injector: injector)
-        )
-
-        await Self.runSession(orchestrator)
-
-        #expect(injector.calls.last == "HI", "the cleaned text must be injected; got \(String(describing: injector.calls.last))")
-        let biasTerms = transcriber.calls.last?.biasTerms.map(\.term) ?? []
-        #expect(biasTerms.contains("ExampleCorp") && biasTerms.contains("GitHub"),
-                "the resolved vocabulary must reach the transcriber's biasTerms (folded wiring); got \(biasTerms)")
-        let cleanerTerms = cleaner.calls.last?.context.vocabulary.map(\.term) ?? []
-        #expect(cleanerTerms.contains("ExampleCorp") && cleanerTerms.contains("GitHub"),
-                "the resolved vocabulary must reach the cleaner context for spelling preservation; got \(cleanerTerms)")
     }
 
     /// One uncapped read feeds both consumers: the orchestrator hands the WHOLE
@@ -104,17 +48,18 @@ struct OrchestratorTests {
         let transcriber = FakeTranscriber(outcome: .success("hi"))
         let cleaner = FakeCleaner(outcome: .success("HI"))
         let injector = FakeInjector(outcome: .success)
+        let biased = AppState(config: Config(usesVocabularyBias: true), isOpenRouterKeyPresent: true).dictationSettings
         let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(usesVocabularyBias: true),
             dependencies: Self.deps(
                 transcriber: transcriber,
                 cleaner: cleaner,
                 injector: injector,
-                vocabulary: vocabulary
+                vocabulary: vocabulary,
+                settings: FakeSettingsSource(biased)
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(transcriber.calls.last?.biasTerms.map(\.term) == expected,
                 "ASR biasTerms must carry all 65 terms, uncapped; got \(transcriber.calls.last?.biasTerms.count ?? 0)")
@@ -122,71 +67,39 @@ struct OrchestratorTests {
                 "cleaner context must carry the same 65 terms; got \(cleaner.calls.last?.context.vocabulary.count ?? 0)")
     }
 
-    /// #2: switching the cleanup model applies to the NEXT dictation live — the
-    /// SAME running orchestrator (no rebuild) cleans with the new model on the
-    /// following session. This is why the app never needs a pipeline rebuild (and
-    /// its ASR re-warm + loading pulse) to change the cleanup model.
-    /// Stated sensitivity: make `updateCleanupConfig` a no-op (don't store the new
-    /// config) → the second dictation still cleans with the old model → RED.
-    @Test
-    func updatedCleanupModelReachesNextDictationLive() async {
-        let cleaner = FakeCleaner(outcome: .success("HI"))
-        let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(openRouterModel: "openai/model-a"),
-            dependencies: Self.deps(
-                transcriber: FakeTranscriber(outcome: .success("hi")),
-                cleaner: cleaner,
-                injector: FakeInjector(outcome: .success)
-            )
-        )
-
-        await Self.runSession(orchestrator)
-        #expect(cleaner.calls.last?.config.model == "openai/model-a",
-                "the first dictation cleans with the initially configured model")
-
-        await orchestrator.updateCleanupConfig(
-            CleanupConfig(model: "anthropic/model-b", writingStyle: .casual, language: .auto)
-        )
-        await Self.runSession(orchestrator)
-
-        #expect(cleaner.calls.last?.config.model == "anthropic/model-b",
-                "the switched cleanup model must reach the next dictation on the SAME orchestrator, without a rebuild")
-    }
-
-    /// Degradation: a failing cleaner ⇒ the RAW transcript is injected via
-    /// PassThrough (never lose the words).
-    /// Stated sensitivity: break the degradation (don't advance to PassThrough on
-    /// `.offline`) → the raw transcript is NOT injected → RED.
+    /// A failing cleaner ⇒ the RAW transcript is injected (never lose the words).
+    /// Stated sensitivity: make `FallbackCleaner` return an empty string instead of
+    /// the raw transcript for a `CleanupError` → the raw transcript is NOT injected → RED.
+    /// A rethrow stays green: the orchestrator's own catch inserts the raw transcript too.
     @Test
     func failingCleanerDegradesToRawTranscript() async {
         let transcriber = FakeTranscriber(outcome: .success("hi"))
-        let cleaner = FakeCleaner(outcome: .failure(.offline))
+        let cleaner = FakeCleaner(outcome: .failure(.transport))
         let injector = FakeInjector(outcome: .success)
         let dependencies = Self.deps(transcriber: transcriber, cleaner: cleaner, injector: injector)
-        let summary = PipelineFactory.describeComposition(config: Self.cleanupConfig, dependencies: dependencies)
-        let orchestrator = PipelineFactory.makeOrchestrator(config: Self.cleanupConfig, dependencies: dependencies)
+        let orchestrator = PipelineFactory.makeOrchestrator(dependencies: dependencies)
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
-        #expect(summary.fallbackChainKinds == ["FakeCleaner", "PassThrough"],
-                "factory must compose cleaner failure through PassThrough, not actor-level catch-all fallback; got \(summary.fallbackChainKinds)")
         #expect(injector.calls.last == "hi",
-                "a failing cleaner must degrade to the RAW transcript via PassThrough; got \(String(describing: injector.calls.last))")
+                "a failing cleaner must degrade to the RAW transcript through FallbackCleaner; got \(String(describing: injector.calls.last))")
     }
 
-    /// A persisted `cleanup.enabled=false` is now a first-class user-off mode, not
-    /// a degradation (spec §Revised product invariants, owner-approved 2026-07-22):
-    /// loaded end-to-end from the stored blob, the orchestrator skips the cleaner
-    /// entirely and injects the RAW transcript. The composition still wraps the
-    /// upstream cleaner before PassThrough — the skip is a runtime latch, not a
-    /// composition change — so PassThrough stays reserved for genuine failures in
-    /// cleanup-ON mode. This is the only test covering the full path (stored blob →
-    /// `ConfigStore.load` → `Config.cleanupConfig.runsCleaner` → session latch);
-    /// the override-based `OrchestratorCleanupToggleTests` bypass that mapping.
-    /// Stated sensitivity: restore the discard-decode (`_ = decodeIfPresent` for
-    /// `cleanup.enabled`), or drop the `Config.cleanupConfig → runsCleaner`
-    /// mapping, or remove the `sessionRunsCleaner` guard -> `runsCleaner` reads
-    /// `true`, the cleaner is called, and "HI" is injected -> RED.
+    /// A persisted `cleanup.enabled=false` is a first-class user-off mode, not a
+    /// degradation: loaded end-to-end from the stored blob, the dictation reads
+    /// `runsCleaner` false, skips the cleaner and injects the RAW transcript. A
+    /// settings value with `runsCleaner` true then cleans again, so the skip is
+    /// decided per dictation and the composition still holds the cleaner. This is
+    /// the only test covering the full path (stored blob → `ConfigStore.load` →
+    /// `AppState.dictationSettings` → the dictation's read); the override-based
+    /// `OrchestratorCleanupToggleTests` bypass that mapping.
+    /// Stated sensitivity: restore the discard-decode (`cleanup.enabled` read as
+    /// its default), or drop both `runsCleaner` derivations (`Config.cleanupConfig`
+    /// and the availability override in `AppState.effectiveCleanupConfig`), or
+    /// remove the `sessionSettings.cleanup.runsCleaner` guard -> `runsCleaner` reads
+    /// `true`, the cleaner is called, and "HI" is injected -> RED. Build the
+    /// factory's cleaner without `dependencies.cleaner` -> the second dictation
+    /// injects "hi" -> RED.
     @Test
     func persistedDisabledConfigSkipsCleanerEndToEnd() async throws {
         let transcriber = FakeTranscriber(outcome: .success("hi"))
@@ -209,54 +122,62 @@ struct OrchestratorTests {
             }
             """.utf8),
         ]))
-        let dependencies = Self.deps(transcriber: transcriber, cleaner: cleaner, injector: injector)
-        let summary = PipelineFactory.describeComposition(config: config, dependencies: dependencies)
-        let orchestrator = PipelineFactory.makeOrchestrator(config: config, dependencies: dependencies)
+        let settings = FakeSettingsSource(AppState(config: config, isOpenRouterKeyPresent: true).dictationSettings)
+        let dependencies = Self.deps(transcriber: transcriber, cleaner: cleaner, injector: injector, settings: settings)
+        let orchestrator = PipelineFactory.makeOrchestrator(dependencies: dependencies)
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
-        #expect(summary.fallbackChainKinds == ["FakeCleaner", "PassThrough"],
-                "cleanup-off changes runtime behavior, not composition; got \(summary.fallbackChainKinds)")
         #expect(cleaner.calls.isEmpty,
                 "a persisted enabled=false must skip the cleaner, not attempt it; got \(cleaner.calls.count) calls")
         #expect(injector.calls.last == "hi",
                 "cleanup-off injects the raw transcript, not a cleaned result; got \(String(describing: injector.calls.last))")
+
+        var turnedOn = AppState(config: config, isOpenRouterKeyPresent: true).dictationSettings
+        turnedOn.cleanup.runsCleaner = true
+        settings.replace(with: turnedOn)
+        await orchestrator.dictate()
+
+        #expect(injector.calls.last == "HI",
+                "turning cleanup back on must reach the cleaner held by the composition; got \(String(describing: injector.calls.last))")
     }
 
-    /// A non-CleanupError from the cleaner is not a degradation case. It must be
-    /// contained as a failure, never silently inserted as raw text.
-    /// Stated sensitivity: actor-level bare `catch { transcript }` fallback →
-    /// raw transcript is injected despite a non-CleanupError → RED.
+    /// An unexpected cleaner error (not a `CleanupError`) escapes `FallbackCleaner`
+    /// and keeps the user's words: the raw transcript is inserted, reported once as
+    /// `.cleanupUnavailableInsertedAsSpoken` with the Error cue after End, and the
+    /// session returns to idle. The owner decided this, so an unexpected error ends
+    /// like an expected cleanup failure.
+    /// Stated sensitivity: drop `handle(.cleaned(transcript))` in the catch → nothing
+    /// injected → RED; report through `deps.statusReporter` instead of
+    /// `deps.reportStatus` → no Error cue → RED.
     @Test
-    func unexpectedCleanerFailureDoesNotInjectRawTranscript() async {
-        var capturedLogs: [String] = []
+    func unexpectedCleanerFailureInsertsTheSpokenText() async {
+        let reported = Mutex<[StatusMessage]>([])
         let injector = FakeInjector(outcome: .success)
+        let cues = FakeDictationCueController()
         let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Self.cleanupConfig,
-            dependencies: Dependencies(
+            dependencies: .fakes(
                 transcriber: FakeTranscriber(outcome: .success("hi")),
                 cleaner: ThrowingCleaner(CancellationError()),
                 injector: injector,
-                personalization: FakePersonalizationSource(terms: Self.vocab),
-                audio: FakeSystemAudioController(
-                    muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-                ),
-                recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-                cueController: FakeDictationCueController(),
-                log: RedactionSafeLog(subsystem: "slovo", category: "orch-test") { capturedLogs.append($0) }
+                vocabulary: Dependencies.anchorVocabulary,
+                cues: cues,
+                log: RedactionSafeLog(subsystem: "slovo", category: "orch-test"),
+                statusReporter: { status in reported.withLock { $0.append(status) } }
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
-        #expect(injector.calls.isEmpty,
-                "a non-CleanupError must not be degraded to raw transcript insertion; got \(injector.calls)")
-        #expect(capturedLogs.contains("status.cleanupFailed"),
-                "escaped cleanup failures must route through FSM notify(.cleanupFailed); got \(capturedLogs)")
-        #expect(capturedLogs.contains("fsm.stageFailed"),
-                "escaped cleanup failures must route through FSM log(.stageFailed); got \(capturedLogs)")
+        #expect(injector.calls == ["hi"],
+                "an unexpected cleaner error must insert the spoken text; got \(injector.calls)")
+        let statuses = reported.withLock { $0 }
+        #expect(statuses.filter { $0 == .cleanupUnavailableInsertedAsSpoken }.count == 1,
+                "the spoken-text status must be reported exactly once; got \(statuses)")
+        #expect(cues.events.filter { $0 == .enqueue(.end) || $0 == .enqueue(.error) } == [.enqueue(.end), .enqueue(.error)],
+                "the Error cue must follow End; got \(cues.events)")
         #expect(await orchestrator.currentState() == .idle,
-                "a contained cleaner failure must return the session to idle")
+                "the session must return to idle after the spoken text is inserted")
     }
 
     /// A transcription failure yields no text, so nothing is injected and the
@@ -267,7 +188,6 @@ struct OrchestratorTests {
     func transcriptionFailureDoesNotInjectAndReturnsToIdle() async {
         let injector = FakeInjector(outcome: .success)
         let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(),
             dependencies: Self.deps(
                 transcriber: FakeTranscriber(outcome: .failure(.backendUnavailable)),
                 cleaner: FakeCleaner(outcome: .success("HI")),
@@ -275,7 +195,7 @@ struct OrchestratorTests {
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(injector.calls.isEmpty,
                 "a transcription failure must not inject text; got \(injector.calls)")
@@ -283,109 +203,31 @@ struct OrchestratorTests {
                 "a contained transcription failure must return the session to idle")
     }
 
-    /// A session begun with the model already RESIDENT must never claim
-    /// "Preparing Speech Model": the unconditional notice was overwriting the
-    /// Recording title for the whole hold on every dictation, long after the
-    /// model was warm — the status must be a projection of the transcriber's
-    /// actual residency.
-    /// Stated sensitivity: restore the unconditional
-    /// `reportStatus(.preparingSpeechModel)` in `beginCapture` (the pre-fix
-    /// code) → the resident session reports it → RED; invert the gate polarity
-    /// (report only when resident) → same RED from this side.
+    /// Single-flight: a second Start while processing is IGNORED — no second
+    /// capture. The no-second-mute half is pinned in `DictationFsmMuteTests`.
+    /// Stated sensitivity: allow re-entry → the recorder starts a second capture,
+    /// or the state leaves processing → RED.
     @Test
-    func residentModelSessionNeverReportsPreparing() async {
-        let reported = Mutex<[StatusMessage]>([])
-        let transcriber = FakeTranscriber(outcome: .success("hi"), isModelResident: true)
-        let cleaner = FakeCleaner(outcome: .success("HI"))
-        let injector = FakeInjector(outcome: .success)
-        let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Self.cleanupConfig,
-            dependencies: Self.deps(
-                transcriber: transcriber,
-                cleaner: cleaner,
-                injector: injector,
-                statusReporter: { status in reported.withLock { $0.append(status) } }
-            )
-        )
-
-        await Self.runSession(orchestrator)
-
-        let statuses = reported.withLock { $0 }
-        #expect(!statuses.contains(.preparingSpeechModel),
-                "a resident model must not claim preparation; got \(statuses)")
-    }
-
-    /// The notice stays for the HONEST cases: with the model NOT resident (a
-    /// first-run download, or a failed preload retried inside `begin`), the
-    /// precise stage is surfaced exactly once when the streaming session opens
-    /// at key-down.
-    /// Stated sensitivity: delete the now-conditional emission → nothing is
-    /// reported → RED; invert the gate polarity → this non-resident session
-    /// reports nothing → RED (the resident test above reddens on the same
-    /// inversion from its side).
-    @Test
-    func reportsSpeechModelPreparationWhenSessionBegins() async {
-        let reported = Mutex<[StatusMessage]>([])
-        let transcriber = BlockingTranscriber(outcome: .success("hi"), isModelResident: false)
-        let cleaner = FakeCleaner(outcome: .success("HI"))
-        let injector = FakeInjector(outcome: .success)
-        let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(),
-            dependencies: Self.deps(
-                transcriber: transcriber,
-                cleaner: cleaner,
-                injector: injector,
-                statusReporter: { status in reported.withLock { $0.append(status) } }
-            )
-        )
-
-        await orchestrator.handle(.startRequested)
-        #expect(reported.withLock { $0 } == [.preparingSpeechModel],
-                "ASR preparation status must be surfaced when the session begins at key-down; got \(reported.withLock { $0 })")
-
-        await orchestrator.handle(.stopRequested(.plain))
-        await transcriber.waitUntilCalled()
-
-        #expect(reported.withLock { $0 } == [.preparingSpeechModel],
-                "the ASR preparation status must be reported exactly once; got \(reported.withLock { $0 })")
-
-        await transcriber.release()
-        await orchestrator.awaitPipelineDrain()
-    }
-
-    /// Single-flight: a second Start while processing is IGNORED — no
-    /// second mute, no second capture.
-    /// Stated sensitivity: allow re-entry → a second mute/capture appears → RED.
-    /// A re-entering actor would make muteCount/engineStartCount ≥ 2.
-    @Test
-    func secondStartWhileProcessingDoesNotReMuteOrReCapture() async {
-        var capturedLogs: [String] = []
+    func secondStartWhileProcessingDoesNotReCapture() async {
         let transcriber = BlockingTranscriber(outcome: .success("hi"))
         let cleaner = FakeCleaner(outcome: .success("HI"))
         let injector = FakeInjector(outcome: .success)
-        let audio = FakeSystemAudioController(
-            muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-        )
         let recorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true))
         let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(),
-            dependencies: Dependencies(
+            dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,
                 injector: injector,
-                personalization: FakePersonalizationSource(terms: Self.vocab),
-                audio: audio,
+                vocabulary: Dependencies.anchorVocabulary,
                 recorder: recorder,
-                cueController: FakeDictationCueController(),
-                log: RedactionSafeLog(subsystem: "slovo", category: "orch-test") { capturedLogs.append($0) }
+                log: RedactionSafeLog(subsystem: "slovo", category: "orch-test")
             )
         )
 
-        // Drive into processing: Start (mute+capture) then Stop (→ processing).
+        // Drive into processing: Start (capture) then Stop (→ processing).
         await orchestrator.handle(.startRequested)
         await orchestrator.handle(.stopRequested(.plain))
         await transcriber.waitUntilCalled()
-        let muteAfterFirst = audio.muteCount
         let captureAfterFirst = recorder.engineStartCount
 
         // A second Start while processing must be single-flight-ignored.
@@ -393,12 +235,8 @@ struct OrchestratorTests {
 
         #expect(await orchestrator.currentState() == .processing,
                 "single-flight: state must stay processing while the pipeline is in flight")
-        #expect(audio.muteCount == muteAfterFirst,
-                "single-flight: a second Start must NOT re-mute; muteCount went \(muteAfterFirst)→\(audio.muteCount)")
         #expect(recorder.engineStartCount == captureAfterFirst,
                 "single-flight: a second Start must NOT re-capture; engineStartCount went \(captureAfterFirst)→\(recorder.engineStartCount)")
-        #expect(capturedLogs.contains("fsm.singleFlightIgnored"),
-                "single-flight must emit a stable payload-free log event; got \(capturedLogs)")
 
         await transcriber.release()
         await orchestrator.awaitPipelineDrain()

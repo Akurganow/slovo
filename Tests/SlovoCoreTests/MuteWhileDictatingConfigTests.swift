@@ -4,7 +4,7 @@ import Testing
 import SlovoCore
 import SlovoTestSupport
 
-// The mute-while-dictating switch is a CAPTURE-stage setting: it defaults ON
+// The Mute Audio While Dictating switch is a CAPTURE-stage setting: it defaults ON
 // (exactly today's unconditional-mute behavior) and persists backward-compatibly,
 // so pre-feature installs keep muting.
 @Suite("Mute-while-dictating config")
@@ -40,11 +40,7 @@ struct MuteWhileDictatingConfigTests {
     ///     satisfy the mute assert for the WRONG reason — the field never decoded.
     @Test
     func absentMutesFieldDefaultsToTrue() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(),
-        ])
-
-        let loaded = ConfigStore.load(from: defaults)
+        let loaded = try ConfigFixtures.loadConfigData()
 
         // The fixture encodes language "ru" (≠ the .auto default), proving the blob
         // actually decoded rather than falling back to defaults.

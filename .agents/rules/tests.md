@@ -1,8 +1,18 @@
+---
+description: What a test must earn beyond being able to fail, and how a review judges a test.
+paths:
+  - "Tests/**"
+  - "Sources/SlovoTestSupport/**"
+globs:
+  - "Tests/**"
+  - "Sources/SlovoTestSupport/**"
+---
+
 # Tests: what a test must earn
 
 What a test here must earn beyond being able to fail. Its readers are
-whoever writes or changes a test, and every reviewer of one, a person or an
-unattended run. The first rule, "Tests must be able to fail", is in
+whoever writes or changes a test, and every reviewer of one, a person or a
+role. The first rule, "Tests must be able to fail", is in
 `AGENTS.md` and stays there; this file is the rest. Every § below is a
 section of `docs/references/testing-swift.md`, which holds the sources.
 Sources are cited, never restated.
@@ -45,9 +55,10 @@ Sources are cited, never restated.
    the bug.** Sharpen it if it exists. Add a test only for a scenario no test
    holds. A second test beside one that nearly held the case is redundancy
    born with the fix (§2.3, §2.7).
-7. **A source guard only where no behavioural seam exists.** A source guard
-   reads production source as text. Write the missing seam's reason in the
-   file. Pin the contract, not incidental text (§4.2, §2.2).
+7. **No test asserts on a repository file's text.** A contract about the
+   code's text is an ast-grep rule under `Lint/rules/` or an entry in
+   the area files that `.agents/rules/review-contracts.md` lists. A test that
+   asserts on one is a finding (§4.2, §2.2).
 8. **A change that moves a test's protection elsewhere retires the test in
    the same change.** Legacy dies in the change that makes it legacy
    (`AGENTS.md`, "Standing owner directives", 2).
@@ -82,8 +93,8 @@ Cross-kind rules:
   that never failed may still guard a contract. Where its cost matters, run
   it less often instead of deleting it.
 - Without the toolchain, "this mutation turns it red" and "the replacement
-  compiles" are `plausible` (`.agents/rules/unattended.md`, "Claim only what
-  you ran").
+  compiles" are `plausible` (`.agents/rules/verification.md`, "What a result
+  may claim").
 
 ## No protection lost silently
 
@@ -97,31 +108,29 @@ only to catch a named mutation can pin the implementation and become a
 
 ## Protected: never a finding
 
-1. A test whose contract is the source text itself: a gate that scans the
-   tree for what must never, or must always, be written.
-2. A probe that exists to prove a gate can fail: a planted specimen and the
-   test that checks the gate catches it.
-3. A test gated off CI with a stated reason. It can still be
+1. A probe that exists to prove a gate can fail: the armed gate self-test,
+   which goes red only when `SLOVO_GATE_SELFTEST` is armed.
+2. A test gated off CI with a stated reason. It can still be
    `environment-coupled` if skipping it leaves its contract with no CI
    signal (§4.3).
-4. The platform, tested on purpose, in three cases:
+3. The platform, tested on purpose, in three cases:
    - the one designated test of a platform seam, named as such;
    - a visual result that is itself the requirement;
    - a platform behaviour that has broken the product before, on record.
-5. Exactness that is itself the requirement: a prompt sent verbatim, a
+4. Exactness that is itself the requirement: a prompt sent verbatim, a
    byte-exact wire format, a call count or order with side effects.
-6. Duplication kept for clarity: setup repeated so each test reads alone, or
-   tests left apart because merging would hurt readability (§2.5).
-7. A distinct regression input. A test feeding a case no other test feeds is
+5. Duplication that `jscpd-scan` lets through, kept for clarity: setup
+   repeated with the values each test needs, so each test reads alone, or
+   tests left apart because merging would hurt readability (§2.5). What the
+   stage lets through is in `.agents/rules/verification.md`.
+6. A distinct regression input. A test feeding a case no other test feeds is
    not redundant because another test runs the same lines (§2.3).
-8. A shape with a recorded reason, for as long as the reason is true. Only
-   the test police's seam challenge argues that a reason no longer holds.
-9. Sensitivity notes, as prose (`.agents/rules/text-residue.md` protects
+7. A shape with a recorded reason, for as long as the reason is true.
+8. Sensitivity notes, as prose (`.agents/rules/text-residue.md` protects
    them too).
 
 ## Neighbours
 
-Which role owns a finding is `.agents/rules/filing.md`, "Ownership routing".
 A test that cannot fail is `ceremony`, and a scenario duplicated under a
 second name is `residue`. Both are kinds of `.agents/rules/text-residue.md`,
 not of this file.

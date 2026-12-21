@@ -80,17 +80,17 @@ struct WhisperKitSilenceGateTests {
         )
     }
 
-    /// A hold whose only voiced frame was a single transient must finish silent
-    /// even when the stream processed every sample: a spike at the very end can
-    /// trigger one voice-detected pass over near-silence, and that pass's text is
-    /// exactly the hallucination-prone material the gate exists to discard.
-    /// Sensitivity: moving the silence guard below the `.reuse` guard in `plan`
-    /// resurrects that pass's text as `.reuse`.
+    /// A hold whose only voiced frame was a single transient must finish silent:
+    /// a spike can trigger one voice-detected pass over near-silence, and that
+    /// pass's text is exactly the hallucination-prone material the gate exists to
+    /// discard.
+    /// Sensitivity: replacing the two-frame silence test in `plan` with a
+    /// single-frame rule (one frame above the threshold counts as voiced) turns
+    /// this hold into a `.decode` that carries "thank you".
     @Test
-    func spikeOnlyFullyProcessedHoldIsSilentNotReuse() {
+    func holdWithOneVoicedFrameIsSilent() {
         var state = WhisperKitStreamState()
         state.confirmedText = "thank you"
-        state.processedSampleCount = 32_000
         #expect(WhisperKitTailFinalization.plan(
             totalSampleCount: 32_000,
             tailSampleCount: 0,

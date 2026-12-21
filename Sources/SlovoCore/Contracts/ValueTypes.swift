@@ -4,15 +4,8 @@ import AVFAudio
 // plain data carriers shared across the seam protocols; behavior lives in the
 // conforming implementations, not here.
 
-/// The single persisted ASR backend wire value for the shipped WhisperKit runtime.
-/// Apple Speech left the runtime and FluidAudio was refuted (no adapter); raw-value
-/// additivity keeps any future case wire-safe.
-public enum AsrBackend: String, Codable, Equatable, Sendable {
-    case whisperKit = "whisperkit"
-}
-
 /// The language a transcript or term is in, carried as a bare WhisperKit language
-/// code. `auto` chooses the best supported system locale and enables per-utterance
+/// code. `auto` passes no language code and turns on WhisperKit's per-utterance
 /// detection; any other value pins one specific code (e.g. "ru", "ja").
 ///
 /// String-backed rather than a fixed case list so the full WhisperKit catalog
@@ -73,22 +66,6 @@ public struct Term: Sendable {
     }
 }
 
-/// A captured audio span handed to a `Transcriber`: raw float samples plus the
-/// format describing their sample rate and channel layout.
-///
-/// `@unchecked Sendable`: `[Float]` is `Sendable`, and `AVAudioFormat` is an
-/// immutable Apple class (not marked `Sendable` in the SDK) that is safe to share
-/// — the value is never mutated after construction.
-public struct AudioBuffer: @unchecked Sendable {
-    public let samples: [Float]
-    public let format: AVAudioFormat
-
-    public init(samples: [Float], format: AVAudioFormat) {
-        self.samples = samples
-        self.format = format
-    }
-}
-
 /// One live microphone chunk streamed from an `AudioRecorder` to a `Transcriber`
 /// during a hold. It carries the tap's NATIVE `AVAudioPCMBuffer` unchanged;
 /// conversion to the analyzer's format happens once inside the transcriber.
@@ -108,26 +85,40 @@ public struct AudioChunk: @unchecked Sendable {
     }
 }
 
-/// How aggressively the cleaner rewrites the transcript toward written prose.
-public enum WritingStyle: String, Codable, Equatable, Sendable {
+/// The register of the cleanup answer: its words for formal and casual, its letter case and marks for chat.
+public enum WritingStyle: String, Codable, Equatable, Sendable, CaseIterable {
     case formal
     case casual
-    case veryCasual = "very-casual"
+    case chat
 }
 
 public enum CleanupDefaults {
     public static let openRouterModel = "openai/gpt-6-luna"
+
+    /// The longest a cleanup request may take for a transcript. A press is refused until the
+    /// previous dictation ends, so a request that never answers must end by itself, and the
+    /// answer is not streamed, so it must arrive whole inside the deadline. Each provider's
+    /// transport enforces it.
+    ///
+    /// The base covers what every request costs whatever its length: the connection and the
+    /// wait for the model to start. The rate gives a slow but live provider time to write an
+    /// answer as long as the transcript. The cap exists because nothing limits a transcript's
+    /// length. The unit is UTF-8 bytes, which needs no word splitting and so works for any
+    /// script.
+    public static func deadline(forTranscript transcript: String) -> TimeInterval {
+        let base: TimeInterval = 10
+        let secondsPerThousandBytes: TimeInterval = 5
+        let cap: TimeInterval = 60
+        return min(cap, base + secondsPerThousandBytes * TimeInterval(transcript.utf8.count) / 1_000)
+    }
 }
 
 /// Tunables for a single cleanup pass.
 public struct CleanupConfig: Equatable, Sendable {
+    /// Which provider runs the cleanup; `model` is one of its model ids.
+    public var provider: CleanupProviderID
     public var model: String
     public var writingStyle: WritingStyle
-    public var language: Language
-    /// When on, the orchestrator runs the on-device spell pass and passes its
-    /// findings to the model as advisory hints. The input-language hint is
-    /// unaffected — it has no toggle.
-    public var useSpellCheckHints: Bool
     /// The persisted target language a translate pass renders into. Read ONLY when
     /// `translate` is on; ignored by a plain cleanup pass.
     public var translationTargetLanguage: Language
@@ -135,26 +126,24 @@ public struct CleanupConfig: Equatable, Sendable {
     /// a translate pass into `translationTargetLanguage`, off keeps today's
     /// transcription-only cleanup.
     public var translate: Bool
-    /// Whether the cleanup step runs at all for the NEXT session — the EFFECTIVE
-    /// value (stored preference AND key present), derived in the app layer so
-    /// the orchestrator never learns about keys. Latched per session at
-    /// key-down; `CleanupConfig` mixes provenance deliberately: tunables (how),
-    /// `translate` (per-call), and this (whether-to-run) all ride one push.
+    /// Whether the cleanup step runs, the EFFECTIVE value (stored preference AND
+    /// key present), read once per dictation. The app layer derives it, so the
+    /// orchestrator never learns about keys. `CleanupConfig` mixes provenance so a
+    /// dictation reads its whole cleanup setup as one value: tunables (how),
+    /// `translate` (per-call), and this (whether-to-run).
     public var runsCleaner: Bool
 
     public init(
+        provider: CleanupProviderID = .openRouter,
         model: String = CleanupDefaults.openRouterModel,
         writingStyle: WritingStyle,
-        language: Language,
-        useSpellCheckHints: Bool = true,
         translationTargetLanguage: Language = .en,
         translate: Bool = false,
         runsCleaner: Bool = true
     ) {
+        self.provider = provider
         self.model = model
         self.writingStyle = writingStyle
-        self.language = language
-        self.useSpellCheckHints = useSpellCheckHints
         self.translationTargetLanguage = translationTargetLanguage
         self.translate = translate
         self.runsCleaner = runsCleaner

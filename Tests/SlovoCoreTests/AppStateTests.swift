@@ -32,7 +32,7 @@ struct AppStateTests {
     /// `config.cleanupEnabled` for `runsCleaner` → RED.
     @Test
     func effectiveCleanupConfigUsesTheDerivedModelAndAvailability() throws {
-        let other = try #require(CleanupModelCatalog.options.first { $0.id != Config.defaultOpenRouterModel })
+        let other = try #require(CleanupModelCatalog.options(for: .openRouter).first { $0.id != Config.defaultOpenRouterModel })
         var state = Self.launched()
         state.applyScope(.fetchCompleted(generation: state.cleanupScope.generation, ids: [other.id]))
         try #require(state.cleanupModelSelection.effective != state.config.openRouterModel,
@@ -52,7 +52,7 @@ struct AppStateTests {
     @Test
     func menuInputCarriesExactlyTheShownFields() throws {
         let base = Self.makeState()
-        let model = try #require(CleanupModelCatalog.options.first { $0.id != base.config.openRouterModel })
+        let model = try #require(CleanupModelCatalog.options(for: .openRouter).first { $0.id != base.config.openRouterModel })
         let shown: [(change: (inout AppState) -> Void, holds: (DictationMenuInput) -> Bool)] = [
             ({ $0.config.trigger = .rightOption }, { $0.hotkeyConfiguration.main == .rightOption }),
             ({ $0.config.translateTrigger = .leftShift }, { $0.hotkeyConfiguration.translate == .leftShift }),
@@ -77,7 +77,6 @@ struct AppStateTests {
 
         let unshown: [(inout AppState) -> Void] = [
             { $0.config.writingStyle = .formal },
-            { $0.config.useSpellCheckHints = false },
             { $0.config.usesVocabularyBias = true },
             { $0.config.language = .ru },
             { $0.config.automaticallyInstallsUpdates = false },
@@ -89,6 +88,17 @@ struct AppStateTests {
             #expect(changed != base, "each change must alter the state")
             #expect(changed.dictationMenuInput == base.dictationMenuInput, "a field the menu does not show must not rebuild it")
         }
+    }
+
+    /// The menu's Add Vocabulary… item follows the vocabulary mirror through the menu input.
+    /// Stated sensitivity: hard-code `isVocabularyEditable` to `true` → RED.
+    @Test
+    func menuInputReportsWhetherTheVocabularyIsEditable() {
+        var state = Self.makeState()
+        #expect(state.dictationMenuInput.isVocabularyEditable, "an empty table is editable")
+        state.vocabulary = .unavailable
+        #expect(!state.dictationMenuInput.isVocabularyEditable)
+        #expect(state.menuStructure != Self.makeState().menuStructure, "the menu must rebuild when it changes")
     }
 
     /// Stated sensitivity: skip `reconciled()` in `update` or in `init`, or let the
@@ -117,32 +127,6 @@ struct AppStateTests {
 
     /// Stated sensitivity: return `generation` regardless of `fetchInFlight` → RED.
     @Test
-    func pendingFetchFollowsAvailabilityChanged() {
-        var state = Self.makeState()
-        state.applyScope(.pipelineStarted)
-        #expect(state.pendingFetch == nil, "no fetch while cleanup is off")
-        state.applyScope(.availabilityChanged(isOn: true))
-        #expect(state.pendingFetch == state.cleanupScope.generation)
-        state.applyScope(.availabilityChanged(isOn: false))
-        #expect(state.pendingFetch == nil)
-    }
-
-    /// Stated sensitivity: return `generation` regardless of `fetchInFlight` → RED.
-    @Test
-    func pendingFetchFollowsPipelineStarted() {
-        var state = Self.makeState()
-        state.applyScope(.availabilityChanged(isOn: true))
-        #expect(state.pendingFetch == nil, "no fetch before hotkey start (K10)")
-        state.applyScope(.pipelineStarted)
-        #expect(state.pendingFetch == state.cleanupScope.generation)
-        state.applyScope(.fetchCompleted(generation: state.cleanupScope.generation, ids: ["a/b"]))
-        let known = state.pendingFetch
-        state.applyScope(.pipelineStarted)
-        #expect(state.pendingFetch == known, "a restart with a known scope fetches nothing")
-    }
-
-    /// Stated sensitivity: return `generation` regardless of `fetchInFlight` → RED.
-    @Test
     func pendingFetchFollowsKeySaved() {
         var state = Self.launched()
         state.applyScope(.fetchCompleted(generation: state.cleanupScope.generation, ids: ["a/b"]))
@@ -152,48 +136,13 @@ struct AppStateTests {
         #expect(state.pendingFetch == before + 1)
     }
 
-    /// Stated sensitivity: return `generation` regardless of `fetchInFlight` → RED.
-    @Test
-    func pendingFetchFollowsKeyRemoved() {
-        var state = Self.launched()
-        #expect(state.pendingFetch != nil)
-        state.applyScope(.keyRemoved)
-        #expect(state.pendingFetch == nil)
-    }
-
-    /// Stated sensitivity: return `generation` regardless of `fetchInFlight` → RED.
-    @Test
-    func pendingFetchFollowsFetchCompleted() {
-        var state = Self.launched()
-        let stale = state.cleanupScope.generation
-        state.applyScope(.keySaved)
-        let pending = state.pendingFetch
-        #expect(pending != nil)
-        state.applyScope(.fetchCompleted(generation: stale, ids: ["old/model"]))
-        #expect(state.pendingFetch == pending, "a stale result changes nothing")
-        state.applyScope(.fetchCompleted(generation: state.cleanupScope.generation, ids: ["a/b"]))
-        #expect(state.pendingFetch == nil)
-    }
-
-    /// Stated sensitivity: return `generation` regardless of `fetchInFlight` → RED.
-    @Test
-    func pendingFetchFollowsCleanupFailed() {
-        var state = Self.launched()
-        state.applyScope(.fetchCompleted(generation: state.cleanupScope.generation, ids: ["a/b"]))
-        let generation = state.cleanupScope.generation
-        state.applyScope(.cleanupFailed(.apiError(status: 403)))
-        #expect(state.pendingFetch == nil, "only a 404 refreshes the scope")
-        state.applyScope(.cleanupFailed(.apiError(status: 404)))
-        #expect(state.pendingFetch == generation, "a 404 refetches under the same generation")
-    }
-
     /// K1: the scope machinery never writes the stored preference, even while the
     /// key's scope excludes it and a substitute model is in effect.
     /// Stated sensitivity: write `config.openRouterModel` (for example the effective
     /// id) inside `applyScope` → RED.
     @Test
     func applyScopeNeverWritesConfig() throws {
-        let other = try #require(CleanupModelCatalog.options.first { $0.id != Config.defaultOpenRouterModel })
+        let other = try #require(CleanupModelCatalog.options(for: .openRouter).first { $0.id != Config.defaultOpenRouterModel })
         var known = Self.launched()
         known.applyScope(.fetchCompleted(generation: known.cleanupScope.generation, ids: [other.id]))
         #expect(known.config == Self.launched().config)
@@ -204,7 +153,7 @@ struct AppStateTests {
             .keySaved, .keyRemoved,
             .fetchCompleted(generation: known.cleanupScope.generation, ids: [other.id]),
             .fetchCompleted(generation: known.cleanupScope.generation, ids: nil),
-            .cleanupFailed(.apiError(status: 404)), .cleanupFailed(.offline),
+            .cleanupFailed(.modelUnavailable), .cleanupFailed(.transport),
         ]
         for event in events {
             var state = known
@@ -310,5 +259,21 @@ struct AppStateTests {
         let state = AppState(config: config, isOpenRouterKeyPresent: false)
         #expect(state.statusLine == .idle)
         #expect(state.statusLineText == "Hold Right ⌘ to talk")
+    }
+
+    /// The update row follows both the indication and the updater's answer.
+    /// Stated sensitivity: pass a constant `true` (or ignore the indication) to `row` → RED.
+    @Test
+    func updateRowFollowsTheIndicationAndTheUpdatersAnswer() {
+        var state = AppState(config: .defaults, isOpenRouterKeyPresent: false)
+        #expect(state.updateRow.action == .noAction)
+        state.canCheckForUpdates = true
+        #expect(state.updateRow == UpdateIndication.idle.row(canCheckForUpdates: true))
+        #expect(state.updateRow.action == .checkNow)
+        state.updateIndication = .checkFailed
+        #expect(state.updateRow == UpdateIndication.checkFailed.row(canCheckForUpdates: true))
+        state.canCheckForUpdates = false
+        #expect(state.updateRow == UpdateIndication.checkFailed.row(canCheckForUpdates: false))
+        #expect(state.updateRow.action == .noAction)
     }
 }

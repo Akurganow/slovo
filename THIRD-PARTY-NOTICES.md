@@ -9,21 +9,31 @@ are reproduced from the component's license file; the CC0 audio sources and Slov
 transformations are identified explicitly. These terms are compatible with Slovo's
 GPLv3 distribution.
 
-Components bundled in the shipped app:
+Components bundled in the release build:
 
 | Component | License |
 | --- | --- |
 | WhisperKit (argmax-oss-swift) | MIT (with an Apache-2.0 portion, swift-transformers) |
+| Apache Commons Codec `DoubleMetaphone` (rewritten in Swift) | Apache-2.0 |
 | GRDB.swift (Zetetic SQLCipher distribution) | MIT |
 | SQLCipher Community Edition | BSD-3-Clause |
 | Settings | MIT |
-| LaunchAtLogin-Modern | MIT |
 | Sparkle | MIT (with four external notices: bsdiff, sais-lite, ed25519, SUSignatureVerifier) |
 | AbdrTar Bank Elhaz sound cues (modified) | CC0 1.0 |
 
 Not bundled: `swift-argument-parser` (Apache-2.0) is resolved by the package graph
 but not linked into the shipped executable, and `SwiftLintPlugins` is a build-time
-lint tool only — neither is redistributed, so neither is reproduced here.
+lint tool only — neither is redistributed, so neither is reproduced here. The same
+holds for rapidfuzz-cpp (MIT, copyright Max Bachmann and Adam Cohen), vendored
+under `Tools/cleanup-benchmark-fuzz` for the cleanup benchmark only: release
+`v3.3.4`, commit `82662f3623b3ca3645e543f677fc32fb8bd1fb95`, with its license file
+kept beside the header. Only the benchmark library links it, never the app.
+The unmodified upstream header contains short snippets that its comments credit to
+Stack Overflow: answers [51807800](https://stackoverflow.com/a/51807800) and
+[51805592](https://stackoverflow.com/a/51805592) (the AVX2 `sllv` helpers, not compiled
+in this build), answer [17251989](https://stackoverflow.com/a/17251989) (`CanTypeFitValue`)
+and question [16893992](https://stackoverflow.com/questions/16893992). Stack Overflow
+licenses user contributions under CC BY-SA ([licensing](https://stackoverflow.com/help/licensing)).
 
 Sparkle's own license file (reproduced below) carries the four external notices for
 the code it vendors. The shipped `Sparkle.framework` binary artifact does not embed
@@ -300,6 +310,39 @@ The full text of the Apache License, Version 2.0 follows.
 
 ---
 
+## Apache Commons Codec (DoubleMetaphone)
+
+Source: <https://github.com/apache/commons-codec>, release 1.23.0, tag
+`rel/commons-codec-1.23.0`, commit `1147e788058ee67509616903cbe2ddd149e02a04`.
+
+Slovo does not link Commons Codec. It ships a Swift rewrite of
+`src/main/java/org/apache/commons/codec/language/DoubleMetaphone.java`
+(`Sources/SlovoCore/Personalization/DoubleMetaphone.swift`), and its tests use words
+from `DoubleMetaphoneTest.java` and `DoubleMetaphone2Test.java` of the same release. The
+rewrite is a modified work: its file header lists the changes (no four-character cap on
+codes, a set of non-empty codes, a character without a rule repeating the previous step,
+and a few simplifications). The algorithm is Lawrence Philips' Double Metaphone.
+
+The release's `NOTICE.txt`, reproduced unchanged:
+
+```
+Apache Commons Codec
+Copyright 2002-2026 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (https://www.apache.org/).
+```
+
+Licensed under the Apache License, Version 2.0; you may not use these files except in
+compliance with the License. You may obtain a copy of the License at
+<https://www.apache.org/licenses/LICENSE-2.0>. Unless required by applicable law or agreed
+to in writing, software distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. The full text of
+the Apache License, Version 2.0 is reproduced once in this file, under "swift-transformers"
+above.
+
+---
+
 ## GRDB.swift
 
 Source: <https://github.com/sqlcipher/GRDB.swift>
@@ -363,24 +406,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## Settings
 
 Source: <https://github.com/sindresorhus/Settings>
-
-```
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-```
-
----
-
-## LaunchAtLogin-Modern
-
-Source: <https://github.com/sindresorhus/LaunchAtLogin-Modern>
 
 ```
 MIT License

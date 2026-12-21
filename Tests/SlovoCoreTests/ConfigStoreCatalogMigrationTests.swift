@@ -19,8 +19,8 @@ struct ConfigStoreCatalogMigrationTests {
     /// fix must migrate only known-retired ids, never every non-catalog id.
     ///
     /// Anti-tautology: the load-bearing assertions are NON-DEFAULT siblings the user
-    /// set — writingStyle .formal (≠ .casual default) and keepWarmSeconds 45 (≠ nil
-    /// default) — which a whole-config fallback to .defaults would destroy. Asserting
+    /// set — writingStyle .formal (≠ .casual default) — which a whole-config
+    /// fallback to .defaults would destroy. Asserting
     /// only openRouterModel == default would false-green on a broken reject-to-
     /// defaults path.
     /// Stated sensitivity: keep the stored openRouterModel verbatim (no migration) →
@@ -29,7 +29,6 @@ struct ConfigStoreCatalogMigrationTests {
     func retiredCleanupModelMigratesToCatalogDefault() throws {
         let defaults = FakeUserDefaults(dataByKey: [
             ConfigStore.defaultKey: try ConfigFixtures.configData(
-                keepWarmSeconds: 45,
                 cleanupProvider: "openrouter",
                 openRouterModel: "google/gemini-2.5-flash-lite",
                 writingStyle: "formal"
@@ -45,7 +44,6 @@ struct ConfigStoreCatalogMigrationTests {
         // Non-default siblings a whole-config fallback to .defaults would lose,
         // proving the config decoded and ONLY the stale model was migrated.
         #expect(config.writingStyle == .formal)
-        #expect(config.keepWarmSeconds == 45)
         #expect(config != .defaults)
     }
 
@@ -70,6 +68,7 @@ struct ConfigStoreCatalogMigrationTests {
         ("openai/gpt-5.6-luna", "openai/gpt-6-luna"),
         ("deepseek/deepseek-v4-flash", "deepseek/deepseek-v4.1-flash"),
         ("qwen/qwen3.6-flash", "qwen/qwen3.8-flash"),
+        ("anthropic/claude-haiku-4.5", "anthropic/claude-haiku-5.5"),
     ])
     func replacedCatalogModelMigratesToItsSuccessor(stored: String, successor: String) throws {
         let defaults = FakeUserDefaults(dataByKey: [
@@ -86,27 +85,11 @@ struct ConfigStoreCatalogMigrationTests {
         #expect(config.writingStyle == .formal)
     }
 
-    /// Earlier builds stored `modelCatalogVersion`; a config carrying it migrates too.
-    /// Stated sensitivity: skip replacements for a config saved under catalog
-    /// version 2 → the replaced id stays → RED.
-    @Test
-    func replacedModelMigratesWhateverCatalogVersionWasSaved() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(
-                cleanupProvider: "openrouter",
-                openRouterModel: "qwen/qwen3.6-flash",
-                modelCatalogVersion: 2
-            ),
-        ])
-
-        #expect(ConfigStore.load(from: defaults).openRouterModel == "qwen/qwen3.8-flash")
-    }
-
     /// Stated sensitivity: point a successor outside the catalog, chain two ids
     /// into a cycle, or keep a replaced id in the catalog → RED.
     @Test
     func everyReplacedModelResolvesToACatalogModel() {
-        let catalog = Set(CleanupModelCatalog.options.map(\.id))
+        let catalog = Set(CleanupModelCatalog.options(for: .openRouter).map(\.id))
         let successors = ConfigStore.openRouterModelSuccessors
 
         #expect(catalog.isDisjoint(with: successors.keys))

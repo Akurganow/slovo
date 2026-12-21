@@ -36,6 +36,12 @@ public enum HotkeyTrigger: String, CaseIterable, Equatable, Sendable {
     }
 }
 
+/// Where cleanup runs. The raw value is the stored tag, which every build since
+/// v0.37.5 reads under `cleanup.provider`.
+public enum CleanupProviderID: String, CaseIterable, Sendable {
+    case openRouter = "openrouter"
+}
+
 /// User-editable app configuration persisted as JSON.
 public struct Config: Equatable, Sendable {
     public static let defaultTrigger: HotkeyTrigger = .fn
@@ -47,35 +53,30 @@ public struct Config: Equatable, Sendable {
     public static let defaults = Config()
 
     public var language: Language
-    /// WhisperKit model retention: `nil` keeps the model resident by default
-    /// (fastest first word), `0` releases immediately after each dictation, a
-    /// positive value is the idle-seconds window before release.
-    public var keepWarmSeconds: Int?
     public var trigger: HotkeyTrigger
     /// The key that makes a dictation translate. Must differ from `trigger`:
-    /// `ConfigStore` is where that exclusion is enforced, failing a colliding pair
-    /// closed rather than persisting or loading it.
+    /// `ConfigStore` is where that exclusion is enforced. It refuses to save a
+    /// colliding pair and loads one as both keys' defaults.
     public var translateTrigger: HotkeyTrigger
     /// Whether the translate key rides ON TOP of a `trigger` hold — the default,
     /// and exactly what holding Control did before the key became configurable —
     /// rather than opening a translate dictation of its own.
     public var translateKeyIsAdditional: Bool
-    public var asrBackend: AsrBackend
     public var asrModel: String
     /// Whether the top vocabulary terms are also handed to the speech recognizer as
     /// a bias prompt. EXPERIMENTAL, default off: the prompt rides every decode
     /// window, so it trades sampling headroom for spelling fidelity. Off, the
     /// vocabulary still reaches cleanup in full.
     public var usesVocabularyBias: Bool
+    /// Where cleanup runs. Not saved while OpenRouter is the only provider: absent
+    /// and `"openrouter"` mean the same to every build.
+    public var cleanupProvider: CleanupProviderID
     public var openRouterModel: String
     /// Whether the cleanup step runs at all — the user's stored PREFERENCE.
     /// The per-session EFFECTIVE value also requires an OpenRouter key; see
     /// `CleanupAvailability` (app layer) and `CleanupConfig.runsCleaner`.
     public var cleanupEnabled: Bool
     public var writingStyle: WritingStyle
-    /// Advisory spell-check hints for cleanup, default on (spec Workstream 3). The
-    /// input-language hint has no toggle; only the spell pass does.
-    public var useSpellCheckHints: Bool
     /// Whether Slovo mutes system audio output while the push-to-talk key is held,
     /// default on (today's unconditional-mute behavior). A capture-stage setting, so
     /// it is not part of `cleanupConfig`.
@@ -96,10 +97,9 @@ public struct Config: Equatable, Sendable {
 
     public var cleanupConfig: CleanupConfig {
         CleanupConfig(
+            provider: cleanupProvider,
             model: cleanupModel,
             writingStyle: writingStyle,
-            language: language,
-            useSpellCheckHints: useSpellCheckHints,
             translationTargetLanguage: translationTargetLanguage,
             // Preference only — the key fact joins in the app layer.
             runsCleaner: cleanupEnabled
@@ -107,7 +107,9 @@ public struct Config: Equatable, Sendable {
     }
 
     public var cleanupModel: String {
-        openRouterModel
+        switch cleanupProvider {
+        case .openRouter: openRouterModel
+        }
     }
 
     /// The Hotkey layer's view of the configured keys. The two are already known to
@@ -122,17 +124,15 @@ public struct Config: Equatable, Sendable {
 
     public init(
         language: Language = .auto,
-        keepWarmSeconds: Int? = nil,
         trigger: HotkeyTrigger = Config.defaultTrigger,
         translateTrigger: HotkeyTrigger = Config.defaultTranslateTrigger,
         translateKeyIsAdditional: Bool = true,
-        asrBackend: AsrBackend = .whisperKit,
         asrModel: String = Config.defaultAsrModel,
         usesVocabularyBias: Bool = false,
+        cleanupProvider: CleanupProviderID = .openRouter,
         openRouterModel: String = Config.defaultOpenRouterModel,
         cleanupEnabled: Bool = true,
         writingStyle: WritingStyle = .casual,
-        useSpellCheckHints: Bool = true,
         mutesSystemAudioWhileDictating: Bool = true,
         playsDictationSoundCues: Bool = true,
         preferredInputDevice: InputDevice? = nil,
@@ -140,17 +140,15 @@ public struct Config: Equatable, Sendable {
         automaticallyInstallsUpdates: Bool = true
     ) {
         self.language = language
-        self.keepWarmSeconds = keepWarmSeconds
         self.trigger = trigger
         self.translateTrigger = translateTrigger
         self.translateKeyIsAdditional = translateKeyIsAdditional
-        self.asrBackend = asrBackend
         self.asrModel = asrModel
         self.usesVocabularyBias = usesVocabularyBias
+        self.cleanupProvider = cleanupProvider
         self.openRouterModel = openRouterModel
         self.cleanupEnabled = cleanupEnabled
         self.writingStyle = writingStyle
-        self.useSpellCheckHints = useSpellCheckHints
         self.mutesSystemAudioWhileDictating = mutesSystemAudioWhileDictating
         self.playsDictationSoundCues = playsDictationSoundCues
         self.preferredInputDevice = preferredInputDevice

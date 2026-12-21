@@ -7,7 +7,7 @@ public struct CleanupScopeState: Equatable, Sendable {
     /// K10 ordering gate: no fetch starts before the app reports the hotkey
     /// pipeline started (set by `.pipelineStarted`, never cleared — restarts
     /// re-send the event, which is idempotent on the flag).
-    public var pipelineHasStarted: Bool = false
+    var pipelineHasStarted: Bool = false
     public init() {}
 }
 
@@ -23,7 +23,7 @@ public enum CleanupScopeEvent: Sendable {
 
 /// Pure transition logic over the scope state. The store applies each event and
 /// derives what follows from the result: the fetch from `AppState.pendingFetch`,
-/// the orchestrator push and the menu from the selectors.
+/// the dictation settings and the menu from the selectors.
 public enum CleanupScopeReducer {
     public static func reduce(_ state: CleanupScopeState, _ event: CleanupScopeEvent) -> CleanupScopeState {
         var s = state
@@ -66,7 +66,7 @@ public enum CleanupScopeReducer {
             return s
         case .cleanupFailed(let error):
             // The whole K4d filter lives here (K11). No message-text parsing (K8).
-            guard case .apiError(status: 404) = error else { return s }
+            guard case .modelUnavailable = error else { return s }
             guard s.cleanupIsOn, s.pipelineHasStarted else { return s }
             s.fetchInFlight = true
             // Same generation: the stale scope stays applied until replaced (K4d).

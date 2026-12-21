@@ -1,29 +1,56 @@
+import Synchronization
 import os
 
 /// Injects text by driving the system pasteboard and a synthesized ⌘V.
 /// SECURITY-CRITICAL — the sequence below is exact and its ordering is the whole
 /// point:
 ///
-/// 1. Refuse if secure input is active BEFORE touching the pasteboard, so the
+/// 0. Await the previous dictation's pending task. The next snapshot must hold the
+///    user's clipboard, not the previous transcript, and a slow target must not
+///    read this transcript for the last one.
+/// 1. Refuse while secure input is active BEFORE touching the pasteboard, so the
 ///    transcript never transits the clipboard in a password field (fail-closed —
 ///    a "restored to original" check alone would miss this leak window).
-/// 2. Snapshot the user's clipboard, then 3. always restore it via `defer` on
-///    EVERY exit path (success, throw, or abort) so the original is never lost.
-/// 4. Clear the pasteboard.
-/// 5. Re-check secure input immediately before writing the transcript — focus may
-///    have moved after the first guard.
-/// 6. Write the transcript with conceal markers so clipboard managers
-///    don't persist it.
-/// 7. Re-check secure input immediately before pasting — focus may have moved to a
-///    password field after step 1.
-/// 8. Paste, surfacing accessibility/paste failures rather than swallowing them.
-/// 9. Wait `restoreDelay` so the app consumes the paste before the deferred
-///    restore lands.
-public struct ClipboardPasteInjector: Injector {
+/// 2. Read the baseline of the frontmost app. It comes before the hold so no AX
+///    read sits between the secure-input re-check and ⌘V. Any failure gives no
+///    baseline.
+/// 3. Snapshot the pasteboard. It only reads and may wait on an app that promised
+///    its data, so it runs before the lock.
+/// 4. In one hold of the lock: stop if the slot is closed; clear; fill the slot
+///    with the snapshot and the change count; re-check secure input — focus may
+///    have moved after step 1; write the transcript with conceal markers so
+///    clipboard managers don't persist it, and keep the change count read after the
+///    write, whether or not it succeeded, so the write's own clears are not taken
+///    for a copy by someone else; exit if the write failed, before the paste;
+///    re-check secure input — focus may have moved to a password field; post ⌘V,
+///    surfacing accessibility/paste failures rather than swallowing them; store the
+///    pending task. `insert` returns.
+/// 5. The pending task runs the wait, logs one static mark for how it ended, and
+///    takes the slot.
+///
+/// A quit take between two pasteboard calls would otherwise let the later calls run
+/// after the restore, so they all run in one hold. It is a lock, not an actor,
+/// because the quit take is synchronous. A stop returns without an error. An exit
+/// inside the hold restores there when the count is still the owned one, so a copy
+/// made since wins, and leaves the slot idle. Every restore runs under the lock. See
+/// `docs/references/text-injection.md`, "Approach".
+public final class ClipboardPasteInjector: Injector, Sendable {
+    private enum Slot {
+        case idle
+        case held(snapshot: [PasteboardSnapshotItem], owned: Int)
+        case closed
+    }
+
+    private struct State {
+        var slot = Slot.idle
+        var pending: Task<Void, Never>?
+    }
+
+    private let guarded = Mutex(State())
     private let pasteboard: Pasteboard
     private let secureInput: SecureInput
     private let keystroke: PasteKeystroke
-    private let restoreDelay: Duration
+    private let observer: CaretInsertionObserver
 
     /// Timing mark sink for the raw-latency runbook: same subsystem/category as
     /// the orchestrator's dictation diagnostics, so one `log show` predicate
@@ -41,56 +68,93 @@ public struct ClipboardPasteInjector: Injector {
         pasteboard: Pasteboard,
         secureInput: SecureInput,
         keystroke: PasteKeystroke,
-        // Long enough that the slowest supported app consumes the paste before the
-        // restore runs; see `text-injection.md` for how the value is tuned.
-        restoreDelay: Duration = .milliseconds(300)
+        observer: CaretInsertionObserver
     ) {
         self.pasteboard = pasteboard
         self.secureInput = secureInput
         self.keystroke = keystroke
-        self.restoreDelay = restoreDelay
+        self.observer = observer
+    }
+
+    /// For quit: closes the slot, so an insert whose hold starts later touches nothing,
+    /// and restores first when the slot is held. Synchronous, because the app is about
+    /// to end.
+    public func takePendingRestore() {
+        guarded.withLock { state in
+            let slot = state.slot
+            state.slot = .closed
+            restoreIfOwned(slot)
+        }
+    }
+
+    /// Moves held to idle and leaves a closed slot closed.
+    private func take() {
+        guarded.withLock { state in
+            let slot = state.slot
+            if case .held = slot { state.slot = .idle }
+            restoreIfOwned(slot)
+        }
+    }
+
+    /// The compare and the restore are two calls, so a copy that lands between them is
+    /// still lost. See `docs/references/text-injection.md`, "slovo gotchas".
+    private func restoreIfOwned(_ slot: Slot) {
+        if case .held(let snapshot, let owned) = slot, pasteboard.changeCount == owned {
+            pasteboard.restore(snapshot)
+        }
     }
 
     public func insert(_ text: String) async throws {
+        // 0. The previous dictation's pause, to its end.
+        let previous = guarded.withLock { $0.pending }
+        await previous?.value
+
         // 1. Fail-closed BEFORE any pasteboard write — the transcript must never
         //    transit the clipboard while a secure field is focused.
         guard !secureInput.isSecureInputActive() else {
             throw InjectionError.secureInputActive
         }
 
-        // 2. Capture the user's clipboard before clearing it.
-        let saved = pasteboard.snapshot()
-        // 3. Restore it on EVERY exit path (success, throw, or secure-recheck abort).
-        defer { pasteboard.restore(saved) }
+        // 2. The baseline, before anything changes.
+        let wait = await observer.observe(inserting: text)
 
-        // 4. Clear before the second guard so any aborted write path restores a
-        //    known snapshot instead of leaving a stale transcript behind.
-        pasteboard.clearContents()
+        // 3. The user's clipboard.
+        let snapshot = pasteboard.snapshot()
 
-        // 5. Re-check immediately before writing the transcript.
-        guard !secureInput.isSecureInputActive() else {
-            throw InjectionError.secureInputActive
+        // 4. Clear, write, paste, all in one hold.
+        let item = PasteboardWriteItem(string: text, markerTypes: Self.markerTypes)
+        let posted = try guarded.withLock { state -> Bool in
+            if case .closed = state.slot { return false }
+            pasteboard.clearContents()
+            state.slot = .held(snapshot: snapshot, owned: pasteboard.changeCount)
+            do {
+                guard !secureInput.isSecureInputActive() else { throw InjectionError.secureInputActive }
+                let wrote = pasteboard.write(item)
+                state.slot = .held(snapshot: snapshot, owned: pasteboard.changeCount)
+                guard wrote else { throw InjectionError.pasteFailed }
+                guard !secureInput.isSecureInputActive() else { throw InjectionError.secureInputActive }
+                try keystroke.paste()
+            } catch {
+                let held = state.slot
+                state.slot = .idle
+                restoreIfOwned(held)
+                throw error
+            }
+            state.pending = Task {
+                switch await wait() {
+                case .landed: Self.diagnosticLog.log("injection.restore.landed")
+                case .deadline: Self.diagnosticLog.log("injection.restore.deadline")
+                case .noBaseline: Self.diagnosticLog.log("injection.restore.noBaseline")
+                }
+                self.take()
+            }
+            return true
         }
+        guard posted else { return }
 
-        // 6. Write the transcript with the conceal markers.
-        pasteboard.write(PasteboardWriteItem(string: text, markerTypes: Self.markerTypes))
-
-        // 7. Re-check: focus may have moved to a password field since step 1.
-        guard !secureInput.isSecureInputActive() else {
-            throw InjectionError.secureInputActive
-        }
-
-        // 8. Paste, surfacing the failure (never swallowed).
-        try keystroke.paste()
-
-        // Timing mark BEFORE the restore delay, deliberately: once ⌘V is posted
-        // the text is already in the focused app, so the delay below is clipboard
-        // bookkeeping, not user-visible latency — marking after it would overstate
-        // the runbook's key-up → inserted measurement by `restoreDelay`.
-        // Static text only, no payload.
+        // Timing mark right after ⌘V: the text is on its way to the focused app, and
+        // the wait and the restore that follow are clipboard bookkeeping, not
+        // user-visible latency. Static text only, no payload.
         Self.diagnosticLog.log("injection.pasted")
-
-        // 9. Let the app consume the paste before the deferred restore lands.
-        try? await Task.sleep(for: restoreDelay)
     }
 }

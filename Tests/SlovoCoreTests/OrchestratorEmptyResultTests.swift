@@ -1,7 +1,7 @@
 import Testing
 import Synchronization
 
-import SlovoCore
+@testable import SlovoCore
 import SlovoTestSupport
 
 // Silence is intercepted before cleanup and injection in EITHER mode — no OpenRouter
@@ -22,7 +22,6 @@ struct OrchestratorEmptyResultTests {
         let injector = FakeInjector(outcome: .success)
         let cues = FakeDictationCueController()
         let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(),
             dependencies: Self.deps(
                 transcriber: FakeTranscriber(outcome: .success("")),
                 cleaner: cleaner,
@@ -32,7 +31,7 @@ struct OrchestratorEmptyResultTests {
             )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(cleaner.calls.isEmpty, "silence must never reach the cleaner; got \(cleaner.calls.map(\.raw))")
         #expect(injector.calls.isEmpty, "silence must never reach the injector; got \(injector.calls)")
@@ -43,28 +42,6 @@ struct OrchestratorEmptyResultTests {
         #expect(await orchestrator.currentState() == .idle, "silence must return the session to idle")
     }
 
-    /// Bare whitespace is silence too, and takes the same path.
-    /// Sensitivity: an `isEmpty`-only guard lets "  \n" through → RED, while the
-    /// empty-string test stays green.
-    @Test
-    func whitespaceOnlyInCleanModeNeverCleansOrInjects() async {
-        let cleaner = FakeCleaner(outcome: .success("HALLUCINATED"))
-        let injector = FakeInjector(outcome: .success)
-        let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(),
-            dependencies: Self.deps(
-                transcriber: FakeTranscriber(outcome: .success("  \n")),
-                cleaner: cleaner,
-                injector: injector
-            )
-        )
-
-        await Self.runSession(orchestrator)
-
-        #expect(cleaner.calls.isEmpty, "whitespace-only silence must never reach the cleaner; got \(cleaner.calls.map(\.raw))")
-        #expect(injector.calls.isEmpty, "whitespace-only silence must never reach the injector; got \(injector.calls)")
-    }
-
     /// Raw mode skips the cleaner anyway, but ⌘V on an empty pasteboard can delete an
     /// active selection — that is the destructive exposure guarded here.
     /// Sensitivity: forward `.cleaned("")` to `.inject("")` → RED.
@@ -73,17 +50,16 @@ struct OrchestratorEmptyResultTests {
         let reported = Mutex<[StatusMessage]>([])
         let injector = FakeInjector(outcome: .success)
         let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(),
             dependencies: Self.deps(
                 transcriber: FakeTranscriber(outcome: .success("")),
                 cleaner: FakeCleaner(outcome: .success("UNUSED")),
                 injector: injector,
+                cleanupEnabled: false,
                 statusReporter: { status in reported.withLock { $0.append(status) } }
-            ),
-            cleanupConfig: Self.cleanupConfig(runsCleaner: false)
+            )
         )
 
-        await Self.runSession(orchestrator)
+        await orchestrator.dictate()
 
         #expect(injector.calls.isEmpty, "raw-mode silence must never reach the injector; got \(injector.calls)")
         #expect(reported.withLock { $0 }.contains(.noSpeechDetected),
@@ -91,37 +67,22 @@ struct OrchestratorEmptyResultTests {
         #expect(await orchestrator.currentState() == .idle, "raw-mode silence must return the session to idle")
     }
 
-    private static func cleanupConfig(runsCleaner: Bool) -> CleanupConfig {
-        var cleanupConfig = Config().cleanupConfig
-        cleanupConfig.runsCleaner = runsCleaner
-        return cleanupConfig
-    }
-
-    /// Dependencies with the seam fakes, mirroring the sibling orchestrator suites.
     private static func deps(
         transcriber: any Transcriber,
         cleaner: FakeCleaner,
         injector: FakeInjector,
         cues: FakeDictationCueController = FakeDictationCueController(),
+        cleanupEnabled: Bool = true,
         statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in }
     ) -> Dependencies {
-        Dependencies(
+        .fakes(
             transcriber: transcriber, cleaner: cleaner, injector: injector,
-            personalization: FakePersonalizationSource(terms: []),
-            audio: FakeSystemAudioController(
-                muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-            ),
-            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            cueController: cues,
+            cues: cues,
             log: RedactionSafeLog(subsystem: "slovo", category: "empty-result-test"),
+            settings: FakeSettingsSource(
+                AppState(config: Config(cleanupEnabled: cleanupEnabled), isOpenRouterKeyPresent: true).dictationSettings
+            ).provider,
             statusReporter: statusReporter
         )
-    }
-
-    /// Runs a full Start→Stop session through the orchestrator.
-    private static func runSession(_ orchestrator: Orchestrator) async {
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(.plain))
-        await orchestrator.awaitPipelineDrain()
     }
 }

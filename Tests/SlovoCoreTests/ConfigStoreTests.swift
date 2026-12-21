@@ -1,12 +1,12 @@
 import Foundation
 import Testing
 
-import SlovoCore
+@testable import SlovoCore
 import SlovoTestSupport
 
-// Config decode is fail-closed. Malformed JSON, unknown enum
-// values, and invalid numeric/string fields must fall back to defaults without
-// crashing or leaking partially decoded garbage into the app.
+// A blob that cannot be read as a whole (no data, malformed JSON) falls back to
+// defaults without crashing or leaking partially decoded garbage into the app. A
+// single unreadable field is recovered per field in ConfigStoreRecoveryTests.
 @Suite("ConfigStore")
 struct ConfigStoreTests {
     @Test
@@ -14,11 +14,8 @@ struct ConfigStoreTests {
         let defaults = FakeUserDefaults()
 
         #expect(ConfigStore.load(from: defaults) == .defaults)
-        #expect(Config.defaults.asrBackend == .whisperKit)
         #expect(Config.defaults.asrModel == "large-v3-v20240930_turbo_632MB")
         #expect(Config.defaults.cleanupModel == Config.defaultOpenRouterModel)
-        // Resident by default: nil keepWarm means the model is never released.
-        #expect(Config.defaults.keepWarmSeconds == nil)
     }
 
     /// Stated sensitivity: force-unwrap/decode directly or keep partially decoded
@@ -32,113 +29,25 @@ struct ConfigStoreTests {
         #expect(ConfigStore.load(from: defaults) == .defaults)
     }
 
-    /// Stated sensitivity: accept an unknown ASR backend instead of rejecting the
-    /// whole config → the loaded config is not `.defaults` and this goes RED.
+    /// A blank or whitespace-only model id is refused on save for either engine, and
+    /// `isValid` agrees. Load replaces such an id with the default instead.
+    /// Stated sensitivity: let `validated` accept a blank `asrModel` → the save
+    /// succeeds → RED. The same for a blank `openRouterModel` → RED.
     @Test
-    func unknownBackendRejectsWholeConfig() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(backend: "experimentalBackend"),
-        ])
+    func saveAndIsValidRefuseBlankModelIds() {
+        for blank in ["", "  "] {
+            let asrConfig = Config(asrModel: blank)
+            let openRouterConfig = Config(openRouterModel: blank)
 
-        #expect(ConfigStore.load(from: defaults) == .defaults)
-    }
-
-    /// A refuted backend id (FluidAudio: no shipped adapter) must fail closed, not
-    /// be silently rerouted to WhisperKit. This is distinct from the legacy
-    /// Apple-Speech id, which is intentionally migrated (see
-    /// `legacyAppleSpeechConfigMigratesToWhisperKit`): the migration is SPECIFIC,
-    /// not a catch-all that swallows any unrecognized backend into the runtime.
-    /// Stated sensitivity: make backend decoding map every unrecognized id to
-    /// `.whisperKit` → "fluidaudio" loads as a whisperKit config (keepWarm 45)
-    /// instead of falling back to defaults → RED.
-    @Test
-    func refutedRuntimeBackendRejectsWholeConfig() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(backend: "fluidaudio"),
-        ])
-
-        #expect(ConfigStore.load(from: defaults) == .defaults)
-    }
-
-    /// The keep-warm setting is load-bearing for WhisperKit model retention: a
-    /// positive value keeps the loaded engine warm for that many idle seconds
-    /// before release, while zero releases immediately after each use.
-    /// Stated sensitivity: dropping the decoded value or silently defaulting it
-    /// means this no longer round-trips.
-    @Test
-    func keepWarmSecondsIsLoadedForWhisperKitRetention() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(keepWarmSeconds: 45),
-        ])
-
-        #expect(ConfigStore.load(from: defaults).keepWarmSeconds == 45)
-    }
-
-    /// Stated sensitivity: accept a negative keep-warm duration → the invalid
-    /// config survives and this defaults assertion fails.
-    @Test
-    func negativeKeepWarmRejectsWholeConfig() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(keepWarmSeconds: -1),
-        ])
-
-        #expect(ConfigStore.load(from: defaults) == .defaults)
-    }
-
-    /// Stated sensitivity: accept an empty ASR model string → the invalid config
-    /// survives and this defaults assertion fails.
-    @Test
-    func emptyAsrModelRejectsWholeConfig() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(asrModel: ""),
-        ])
-
-        #expect(ConfigStore.load(from: defaults) == .defaults)
-    }
-
-    /// Stated sensitivity: accept an empty OpenRouter model string -> the live
-    /// request would reach OpenRouter with an invalid model id.
-    @Test
-    func emptyOpenRouterModelRejectsWholeConfig() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(openRouterModel: ""),
-        ])
-
-        #expect(ConfigStore.load(from: defaults) == .defaults)
-    }
-
-    /// Stated sensitivity: preserving a forbidden direct provider or converting
-    /// it into a user-off state lets legacy provider config keep controlling
-    /// cleanup instead of failing closed to the always-on OpenRouter contract.
-    @Test
-    func forbiddenAnthropicProviderRejectsWholeConfig() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(
-                legacyEnabledField: true,
-                cleanupProvider: "anthropic",
-                writingStyle: "formal"
-            ),
-        ])
-
-        let config = ConfigStore.load(from: defaults)
-
-        #expect(config == .defaults)
-        #expect(config.openRouterModel == Config.defaultOpenRouterModel)
-    }
-
-    /// Stated sensitivity: keep treating a forbidden OpenAI provider as active
-    /// or disabled instead of failing closed to the OpenRouter default contract.
-    @Test
-    func forbiddenOpenAIProviderRejectsWholeConfig() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(cleanupProvider: "openai"),
-        ])
-
-        let config = ConfigStore.load(from: defaults)
-
-        #expect(config == .defaults)
-        #expect(config.openRouterModel == Config.defaultOpenRouterModel)
-        #expect(config.cleanupConfig.model == Config.defaultOpenRouterModel)
+            #expect(throws: ConfigStore.SaveError.self) {
+                try ConfigStore.save(asrConfig, to: FakeUserDefaults())
+            }
+            #expect(!ConfigStore.isValid(asrConfig))
+            #expect(throws: ConfigStore.SaveError.self) {
+                try ConfigStore.save(openRouterConfig, to: FakeUserDefaults())
+            }
+            #expect(!ConfigStore.isValid(openRouterConfig))
+        }
     }
 
     /// Stated sensitivity: treat OpenRouter as an ad hoc string or forget its
@@ -176,17 +85,6 @@ struct ConfigStoreTests {
         #expect(config.cleanupConfig.model == "openai/gpt-6-luna")
     }
 
-    /// Stated sensitivity: accept an unknown cleanup provider as active or as a
-    /// user-off state -> the app silently preserves a forbidden cleanup contract.
-    @Test
-    func unknownCleanupProviderRejectsWholeConfig() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(cleanupProvider: "local-llm"),
-        ])
-
-        #expect(ConfigStore.load(from: defaults) == .defaults)
-    }
-
     /// Stated sensitivity: omit `cleanup.openRouterModel` while saving -> load
     /// round-trip falls back to defaults.
     @Test
@@ -209,37 +107,12 @@ struct ConfigStoreTests {
         #expect(cleanup["enabled"] as? Bool == true)
     }
 
-    /// Stated sensitivity: decoding persisted ASR backend from the Swift case
-    /// name instead of the documented wire format must be rejected independently.
+    /// An older build requires `asr.backend` in the stored blob, so a save must carry it.
+    /// Stated sensitivity: drop `StoredAsr.backend`, or change its value → RED.
     @Test
-    func swiftCaseBackendRejectsWholeConfig() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(backend: "whisperKit"),
-        ])
-
-        #expect(ConfigStore.load(from: defaults) == .defaults)
-    }
-
-    /// Stated sensitivity: decoding persisted writing style from the Swift case
-    /// name instead of the documented wire format must be rejected independently.
-    @Test
-    func swiftCaseWritingStyleRejectsWholeConfig() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(writingStyle: "veryCasual"),
-        ])
-
-        #expect(ConfigStore.load(from: defaults) == .defaults)
-    }
-
-    /// Stated sensitivity: ignoring fixed v1 mode accepts a value the app cannot
-    /// execute.
-    @Test
-    func invalidFixedModeRejectsWholeConfig() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(mode: "toggle"),
-        ])
-
-        #expect(ConfigStore.load(from: defaults) == .defaults)
+    func savedConfigWritesTheWhisperKitBackendKey() throws {
+        let object = try ConfigFixtures.savedObject(.defaults)
+        #expect((object["asr"] as? [String: Any])?["backend"] as? String == "whisperkit")
     }
 
     @Test
@@ -247,7 +120,6 @@ struct ConfigStoreTests {
         let defaults = FakeUserDefaults(dataByKey: [
             ConfigStore.defaultKey: try ConfigFixtures.configData(
                 language: "ru",
-                keepWarmSeconds: 45,
                 backend: "whisperkit",
                 asrModel: "large-v3-v20240930_turbo_632MB",
                 legacyEnabledField: false,
@@ -259,8 +131,6 @@ struct ConfigStoreTests {
 
         #expect(ConfigStore.load(from: defaults) == Config(
             language: .ru,
-            keepWarmSeconds: 45,
-            asrBackend: .whisperKit,
             asrModel: "large-v3-v20240930_turbo_632MB",
             openRouterModel: "openai/gpt-6-luna",
             cleanupEnabled: false,
@@ -270,113 +140,85 @@ struct ConfigStoreTests {
 
     /// Persisted configs from the abandoned Apple-Speech migration used backend
     /// "speechtranscriber" + model "system-dictation". Those legacy values MIGRATE
-    /// to the WhisperKit turbo runtime on load (a mapping, NOT whole-config
-    /// rejection): the single-case `AsrBackend`'s synthesized Codable cannot even
-    /// represent "speechtranscriber", so the loader maps the legacy string
-    /// BEFORE raw-value matching. keepWarmSeconds RESETS to resident (nil) for any
-    /// legacy value (legacy keepWarm meant Apple retention, not an idle window).
+    /// to the WhisperKit turbo runtime on load (a mapping, not a recovery).
     /// Unrelated cleanup/style fields survive untouched.
     ///
-    /// Anti-tautology: after migration asrBackend/asrModel/keepWarmSeconds ALL equal
-    /// their new defaults (.whisperKit / turbo / nil), so asserting any of those
-    /// alone is false-green — the BROKEN discard-to-defaults path satisfies them too.
+    /// Anti-tautology: after migration asrModel equals its new default (turbo), so
+    /// asserting it alone is false-green — the BROKEN discard-to-defaults path
+    /// satisfies it too.
     /// The load-bearing assertion is a NON-DEFAULT surviving sibling: `writingStyle:
     /// .formal` (≠ .casual default) and a non-default openRouterModel the user set.
-    /// Stated sensitivity: reject-instead-of-migrate (whole config → defaults) → the
+    /// Stated sensitivity: reset the whole config on the legacy backend → the
     /// non-default writingStyle/openRouterModel are lost → RED. Skip the model remap
-    /// → asrModel stays "system-dictation" → RED.
+    /// → asrModel stays "legacy-other-model" → RED. The stored model is not
+    /// "system-dictation", so only the backend can trigger the remap. Report the
+    /// legacy backend as recovered → the recovered set is not empty → RED.
     @Test
     func legacyAppleSpeechConfigMigratesToWhisperKit() throws {
         let defaults = FakeUserDefaults(dataByKey: [
             ConfigStore.defaultKey: try ConfigFixtures.configData(
-                keepWarmSeconds: 999,
                 backend: "speechtranscriber",
-                asrModel: "system-dictation",
+                asrModel: "legacy-other-model",
                 cleanupProvider: "openrouter",
                 openRouterModel: "openai/gpt-6-nano",
                 writingStyle: "formal"
             ),
         ])
 
-        let config = ConfigStore.load(from: defaults)
+        let loaded = ConfigStore.loadRecovering(from: defaults)
+        let config = loaded.config
 
+        #expect(loaded.recoveredKeys.isEmpty, "the migration is not damage, so it reports nothing")
         // Load-bearing anti-tautology siblings: NON-DEFAULT fields the user set, which
         // a whole-config fallback to defaults would destroy.
         #expect(config.writingStyle == .formal)
         #expect(config.openRouterModel == "openai/gpt-6-nano")
         #expect(config != .defaults)
-        // The migration mapping itself (each equals a NEW default, hence tautological alone).
-        #expect(config.asrBackend == .whisperKit)
+        // The migration mapping itself (it equals a NEW default, hence tautological alone).
         #expect(config.asrModel == "large-v3-v20240930_turbo_632MB")
-        #expect(config.keepWarmSeconds == nil)
     }
 
-    /// `ConfigStore.validated` accepts a WhisperKit config with a non-empty model,
-    /// so such a config survives a save→load cycle unchanged.
-    /// Stated sensitivity: reject `.whisperKit` at validation, or drop the model on
+    /// A stored "very-casual" is the style Chat replaced: it loads as Chat, and a save
+    /// writes "chat", which loads back as Chat with nothing reported as damaged.
+    /// Stated sensitivity: delete the mapping (plain raw-value read) → the stored style is
+    /// reported unreadable and loads as Casual → step 2 RED. Give `chat` the raw value
+    /// "very-casual" → the save writes "very-casual" → step 3 RED. Map only "very-casual"
+    /// and return nil otherwise → the saved "chat" is unreadable on reload → step 4 RED.
+    @Test
+    func veryCasualStyleLoadsAsChat() throws {
+        let defaults = FakeUserDefaults(dataByKey: [
+            ConfigStore.defaultKey: try ConfigFixtures.configData(writingStyle: "very-casual"),
+        ])
+
+        let loaded = ConfigStore.loadRecovering(from: defaults)
+        #expect(loaded.config.writingStyle == .chat)
+        #expect(loaded.recoveredKeys.isEmpty)
+
+        let saved = FakeUserDefaults()
+        try ConfigStore.save(loaded.config, to: saved)
+        let raw = try #require(saved.data(forKey: ConfigStore.defaultKey))
+        let object = try #require(JSONSerialization.jsonObject(with: raw) as? [String: Any])
+        #expect((object["cleanup"] as? [String: Any])?["writingStyle"] as? String == "chat")
+
+        let reloaded = ConfigStore.loadRecovering(from: saved)
+        #expect(reloaded.config.writingStyle == .chat)
+        #expect(reloaded.recoveredKeys.isEmpty)
+    }
+
+    /// `ConfigStore.validated` accepts a config with a non-empty model, so such a
+    /// config survives a save→load cycle unchanged.
+    /// Stated sensitivity: reject the config at validation, or drop the model on
     /// save/load, → the reloaded config differs from the saved one → RED.
     @Test
     func whisperKitConfigRoundTripsThroughSaveAndLoad() throws {
         let defaults = FakeUserDefaults()
         let config = Config(
-            keepWarmSeconds: 90,
-            asrBackend: .whisperKit,
-            asrModel: "large-v3-v20240930_turbo_632MB",
+            asrModel: "round-trip-model",
             openRouterModel: "openai/gpt-6-luna"
         )
 
         try ConfigStore.save(config, to: defaults)
 
         #expect(ConfigStore.load(from: defaults) == config)
-    }
-
-    /// Wire compat: a persisted blob with NO keepWarm field decodes to the resident
-    /// default (nil), not a numeric fallback or a whole-config rejection.
-    /// Stated sensitivity: decode an absent keepWarm field as 0/120 (or reject the
-    /// config) → keepWarmSeconds is not nil → RED.
-    @Test
-    func absentKeepWarmDecodesAsResident() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(keepWarmSeconds: nil),
-        ])
-
-        #expect(ConfigStore.load(from: defaults).keepWarmSeconds == nil)
-    }
-
-    /// Legacy keepWarm resets to resident (nil) REGARDLESS of value — the 120 case,
-    /// companion to the 999 case in `legacyAppleSpeechConfigMigratesToWhisperKit`.
-    /// Testing both values proves the reset is not value-specific (120, the old
-    /// Apple-Speech default, is not special).
-    /// Stated sensitivity: carry a legacy keepWarm verbatim (no reset) → 120 survives
-    /// as 120 instead of nil → RED.
-    @Test
-    func legacyKeepWarm120ResetsToResident() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(
-                keepWarmSeconds: 120,
-                backend: "speechtranscriber",
-                asrModel: "system-dictation"
-            ),
-        ])
-
-        let config = ConfigStore.load(from: defaults)
-
-        #expect(config.keepWarmSeconds == nil, "legacy keepWarm resets to resident (nil) for any value")
-        #expect(config.asrBackend == .whisperKit)
-        #expect(config.asrModel == "large-v3-v20240930_turbo_632MB")
-    }
-
-    /// The keepWarm reset is LEGACY-ONLY: a current WhisperKit blob PRESERVES its
-    /// explicit keepWarm window (the user's choice) — only "speechtranscriber" blobs
-    /// reset to resident.
-    /// Stated sensitivity: reset non-legacy keepWarm too → a WhisperKit user's
-    /// explicit 30 s window is silently lost to nil → RED.
-    @Test
-    func whisperKitKeepWarmIsPreserved() throws {
-        let defaults = FakeUserDefaults(dataByKey: [
-            ConfigStore.defaultKey: try ConfigFixtures.configData(keepWarmSeconds: 30, backend: "whisperkit"),
-        ])
-
-        #expect(ConfigStore.load(from: defaults).keepWarmSeconds == 30)
     }
 }

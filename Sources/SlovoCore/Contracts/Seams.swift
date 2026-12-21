@@ -13,19 +13,10 @@ import Foundation
 /// `Sendable` so the `actor Orchestrator` can hold it across suspension points
 /// without a data race.
 public protocol Transcriber: Sendable {
-    /// Whether `begin` would find the model already loaded, so it has no real
-    /// preparation work to do — the honesty gate for the "Preparing Speech Model"
-    /// notice.
-    var isModelResident: Bool { get async }
-
-    /// Applies a new recognition language to the NEXT session. Part of the seam
-    /// because the language is session state, not model state: the loaded model
-    /// decodes any language, so a change must never cost a reload.
-    func setRecognitionLanguage(_ language: Language) async
-
-    /// Opens a recognition session biased toward `biasTerms`. Throws if the
-    /// backend, locale assets, or engine cannot be brought up.
-    func begin(biasTerms: [Term]) async throws
+    /// Opens a recognition session biased toward `biasTerms` on the loaded model;
+    /// the session decodes in `language`. Throws if the session cannot open,
+    /// `backendUnavailable` when no model is loaded.
+    func begin(biasTerms: [Term], language: Language) async throws
 
     /// Feeds one live audio chunk into the open session.
     func feed(_ chunk: AudioChunk) async throws
@@ -41,11 +32,10 @@ public protocol Transcriber: Sendable {
 ///
 /// `Equatable` is manual because `engineFailure(underlying: Error)` wraps a
 /// non-`Equatable` `Error`, which blocks synthesis. Two `engineFailure` values
-/// are equal by case (the wrapped cause is ignored); the other cases compare by
-/// their values.
+/// are equal by case (the wrapped cause is ignored); the other cases carry no
+/// value.
 public enum TranscriptionError: Error, Equatable, Sendable {
     case backendUnavailable
-    case assetMissing(locale: String)
     case audioFormatUnsupported
     case engineFailure(underlying: Error)
 
@@ -53,14 +43,11 @@ public enum TranscriptionError: Error, Equatable, Sendable {
         switch (lhs, rhs) {
         case (.backendUnavailable, .backendUnavailable):
             return true
-        case (.assetMissing(let lhsLocale), .assetMissing(let rhsLocale)):
-            return lhsLocale == rhsLocale
         case (.audioFormatUnsupported, .audioFormatUnsupported):
             return true
         case (.engineFailure, .engineFailure):
             return true
         case (.backendUnavailable, _),
-             (.assetMissing, _),
              (.audioFormatUnsupported, _),
              (.engineFailure, _):
             return false
@@ -71,11 +58,8 @@ public enum TranscriptionError: Error, Equatable, Sendable {
 /// Rewrites a raw transcript into clean prose under the given config/context.
 /// `Sendable` so the `actor Orchestrator` can hold it (see `Transcriber`).
 public protocol Cleaner: Sendable {
-    func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext) async throws -> String
-    /// Cleans with advisory on-device hints. The default implementation below DROPS
-    /// the hints and forwards to the 3-arg `clean`; a cleaner that must act on hints
-    /// (e.g. the OpenRouter cleaner feeding `PromptBuilder`) MUST override this
-    /// requirement — inheriting the default silently ignores them.
+    /// Cleans with language hints. The one requirement, so no cleaner can inherit a
+    /// default that drops them; one with no use for hints ignores the argument.
     func clean(
         _ raw: String,
         config: CleanupConfig,
@@ -85,24 +69,53 @@ public protocol Cleaner: Sendable {
 }
 
 public extension Cleaner {
-    /// Default: drop the hints and clean as before. Override to consume them.
-    func clean(
-        _ raw: String,
-        config: CleanupConfig,
-        context: PersonalizationContext,
-        hints: CleanupHints
-    ) async throws -> String {
-        try await clean(raw, config: config, context: context)
+    /// Cleans with empty `CleanupHints`, for a caller that has none.
+    func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext) async throws -> String {
+        try await clean(raw, config: config, context: context, hints: CleanupHints())
     }
 }
 
-/// Failure modes of a cleanup attempt.
+/// Why a cleanup attempt gave no text. Every case falls back to the raw transcript.
 public enum CleanupError: Error, Sendable {
-    case offline
+    /// The provider cannot run yet: OpenRouter has no key.
     case missingKey
+    /// No answer arrived before the deadline.
+    case timedOut
+    /// The Mac has no network path to the provider.
+    case offline
+    /// The secure connection to the provider failed.
+    case tls
+    /// The link to the provider failed in another way.
+    case transport
+    /// Something answered, but not as the provider does.
+    case badResponse
+    /// The provider limits requests for now.
     case rateLimited(retryAfter: TimeInterval?)
-    case apiError(status: Int)
+    /// The provider cannot serve the chosen model to this account.
+    case modelUnavailable
+    /// The provider answered with an error of its own.
     case refused
+    /// The provider answered with no text to insert.
+    case noText
+}
+
+extension CleanupError {
+    /// The fixed word a log line names this failure by. A provider's HTTP status
+    /// is a detail of that provider and has no word of its own: both refusals and
+    /// the missing text read "apiError". The switch has no `default`, so a new
+    /// case is a compile error here.
+    var logToken: String {
+        switch self {
+        case .missingKey: "missingKey"
+        case .timedOut: "timedOut"
+        case .offline: "offline"
+        case .tls: "tls"
+        case .transport: "transport"
+        case .badResponse: "badResponse"
+        case .rateLimited: "rateLimited"
+        case .modelUnavailable, .refused, .noText: "apiError"
+        }
+    }
 }
 
 /// Inserts finished text into the focused application.

@@ -8,18 +8,22 @@ extension AppDelegate {
     /// build subscriber then draws.
     func startStoreEffects() {
         let keyProvider = openRouterKeyProvider
+        let scopeFetchConfiguration = URLSessionConfiguration.ephemeral
+        // No URL cache: fetches under different keys must never share a cached response.
+        scopeFetchConfiguration.urlCache = nil
+        let scopeFetchSession = URLSession(configuration: scopeFetchConfiguration)
         AppStoreEffects.wire(store, to: AppStoreEffectTargets(
             defaults: defaults,
-            orchestrator: { [weak self] in self?.composition?.orchestrator },
             reconfigureHotkeys: { [weak self] in self?.composition?.hotkeyMonitor.reconfigure(configuration: $0) },
             cueController: { [weak self] in self?.composition?.cueController },
             updaterSwitch: { [weak self] in self?.updaterCoordinator?.updater },
             updateInputDevice: { [weak self] in self?.composition?.recorder.updatePreferredInputDevice($0) },
-            // Built per fetch over the app's one key provider: no second Keychain
-            // read path, no stored fetcher.
+            // One session for the app's lifetime; the fetcher is built per fetch over
+            // the app's one key provider: no second Keychain read path, no stored
+            // fetcher.
             fetchScopeIds: {
                 try await OpenRouterModelScopeFetcher(
-                    session: URLSession(configuration: .ephemeral),
+                    session: scopeFetchSession,
                     keyProvider: keyProvider
                 ).fetchScopeIds()
             }
@@ -33,8 +37,12 @@ extension AppDelegate {
                 let state = store.state
                 statusItem?.menu = makeMenu(
                     structure.input,
-                    rows: DictationMenuRows(statusLine: state.statusLineText, isFnKeySystemAssigned: state.isFnKeySystemAssigned),
-                    indication: state.updateIndication,
+                    rows: DictationMenuRows(
+                        statusLine: state.statusLineText,
+                        isFnKeySystemAssigned: state.isFnKeySystemAssigned,
+                        offersKeyboardControlRequest: state.statusLine.offersKeyboardControlRequest
+                    ),
+                    updateRow: state.updateRow,
                     muteAvailability: state.outputMuteAvailability,
                     inputDeviceChoice: state.inputDeviceChoice
                 )
@@ -47,11 +55,14 @@ extension AppDelegate {
         store.listen(\.statusLineText) { [weak self] text in
             self?.statusTextItem?.title = text
         }
+        store.listen(\.statusLine.offersKeyboardControlRequest) { [weak self] offers in
+            self?.keyboardControlRequestMenuItem?.isHidden = !offers
+        }
         store.listen(\.isFnKeySystemAssigned) { [weak self] isAssigned in
             self?.fnConflictMenuItem?.isHidden = !isAssigned
         }
-        store.listen(\.updateIndication) { [weak self] indication in
-            self?.renderUpdateIndication(indication)
+        store.listen(\.updateRow) { [weak self] row in
+            self?.renderUpdateRow(row)
         }
         store.listen(\.outputMuteAvailability) { [weak self] availability in
             self?.renderMuteAvailability(availability)

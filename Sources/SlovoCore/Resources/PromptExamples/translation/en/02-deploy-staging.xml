@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<example>
+  <transcript>Я закоммитил фикс в бранч feature/auth, эээ, надо задеплоить его на стейджинг до пяти вечера.</transcript>
+  <casual>I've committed the fix to the feature/auth branch. It needs to be deployed to staging by 5 p.m.</casual>
+  <formal>I have committed the fix to the feature/auth branch. It needs to be deployed to staging by 5 p.m.</formal>
+  <chat>I've committed the fix to the feature/auth branch. it needs to be deployed to staging by 5 p.m.</chat>
+</example>

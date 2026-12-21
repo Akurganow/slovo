@@ -105,14 +105,8 @@ struct WhisperSampleConverterTests {
     /// A 4800-frame chunk, silent on every channel except a 440 Hz sine of amplitude
     /// 0.5 on the 1-based `signalChannel`.
     private static func sineChunk(format: AVAudioFormat, signalChannel: Int, pair: [Int]?) -> AudioChunk {
-        let frames: AVAudioFrameCount = 4_800
-        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
-        buffer.frameLength = frames
-        for channel in 0..<Int(format.channelCount) {
-            let data = buffer.floatChannelData![channel]
-            for frame in 0..<Int(frames) {
-                data[frame] = channel == signalChannel - 1 ? 0.5 * sin(2 * .pi * 440 * Float(frame) / 48_000) : 0
-            }
+        let buffer = filledBuffer(format: format, frames: 4_800) { channel, frame in
+            channel == signalChannel - 1 ? 0.5 * sin(2 * .pi * 440 * Float(frame) / 48_000) : 0
         }
         return AudioChunk(buffer: buffer, preferredStereoChannels: pair)
     }
@@ -124,14 +118,23 @@ struct WhisperSampleConverterTests {
     /// A non-silent 48 kHz stereo buffer of `frames` frames (both channels = 0.5).
     private static func stereoChunk(frames: AVAudioFrameCount) -> AudioChunk {
         let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2)!
+        return AudioChunk(buffer: filledBuffer(format: format, frames: frames) { _, _ in 0.5 })
+    }
+
+    /// A full buffer whose sample at the 0-based `(channel, frame)` is `sample(channel, frame)`.
+    private static func filledBuffer(
+        format: AVAudioFormat,
+        frames: AVAudioFrameCount,
+        sample: (Int, Int) -> Float
+    ) -> AVAudioPCMBuffer {
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
         buffer.frameLength = frames
         for channel in 0..<Int(format.channelCount) {
             let data = buffer.floatChannelData![channel]
             for frame in 0..<Int(frames) {
-                data[frame] = 0.5
+                data[frame] = sample(channel, frame)
             }
         }
-        return AudioChunk(buffer: buffer)
+        return buffer
     }
 }

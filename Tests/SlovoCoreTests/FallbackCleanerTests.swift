@@ -9,29 +9,13 @@ import SlovoTestSupport
 @Suite("FallbackCleaner")
 struct FallbackCleanerTests {
     private static let raw = "Um, so like, запушь the PR"
-    private static var config: CleanupConfig { CleanupConfig(writingStyle: .formal, language: .auto) }
+    private static var config: CleanupConfig { CleanupConfig(writingStyle: .formal) }
     private static var context: PersonalizationContext { PersonalizationContext(vocabulary: []) }
 
     private static func fallback(
-        _ chain: [Cleaner], report: @escaping (StatusMessage) -> Void = { _ in }
+        _ cleaner: Cleaner, report: @escaping (StatusMessage) -> Void = { _ in }
     ) -> FallbackCleaner {
-        FallbackCleaner(chain: chain, statusReporter: report)
-    }
-
-    /// Every `CleanupError` case ⇒ the chain advances to `PassThrough`,
-    /// returning the raw input unchanged.
-    /// Stated sensitivity: make a case "terminal" (re-throw instead of advancing)
-    /// → that case throws instead of returning raw → RED.
-    @Test
-    func everyCleanupErrorAdvancesToPassThrough() async throws {
-        let cases: [CleanupError] = [
-            .offline, .missingKey, .rateLimited(retryAfter: 1.0), .apiError(status: 500), .refused,
-        ]
-        for failure in cases {
-            let chain: [Cleaner] = [FakeCleaner(outcome: .failure(failure)), PassThrough()]
-            let output = try await Self.fallback(chain).clean(Self.raw, config: Self.config, context: Self.context)
-            #expect(output == Self.raw, "a \(failure) failure must degrade to PassThrough (raw inserted), got \(output)")
-        }
+        FallbackCleaner(cleaner: cleaner, statusReporter: report)
     }
 
     /// A NON-`CleanupError` (here `CancellationError`) must PROPAGATE —
@@ -40,36 +24,35 @@ struct FallbackCleanerTests {
     /// CancellationError is swallowed + degraded → does NOT throw → RED.
     @Test
     func nonCleanupErrorPropagates() async {
-        let chain: [Cleaner] = [ThrowingCleaner(CancellationError()), PassThrough()]
         var threw = false
         do {
-            _ = try await Self.fallback(chain).clean(Self.raw, config: Self.config, context: Self.context)
+            _ = try await Self.fallback(ThrowingCleaner(CancellationError())).clean(Self.raw, config: Self.config, context: Self.context)
         } catch is CancellationError {
             threw = true
         } catch {
             #expect(Bool(false), "expected CancellationError to propagate, got \(error)")
         }
-        #expect(threw, "a non-CleanupError must propagate, not be swallowed and degraded to PassThrough")
+        #expect(threw, "a non-CleanupError must propagate, not be swallowed and degraded to the spoken text")
     }
 
-    /// Every expected cleanup failure advances to `PassThrough` WITH the
+    /// Every expected cleanup failure falls back to the raw transcript WITH the
     /// user-visible sad-to-fail status. Cleanup is always attempted upstream;
-    /// insertion falls back to the direct transcript only when cleanup fails with
+    /// insertion falls back to the raw transcript only when cleanup fails with
     /// `CleanupError` because the provider is unavailable, refused, or misconfigured.
-    /// Stated sensitivity: keep `.offline`, `.missingKey`, `.rateLimited`, and
-    /// `.apiError` silent, or keep reporting the old refused-only status -> RED.
+    /// Stated sensitivity: keep any of the ten cases silent, or skip `statusReporter`
+    /// altogether -> RED.
     @Test
-    func expectedCleanupErrorsAdvanceWithSadToFailStatus() async throws {
+    func expectedCleanupErrorsFallBackWithSadToFailStatus() async throws {
         let cases: [CleanupError] = [
-            .offline, .missingKey, .rateLimited(retryAfter: 1.0), .apiError(status: 500), .refused,
+            .missingKey, .timedOut, .offline, .tls, .transport, .badResponse,
+            .rateLimited(retryAfter: 1.0), .modelUnavailable, .refused, .noText,
         ]
         for failure in cases {
             var reported: [StatusMessage] = []
-            let chain: [Cleaner] = [FakeCleaner(outcome: .failure(failure)), PassThrough()]
-            let output = try await Self.fallback(chain, report: { reported.append($0) })
+            let output = try await Self.fallback(FakeCleaner(outcome: .failure(failure)), report: { reported.append($0) })
                 .clean(Self.raw, config: Self.config, context: Self.context)
 
-            #expect(output == Self.raw, "\(failure) must still degrade to PassThrough")
+            #expect(output == Self.raw, "\(failure) must still fall back to the spoken text")
             #expect(reported == [.cleanupUnavailableInsertedAsSpoken],
                     "\(failure) must report sad-to-fail status, got \(reported)")
         }

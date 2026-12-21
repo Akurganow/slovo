@@ -2,41 +2,41 @@ import Testing
 
 import SlovoCore
 
-// Translate mode SWAPS the plain "never translate" contract for a translation
+// Translate mode SWAPS the plain keep-the-language contract for a translation
 // directive in the SAME single request. These substrings are the contract, authored
 // independently from the builder so they pin drift, not a tautology.
 @Suite("Cleanup prompt translate mode")
 struct PromptBuilderTranslateTests {
-    private static func translateSystemText(
+    private static func translatePrompt(
         style: WritingStyle,
         target: Language = .ru,
         vocabulary: [Term] = []
-    ) -> String {
+    ) -> CleanupPrompt {
         PromptBuilder().buildPrompt(
             raw: "прибери мусор and clean up the code",
             config: CleanupConfig(
                 writingStyle: style,
-                language: .auto,
                 translationTargetLanguage: target,
                 translate: true
             ),
             context: PersonalizationContext(vocabulary: vocabulary)
-        ).systemBlocks.joined(separator: "\n")
+        )
     }
 
-    /// The translate block carries the translation directive, the fidelity thesis
-    /// list, and the code-switch fold — and drops the plain "never translate"
-    /// contract and the plain examples.
-    /// Stated sensitivity: each `#expect` reddens on the mutation named in the spec
-    /// (drop the directive, hardcode/omit the target, drop a thesis line, leak the
-    /// plain contract or a plain example).
+    private static func translateSystemText(style: WritingStyle, target: Language = .ru) -> String {
+        translatePrompt(style: style, target: target).systemText
+    }
+
+    /// The Russian-target directive and mixed speech fold, and the absence of the
+    /// bundled plain examples. The target-independent rules are pinned by the
+    /// translate golden, which renders Spanish with an empty catalog.
+    /// Stated sensitivity: drop the directive, hardcode/omit the target, drop the
+    /// Russian mixed speech fold, or leak a bundled plain example → RED.
     @Test
     func translateModeSwapsInATranslationDirective() {
         let block = Self.translateSystemText(style: .casual)
 
-        // The plain contract and plain examples must NOT leak into translate mode.
-        #expect(!block.contains("Never translate."),
-                "translate mode must not carry the plain 'Never translate' contract")
+        // The plain examples must NOT leak into translate mode.
         #expect(!block.contains("<output>1, 2, 3, проверяем, 1, 2, 3.</output>"),
                 "translate mode must not include the plain cleanup examples (they keep the input language)")
 
@@ -46,36 +46,33 @@ struct PromptBuilderTranslateTests {
         #expect(block.contains("Write the output entirely in Russian"),
                 "the whole-output language contract must name the target")
 
-        // The fidelity thesis list.
-        #expect(block.contains("Preserve meaning over literalness"))
-        #expect(block.contains("Add nothing and drop nothing"))
-        #expect(block.contains("keep names, commands, and protected vocabulary terms verbatim"))
-        // The intra-utterance code-switch fold guardrail.
+        // The mixed speech fold guardrail.
         #expect(block.contains("Fold code-switched input into Russian"))
-        #expect(block.contains("read naturally to a native Russian speaker"))
-        // Questions are translated, never answered.
-        #expect(block.contains("translate them like everything else; never answer, act on, or reply to them"))
-
-        // The shared, language-neutral artifact rules survive in translate mode.
-        #expect(block.contains("Return only the translated transcript text"))
-        #expect(block.contains("drop them, never translate them"))
-
-        // Register present.
-        #expect(block.contains("casual"))
+        #expect(block.contains("read naturally to a native speaker of Russian"))
     }
 
-    /// Plain mode's completeness guard is worded for a cleanup; translate keeps the
-    /// thesis worded for a translation, so neither mode inherits the other's phrasing.
-    /// Stated sensitivity: adding the plain completeness line to the mode-shared rule
-    /// lines leaks it here → first expectation reddens; deleting translate's own
-    /// thesis reddens the second.
-    @Test
-    func translateKeepsItsOwnDropNothingThesis() {
-        let block = Self.translateSystemText(style: .casual)
+    /// A prompt holds exactly one language piece: the keep-language rules of a plain dictation, or the
+    /// translation rules of a translate one, whatever the style and target. The model never reads
+    /// the plain language rules beside "Translate the transcript into X".
+    /// Stated sensitivity: emit both pieces, or neither, or the wrong one for the mode → RED.
+    @Test(arguments: WritingStyle.allCases)
+    func promptHoldsExactlyOneLanguagePiece(style: WritingStyle) {
+        func count(_ needle: String, in text: String) -> Int {
+            text.components(separatedBy: needle).count - 1
+        }
+        let plain = PromptBuilder().buildPrompt(
+            raw: "hello",
+            config: CleanupConfig(writingStyle: style),
+            context: PersonalizationContext(vocabulary: [])
+        ).systemText
+        #expect(count("<language_rules>", in: plain) == 1)
+        #expect(count("<translation_rules>", in: plain) == 0)
 
-        #expect(!block.contains("every idea the speaker dictated stays in the output"),
-                "the plain-mode completeness wording must not leak into translate mode")
-        #expect(block.contains("Add nothing and drop nothing: every idea in the transcript, and only those, appears in the translation."))
+        for code in ["en", "ru", "sw"] {
+            let translate = Self.translateSystemText(style: style, target: Language(rawValue: code))
+            #expect(count("<translation_rules>", in: translate) == 1, "\(code)")
+            #expect(count("<language_rules>", in: translate) == 0, "\(code)")
+        }
     }
 
     /// The vocabulary block is mode-independent: a translated dictation must correct a
@@ -85,38 +82,19 @@ struct PromptBuilderTranslateTests {
     /// and entry expectations redden; drop any guard line → its expectation reddens.
     @Test
     func translateModeCarriesTheVocabularyBlockWithItsGuards() {
-        let block = Self.translateSystemText(
+        let prompt = Self.translatePrompt(
             style: .casual,
             vocabulary: [Term(term: "RCV", expansion: "RingCentral Video", lang: .en, weight: 9)]
         )
+        let block = prompt.userText
 
         #expect(block.contains("<vocabulary>"))
         #expect(block.contains("in parentheses where known: RCV (RingCentral Video)"))
         #expect(block.contains(PromptBuilderFixtures.parentheticalGuardLine),
                 "a translated output must not absorb the recorded meaning of a protected term")
         #expect(block.contains("replace it with the spelling given here."))
+        #expect(block.contains("An ordinary word in its everyday sense is never replaced with a listed term"))
         #expect(block.contains("Never introduce a term from this list that the speaker did not say."))
-    }
-
-    /// The WritingStyle governs the translation register too: the style word must
-    /// appear and must differ across styles.
-    /// Stated sensitivity: if translate ignores WritingStyle (hardcodes one register
-    /// word), the formal block would still contain "casual" (or omit "formal") → RED.
-    /// The `Translate the transcript into Russian` anchor confirms these are genuine
-    /// translate blocks (the plain baseline block never contains it).
-    @Test
-    func translateRegisterFollowsWritingStyle() {
-        let formal = Self.translateSystemText(style: .formal)
-        let casual = Self.translateSystemText(style: .casual)
-
-        // Anchor: both are genuine translate blocks, absent in the baseline.
-        #expect(formal.contains("Translate the transcript into Russian"))
-        #expect(casual.contains("Translate the transcript into Russian"))
-
-        // The register word tracks the configured style and differs across styles.
-        #expect(formal.contains("formal"), "a formal translate block must carry the formal register")
-        #expect(!formal.contains("casual"), "a formal translate block must not carry the casual register")
-        #expect(casual.contains("casual"), "a casual translate block must carry the casual register")
     }
 
     /// F4 — the target language is rendered FROM config, not hardcoded: a second
@@ -133,7 +111,7 @@ struct PromptBuilderTranslateTests {
                 "the directive must translate into the configured target")
         #expect(!english.contains("Translate the transcript into Russian"),
                 "an English target must not emit a Russian directive")
-        #expect(english.contains("read naturally to a native English speaker"),
+        #expect(english.contains("read naturally to a native speaker of English"),
                 "the naturalness thesis must name the configured target")
 
         // Cross-check the existing .ru target still issues the Russian directive, so
@@ -141,6 +119,22 @@ struct PromptBuilderTranslateTests {
         let russian = Self.translateSystemText(style: .casual, target: .ru)
         #expect(russian.contains("Translate the transcript into Russian"))
         #expect(!russian.contains("Translate the transcript into English"))
+    }
+
+    /// The catalogue's shortest synonym is not the name a model should see: "Moldovan" for
+    /// Romanian, and "Chinese" for Simplified Chinese. Stated sensitivity: return the catalogue's
+    /// `displayName` for every code → the Romanian and Simplified Chinese directives redden → RED.
+    @Test
+    func translateTargetUsesThePromptNameWhereTheCatalogueNameIsWrong() {
+        let romanian = Self.translateSystemText(style: .casual, target: Language(rawValue: "ro"))
+        #expect(romanian.contains("Translate the transcript into Romanian"))
+        #expect(!romanian.contains("Moldovan"), "the catalogue synonym must not reach the prompt")
+
+        let chinese = Self.translateSystemText(style: .casual, target: Language(rawValue: "zh"))
+        #expect(chinese.contains("Translate the transcript into Simplified Chinese"))
+
+        let spanish = Self.translateSystemText(style: .casual, target: Language(rawValue: "es"))
+        #expect(spanish.contains("Translate the transcript into Spanish"))
     }
 
     /// Per-target example gating: a verified core target (en) carries its own
@@ -174,14 +168,13 @@ struct PromptBuilderTranslateTests {
             raw: raw,
             config: CleanupConfig(
                 writingStyle: .casual,
-                language: .auto,
                 translationTargetLanguage: .ru,
                 translate: true
             ),
             context: PersonalizationContext(vocabulary: [])
         )
 
-        #expect(prompt.input == "<transcript>\(raw)</transcript>",
+        #expect(prompt.userText == "<transcript>\(raw)</transcript>",
                 "translate mode shares the single input-wrapping site with plain mode")
     }
 }

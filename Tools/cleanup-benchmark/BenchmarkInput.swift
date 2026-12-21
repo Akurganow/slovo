@@ -1,15 +1,31 @@
 import Foundation
+import SlovoCore
 
 public enum CleanupBenchmarkSampleLoader {
     private struct FileShape: Decodable {
-        let samples: [CleanupBenchmarkSample]
+        let samples: [CleanupBenchmarkSampleEntry]
     }
 
-    public static func decode(_ data: Data) throws -> [CleanupBenchmarkSample] {
-        if let samples = try? JSONDecoder().decode([CleanupBenchmarkSample].self, from: data) {
-            return samples
+    /// Hands every sample the references of `style`. Refuses duplicate ids: every consumer keys
+    /// runs and references by id. Refuses an empty list too: a run over no samples would print
+    /// an empty report and exit 0. The file shape is told by its first byte, so a sample's own
+    /// error reaches the caller.
+    public static func decode(_ data: Data, style: WritingStyle) throws -> [CleanupBenchmarkSample] {
+        let decoder = JSONDecoder()
+        let body = data.starts(with: [0xEF, 0xBB, 0xBF]) ? data.dropFirst(3) : data
+        let firstByte = body.first { !" \t\r\n".utf8.contains($0) }
+        let entries = firstByte == UInt8(ascii: "[")
+            ? try decoder.decode([CleanupBenchmarkSampleEntry].self, from: data)
+            : try decoder.decode(FileShape.self, from: data).samples
+        let samples = entries.map { $0.sample(style: style) }
+        var seen = Set<String>()
+        if let duplicate = samples.first(where: { !seen.insert($0.id).inserted }) {
+            throw CleanupBenchmarkCommandError.duplicateSampleId(duplicate.id)
         }
-        return try JSONDecoder().decode(FileShape.self, from: data).samples
+        guard !samples.isEmpty else {
+            throw CleanupBenchmarkCommandError.noSamples
+        }
+        return samples
     }
 }
 
@@ -50,8 +66,9 @@ public enum CleanupBenchmarkDefaults {
         .path
 
     public static func samples(
+        style: WritingStyle,
         readDataFile: (String) throws -> Data = { try Data(contentsOf: URL(fileURLWithPath: $0)) }
     ) throws -> [CleanupBenchmarkSample] {
-        try CleanupBenchmarkSampleLoader.decode(readDataFile(defaultSamplesPath))
+        try CleanupBenchmarkSampleLoader.decode(readDataFile(defaultSamplesPath), style: style)
     }
 }

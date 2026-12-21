@@ -4,22 +4,26 @@ import SlovoTestSupport
 
 /// Shared constructors for `WhisperKitTranscriber` streaming-session tests. The
 /// transcriber injects one engine playing both seam roles (ModelLoading +
-/// SpeechStreamingSessionCreating), an audio converter, and a clock; keep-warm 0 makes didFinishUse
-/// release immediately, so release is the observable proof of the lifecycle call.
+/// SpeechStreamingSessionCreating) and an audio converter.
 enum TranscriberFixtures {
     static func makeTranscriber(
         engine: FakeSpeechEngine,
-        converter: FakeAudioConverter = FakeAudioConverter(outcomes: [.samples([0.1])]),
-        keepWarmSeconds: Int? = 0,
-        language: Language = Config.defaults.language,
-        clock: FakeClock = FakeClock(start: 0)
+        converter: FakeAudioConverter = FakeAudioConverter(outcomes: [.samples([0.1])])
     ) -> WhisperKitTranscriber {
-        WhisperKitTranscriber(
-            configuration: .init(keepWarmSeconds: keepWarmSeconds, language: language),
-            engine: engine,
-            converter: converter,
-            clock: clock
-        )
+        WhisperKitTranscriber(engine: engine, converter: converter)
+    }
+
+    /// A transcriber over `engine` with an open session that has been fed one chunk.
+    static func transcriberFedOneChunk(engine: FakeSpeechEngine) async throws -> WhisperKitTranscriber {
+        let transcriber = makeTranscriber(engine: engine)
+        try await transcriber.begin(biasTerms: [], language: .auto)
+        try await transcriber.feed(chunk())
+        return transcriber
+    }
+
+    /// A transcriber over `engine` whose Nth converted chunk holds `sampleCounts[N]` samples.
+    static func makeTranscriber(engine: FakeSpeechEngine, sampleCounts: [Int]) -> WhisperKitTranscriber {
+        makeTranscriber(engine: engine, converter: FakeAudioConverter(outcomes: sampleCounts.map { .samples(samples($0)) }))
     }
 
     /// `count` constant Float samples — a scripted converter output; only the count

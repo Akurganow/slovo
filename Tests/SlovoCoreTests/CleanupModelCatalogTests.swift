@@ -4,14 +4,6 @@ import SlovoCore
 
 @Suite("Cleanup model catalog")
 struct CleanupModelCatalogTests {
-    /// Stated sensitivity: keep model choice stringly typed or omit the default
-    /// model from the provider catalog -> the selectable option lookup goes RED.
-    @Test
-    func defaultsAreBackedByTypedProviderModelOptions() {
-        #expect(CleanupModelCatalog.options.contains { $0.id == Config.defaultOpenRouterModel })
-        #expect(CleanupModelCatalog.options.allSatisfy { !$0.id.isEmpty && !$0.displayName.isEmpty })
-    }
-
     /// Pins the curated shortlist exactly, so a stale or typo'd id surfaces here
     /// instead of as a runtime OpenRouter apiError.
     /// Stated sensitivity: re-adding a retired id, dropping/typo'ing an entry, or
@@ -19,16 +11,14 @@ struct CleanupModelCatalogTests {
     /// variant trips the guard (it would leak chain-of-thought into dictation).
     @Test
     func openRouterCatalogExposesRoutedCloudCandidatesOnly() {
-        let ids = CleanupModelCatalog.options.map(\.id)
+        let ids = CleanupModelCatalog.options(for: .openRouter).map(\.id)
 
         #expect(ids == [
             "openai/gpt-6-luna",
-            "anthropic/claude-haiku-4.5",
-            "google/gemini-3.1-flash-lite",
+            "anthropic/claude-haiku-5.5",
+            "xiaomi/mimo-v2.6-flash",
             "qwen/qwen3.8-flash",
             "deepseek/deepseek-v4.1-flash",
-            "mistralai/mistral-small-2603",
-            "minimax/minimax-m3",
         ])
         #expect(!ids.contains("google/gemini-2.5-flash-lite"),
                 "the retired Gemini id must be gone; a stale id would surface as a runtime OpenRouter apiError")
@@ -48,17 +38,15 @@ struct CleanupModelCatalogTests {
     @Test
     func newModelsAreHumanizedAndExistingNamesUnchanged() {
         for id in [
-            "google/gemini-3.1-flash-lite",
+            "xiaomi/mimo-v2.6-flash",
             "qwen/qwen3.8-flash",
             "deepseek/deepseek-v4.1-flash",
-            "mistralai/mistral-small-2603",
-            "minimax/minimax-m3",
         ] {
             let name = CleanupModelCatalog.displayName(for: id)
             #expect(!name.isEmpty && name != id,
                     "\(id) must carry a curated display name in the existing style; got \(name)")
         }
         #expect(CleanupModelCatalog.displayName(for: "openai/gpt-6-luna") == "GPT-6 Luna")
-        #expect(CleanupModelCatalog.displayName(for: "anthropic/claude-haiku-4.5") == "Claude Haiku 4.5")
+        #expect(CleanupModelCatalog.displayName(for: "anthropic/claude-haiku-5.5") == "Claude Haiku 5.5")
     }
 }

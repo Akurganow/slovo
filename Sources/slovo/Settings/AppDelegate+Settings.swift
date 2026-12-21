@@ -1,19 +1,28 @@
 import AppKit
-import LaunchAtLogin
+import ServiceManagement
 import Settings
 import SlovoCore
 
 extension AppDelegate: SettingsActions {
     func launchAtLoginEnabled() -> Bool {
         // A system-service (SMAppService) read: no pipeline rebuild, no ASR re-warm.
-        LaunchAtLogin.isEnabled
+        SMAppService.mainApp.status == .enabled
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
-        // Registers/unregisters the login item via SMAppService; a pure system-
-        // service write like saveOpenRouterKey() — no pipeline rebuild, no ASR
-        // re-warm.
-        LaunchAtLogin.isEnabled = enabled
+        // A pure system-service write like saveOpenRouterKey(): no pipeline rebuild,
+        // no ASR re-warm. An enabled item is unregistered first, because register()
+        // fails on a registered one (kSMErrorAlreadyRegistered).
+        do {
+            if enabled {
+                if SMAppService.mainApp.status == .enabled { try? SMAppService.mainApp.unregister() }
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            logger.error("launch at login update failed")
+        }
     }
 
     func saveOpenRouterKey(_ key: String) {
@@ -52,19 +61,25 @@ extension AppDelegate: SettingsActions {
         do {
             // No rebuild: vocabulary is re-read from the database at the start of
             // every dictation, so new terms apply on the next one.
-            try composition?.personalization.addVocabulary(records)
+            try personalization?.addVocabulary(records)
         } catch {
             logger.error("vocabulary add failed")
+            flashUserActionFailure()
         }
         store.update { $0.vocabulary = listVocabulary() }
     }
 
     func removeVocabulary(id: Int64) {
         do {
-            try composition?.personalization.removeVocabulary(id: id)
+            try personalization?.removeVocabulary(id: id)
         } catch {
             logger.error("vocabulary remove failed")
+            flashUserActionFailure()
         }
+        store.update { $0.vocabulary = listVocabulary() }
+    }
+
+    func reloadVocabulary() {
         store.update { $0.vocabulary = listVocabulary() }
     }
 
@@ -72,19 +87,26 @@ extension AppDelegate: SettingsActions {
     /// (THIRD-PARTY-NOTICES.md, staged there by the packaging scripts) in the
     /// user's default handler.
     func openAcknowledgements() {
-        guard let url = Bundle.main.url(forResource: "THIRD-PARTY-NOTICES", withExtension: "md") else { return }
-        NSWorkspace.shared.open(url)
+        guard let url = Bundle.main.url(forResource: "THIRD-PARTY-NOTICES", withExtension: "md"),
+              NSWorkspace.shared.open(url) else {
+            flashUserActionFailure()
+            return
+        }
     }
 
     /// The vocabulary mirror's one read of the database, for the seed in
-    /// `startPipeline` and both edits. Not part of `SettingsActions`.
-    func listVocabulary() -> [VocabularyRecord] {
-        do {
-            return try composition?.personalization.allVocabulary() ?? []
-        } catch {
-            logger.error("vocabulary list failed")
-            return []
-        }
+    /// `startPipeline`, both edits and the pane's reload. Not part of `SettingsActions`.
+    func listVocabulary() -> VocabularyList {
+        VocabularyList(reading: personalization.map { database in
+            {
+                do {
+                    return try database.allVocabulary()
+                } catch {
+                    self.logger.error("vocabulary list failed")
+                    throw error
+                }
+            }
+        })
     }
 
     /// Ends a key save or removal: reads key presence back from the provider on both

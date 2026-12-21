@@ -1,4 +1,5 @@
 #!/bin/sh
+# No -e: every stage runs, so one failure never hides another (as Scripts/diagnose.sh does).
 set -u
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -164,6 +165,14 @@ run_swiftlint_analyze() {
     echo "SwiftLint analyze passed on $analyzed_count files; full log: $analyze_log"
 }
 
+# `sgconfig.yml` names Lint/rules/; every rule there is severity `error`, so one
+# finding fails the stage. Stdin is closed so the scan never waits on a pipe.
+ast_grep_scan() {
+    # CI pins the version; a local binary may differ, so the log names it.
+    ast-grep --version || return 1
+    ast-grep scan --report-style short < /dev/null
+}
+
 run_stage "explicit-target-imports" swift_build_resolved \
     --explicit-target-dependency-import-check error
 
@@ -172,6 +181,28 @@ for script in Scripts/*.sh; do
 done
 
 run_stage "plist-lint" plutil -lint Resources/Info.plist slovo.entitlements
+
+# An example file missing a style or holding an empty text would silently render no example for that style.
+prompt_examples_schema() {
+    find Sources/SlovoCore/Resources/PromptExamples -name '*.xml' | sort \
+        | xargs xmllint --noout --schema Lint/schemas/prompt-examples.xsd
+}
+
+run_stage "prompt-examples-schema" prompt_examples_schema
+
+run_stage "ast-grep-scan" ast_grep_scan
+
+# `.jscpd.json` names the scanned paths, and one repeated block or a scan that reads
+# no file fails the stage. `--config` fails when that file is missing, where a bare
+# `jscpd` would scan the root with its defaults and exit 0 on any clone (a run of
+# jscpd 5.4.4).
+jscpd_scan() {
+    # CI pins the version; a local binary may differ, so the log names it.
+    jscpd --version || return 1
+    jscpd --config .jscpd.json
+}
+
+run_stage "jscpd-scan" jscpd_scan
 
 run_stage "swiftlint-strict" swift_package_plugin swiftlint
 run_stage "swiftlint-compiler-log" generate_swiftlint_compiler_log

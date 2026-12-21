@@ -9,7 +9,7 @@ import SlovoTestSupport
 // handle cannot be built otherwise.
 @testable import SlovoCore
 
-// One shared timeline keeps the readiness, cue, delivery, mute, and key-up boundaries
+// One shared timeline keeps the readiness, cue, mute, and key-up boundaries
 // order-sensitive through the real Orchestrator.
 @Suite("Orchestrator sound cues")
 struct OrchestratorSoundCueTests {
@@ -23,10 +23,10 @@ struct OrchestratorSoundCueTests {
         #expect(cues.events.isEmpty, "only AppComposition may set the controller's initial preference; got \(cues.events)")
     }
 
-    /// Sensitivity: mute or resume moved onto the readiness transition,
-    /// `.suspendDelivery` dropped, or mute and resume swapped.
+    /// Sensitivity: the mute moved onto the readiness transition, or the cue not started
+    /// at readiness.
     @Test
-    func readinessSuspendsDeliveryAndDefersMuteUntilTheStartCueEnds() async {
+    func readinessStartsTheStartCueAndDefersMuteUntilItEnds() async {
         let timeline = CueTimeline()
         let transcriber = ControllableTranscriber(timeline: timeline, blocksBegin: true)
         let cues = ControllableCueController(timeline: timeline, blocksStart: true)
@@ -35,21 +35,21 @@ struct OrchestratorSoundCueTests {
         let keyDown = Task { await orchestrator.handle(.startRequested); return await cues.startCueLatch.hasBeenReleased }
         await transcriber.beginLatch.waitUntilArrived()
         #expect(timeline.events == [.sessionBegan, .recorderStarted, .asrBeginEntered],
-                "no cue, suspension, or mute may precede ASR readiness")
+                "no cue or mute may precede ASR readiness")
 
         await transcriber.beginLatch.release()
         await cues.startCueLatch.waitUntilArrived()
         let throughStartCue: [CueTimelineEvent] = [
-            .sessionBegan, .recorderStarted, .asrBeginEntered, .asrBecameReady, .deliverySuspended, .cuePlaybackStarted(.start),
+            .sessionBegan, .recorderStarted, .asrBeginEntered, .asrBecameReady, .cuePlaybackStarted(.start),
         ]
         #expect(timeline.events == throughStartCue,
-                "readiness suspends delivery and starts the cue, and key-down returns while it is still playing")
+                "readiness starts the cue, and key-down returns while it is still playing")
 
         await cues.startCueLatch.release()
         #expect(await keyDown.value == false, "key-down must return while the Start cue is still playing")
         await orchestrator.awaitReadinessCue()
-        #expect(timeline.events == throughStartCue + [.cuePlaybackFinished(.start), .systemMuted, .deliveryResumed],
-                "only the finished cue may mute output, and delivery reopens only after that mute")
+        #expect(timeline.events == throughStartCue + [.cuePlaybackFinished(.start), .systemMuted],
+                "only the finished cue may mute output")
 
         await orchestrator.handle(.cancelRequested)
     }
@@ -62,7 +62,7 @@ struct OrchestratorSoundCueTests {
         let cues = ControllableCueController(timeline: timeline, blocksStart: true)
         let injector = FakeInjector(outcome: .success)
         let orchestrator = Self.makeOrchestrator(
-            timeline: timeline, transcriber: FakeTranscriber(outcome: .success("spoken"), isModelResident: true),
+            timeline: timeline, transcriber: FakeTranscriber(outcome: .success("spoken")),
             cues: cues, recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)), injector: injector
         )
 
@@ -71,7 +71,7 @@ struct OrchestratorSoundCueTests {
             await orchestrator.handle(.stopRequested(.plain))
             await orchestrator.awaitPipelineDrain()
         }
-        let didInsert = await becomesTrue { !injector.calls.isEmpty }
+        let didInsert = await waitUntil { !injector.calls.isEmpty }
 
         #expect(didInsert, "a whole dictation must reach insertion while the Start cue is still playing")
         #expect(!timeline.events.contains(.cuePlaybackFinished(.start)),
@@ -83,9 +83,10 @@ struct OrchestratorSoundCueTests {
     }
 
     /// The deferred mute must not outlive its hold: key-up already restored output.
-    /// Sensitivity: the inert `(.processing, .startCueFinished)` arm acting instead.
+    /// Sensitivity: the inert `(.processing, .startCueFinished)` arm acting instead, or
+    /// `finishReadinessCue` muting without handling `startCueFinished` through the FSM.
     @Test
-    func aStartCueFinishingAfterKeyUpNeitherMutesNorReopensDelivery() async {
+    func aStartCueFinishingAfterKeyUpNeverMutes() async {
         let timeline = CueTimeline()
         let transcriber = ControllableTranscriber(timeline: timeline, blocksFinish: true, finishText: "spoken")
         let cues = ControllableCueController(timeline: timeline, blocksStart: true)
@@ -93,7 +94,7 @@ struct OrchestratorSoundCueTests {
 
         let keyDownReturned = SeamLatch(isBlocking: false)
         Task { await orchestrator.handle(.startRequested); await keyDownReturned.arrive() }
-        #expect(await becomesTrue { await keyDownReturned.hasArrived },
+        #expect(await waitUntil { await keyDownReturned.hasArrived },
                 "key-down must return while the Start cue is still playing")
         await cues.startCueLatch.waitUntilArrived()
         await orchestrator.handle(.stopRequested(.plain))
@@ -103,40 +104,41 @@ struct OrchestratorSoundCueTests {
 
         #expect(stateWhenTheCueEnds == .processing, "the hold must already be over when the cue finishes")
         #expect(timeline.events.contains(.cuePlaybackFinished(.start)),
-                "the cue must really have finished after key-up, or the absences below are vacuous")
+                "the cue must really have finished after key-up, or the absence below is vacuous")
         #expect(!timeline.events.contains(.systemMuted),
                 "a cue finishing after the key-up restore must never mute system output")
-        #expect(!timeline.events.contains(.deliveryResumed), "a cue finishing after key-up must not reopen delivery either")
 
         await transcriber.finishLatch.release()
         await orchestrator.awaitPipelineDrain()
     }
 
-    /// Delivery is open from the first frame, not from the Start boundary.
-    /// Sensitivity: `suspendDelivery()` in `beginCapture` right after `recorder.start()`.
+    /// Recognition hears what the microphone captures from the first frame, while the
+    /// Start cue plays.
+    /// Stated sensitivity: starting the pump only on `startCueFinished`, or a gate on
+    /// delivery during the cue → RED.
     @Test
-    func speechCapturedWhileTheModelLoadsReachesRecognition() async {
+    func speechCapturedBeforeAndDuringTheStartCueReachesRecognition() async {
         let timeline = CueTimeline()
-        let recorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true))
+        let recorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true), chunkCount: 0)
         let transcriber = ControllableTranscriber(timeline: timeline, blocksBegin: true)
         let cues = ControllableCueController(timeline: timeline, blocksStart: true)
         let orchestrator = Self.makeOrchestrator(timeline: timeline, transcriber: transcriber, cues: cues, recorder: recorder)
 
-        let keyDown = Task { await orchestrator.handle(.startRequested); return await cues.startCueLatch.hasBeenReleased }
+        let keyDown = Task { await orchestrator.handle(.startRequested) }
         await transcriber.beginLatch.waitUntilArrived()
         recorder.emitCallback()
-        #expect(recorder.droppedCallbackCount == 0,
-                "capture delivers from its first frame; nothing may withhold it while the model loads")
 
         await transcriber.beginLatch.release()
-        let didFeed = await becomesTrue { timeline.events.contains(.feedEntered) }
+        await cues.startCueLatch.waitUntilArrived()
+        recorder.emitCallback()
+        let didFeedBoth = await waitUntil { transcriber.fedChunkCount == 2 }
 
-        #expect(didFeed, "the frame captured before readiness must reach recognition")
-        #expect(transcriber.fedChunkCount == 1, "exactly that pre-readiness frame; the playing cue resumes no delivery")
+        #expect(didFeedBoth, "the frames captured before and during the Start cue must both reach recognition")
 
-        await orchestrator.handle(.cancelRequested)
         await cues.startCueLatch.release()
-        #expect(await keyDown.value == false, "key-down must return while the Start cue is still playing")
+        await keyDown.value
+        await orchestrator.awaitReadinessCue()
+        await orchestrator.handle(.cancelRequested)
     }
 
     /// No recording ever ended, so a start failure gets Error alone.
@@ -149,8 +151,6 @@ struct OrchestratorSoundCueTests {
         )
         #expect(recorderFailure.cues.playedCues == [.error])
         #expect(recorderFailure.audio.muteCount == 0)
-        #expect(recorderFailure.recorder.deliverySuspendCount == 0)
-        #expect(recorderFailure.recorder.deliveryResumeCount == 0)
         #expect(recorderFailure.state == .idle)
 
         let asrFailure = await Self.runStartFailure(
@@ -159,8 +159,6 @@ struct OrchestratorSoundCueTests {
         )
         #expect(asrFailure.cues.playedCues == [.error])
         #expect(asrFailure.audio.muteCount == 0)
-        #expect(asrFailure.recorder.deliverySuspendCount == 0)
-        #expect(asrFailure.recorder.deliveryResumeCount == 0)
         #expect(asrFailure.recorder.stopCount == 1, "an ASR start failure must close the already-started recorder")
         #expect(asrFailure.state == .idle)
     }
@@ -181,7 +179,7 @@ struct OrchestratorSoundCueTests {
         await orchestrator.awaitReadinessCue()
         await transcriber.feedLatch.waitUntilArrived()
         let stop = Task { await orchestrator.handle(.stopRequested(.plain)) }
-        let queuedEndBeforePumpRelease = await becomesTrue { timeline.events.contains(.cueEnqueued(.end)) }
+        let queuedEndBeforePumpRelease = await waitUntil { timeline.events.contains(.cueEnqueued(.end)) }
 
         #expect(queuedEndBeforePumpRelease,
                 "key-up must close capture, restore output, and queue End while the pump is still blocked")
@@ -206,9 +204,9 @@ struct OrchestratorSoundCueTests {
     func cleanupFailureQueuesEndBeforeError() async {
         let cues = FakeDictationCueController()
         let orchestrator = Self.makeOrchestrator(
-            timeline: CueTimeline(), transcriber: FakeTranscriber(outcome: .success("spoken"), isModelResident: true),
+            timeline: CueTimeline(), transcriber: FakeTranscriber(outcome: .success("spoken")),
             cues: cues, recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            audio: FakeSystemAudioController(muteReturns: mutedState), cleaner: FakeCleaner(outcome: .failure(.offline))
+            audio: FakeSystemAudioController(muteReturns: .fakeDevice42), cleaner: FakeCleaner(outcome: .failure(.transport))
         )
 
         await orchestrator.handle(.startRequested)
@@ -220,31 +218,28 @@ struct OrchestratorSoundCueTests {
                 "key-up ends the recording before cleanup fails; got \(cues.playedCues)")
     }
 
-    /// A release during readiness waits for capture readiness, never for audio, and
-    /// silence still ends a recording.
-    /// Sensitivity: key-up gated on the Start cue; mute at readiness; End dropped from
-    /// the key-up transition.
+    /// A release while the Start cue still plays waits for no audio, and silence still
+    /// ends a recording.
+    /// Stated sensitivity: queueing End before Start; omitting Error after a silent
+    /// transcript; gating key-up on the Start cue; muting output at readiness → RED.
     @Test
     func quickReleaseOnSilenceQueuesStartThenEndThenError() async {
         let timeline = CueTimeline()
-        let transcriber = ControllableTranscriber(timeline: timeline, blocksBegin: true, blocksFinish: true, finishText: "")
+        let transcriber = ControllableTranscriber(timeline: timeline, finishText: "")
         let cues = ControllableCueController(timeline: timeline, blocksStart: true)
         let orchestrator = Self.makeOrchestrator(timeline: timeline, transcriber: transcriber, cues: cues)
 
-        let keyDown = Task { await orchestrator.handle(.startRequested) }
-        await transcriber.beginLatch.waitUntilArrived()
-        let keyUp = Task { await orchestrator.handle(.stopRequested(.plain)) }
-        await transcriber.beginLatch.release()
-        let didStop = await becomesTrue { timeline.events.contains(.recorderStopped) }
+        await orchestrator.handle(.startRequested)
         await cues.startCueLatch.waitUntilArrived()
+        let keyUp = Task { await orchestrator.handle(.stopRequested(.plain)) }
+        let didStop = await waitUntil { timeline.events.contains(.recorderStopped) }
 
         #expect(didStop, "key-up must close capture while the Start cue is still playing")
         #expect(!timeline.events.contains(.systemMuted), "output is muted only by a finished cue, so this hold never mutes")
 
         await cues.startCueLatch.release()
-        await transcriber.finishLatch.release()
-        await keyDown.value
         await keyUp.value
+        await orchestrator.awaitReadinessCue()
         await orchestrator.awaitPipelineDrain()
 
         #expect(timeline.cueOrder == [.start, .end, .error],
@@ -256,13 +251,13 @@ struct OrchestratorSoundCueTests {
         transcriber: any Transcriber
     ) async -> (cues: FakeDictationCueController, audio: FakeSystemAudioController, recorder: FakeAudioRecorder, state: DictationState) {
         let cues = FakeDictationCueController()
-        let audio = FakeSystemAudioController(muteReturns: mutedState)
+        let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
         let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config.defaults,
-            dependencies: Dependencies(
-                transcriber: transcriber, cleaner: FakeCleaner(outcome: .success("HI")),
-                injector: FakeInjector(outcome: .success), personalization: FakePersonalizationSource(terms: []),
-                audio: audio, recorder: recorder, cueController: cues,
+            dependencies: .fakes(
+                transcriber: transcriber,
+                audio: audio,
+                recorder: recorder,
+                cues: cues,
                 log: RedactionSafeLog(subsystem: "slovo", category: "cue-start-failure-test")
             )
         )
@@ -281,37 +276,22 @@ struct OrchestratorSoundCueTests {
         injector: any Injector = FakeInjector(outcome: .success)
     ) -> Orchestrator {
         Orchestrator(
-            dependencies: Dependencies(
-                transcriber: transcriber, cleaner: cleaner, injector: injector,
-                personalization: FakePersonalizationSource(terms: []),
+            dependencies: .fakes(
+                transcriber: transcriber,
+                cleaner: cleaner,
+                injector: injector,
                 audio: audio ?? TimelineAudioController(timeline: timeline),
                 recorder: recorder ?? TimelineRecorder(timeline: timeline),
-                cueController: cues, log: RedactionSafeLog(subsystem: "slovo", category: "cue-orchestrator-test")
-            ),
-            cleanupConfig: Config.defaults.cleanupConfig
+                cues: cues,
+                log: RedactionSafeLog(subsystem: "slovo", category: "cue-orchestrator-test")
+            )
         )
     }
 }
 
-/// The audio state every fake mute returns, so a restore is traceable to its mute.
-private let mutedState = PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-
-/// Yields until the condition holds or the budget runs out. Nothing it waits for needs
-/// a cue to finish, so `false` means the pipeline really stalled — and the caller turns
-/// that into a failed expectation instead of a hung run. The budget is deliberately far
-/// above what progress needs: several of these loops running at once compete for the
-/// cooperative pool, and a starved loop would report a stall that never happened.
-private func becomesTrue(within maxYields: Int = 20_000, _ isSatisfied: @Sendable () async -> Bool) async -> Bool {
-    for _ in 0..<maxYields {
-        if await isSatisfied() { return true }
-        await Task.yield()
-    }
-    return await isSatisfied()
-}
-
 private enum CueTimelineEvent: Equatable, Sendable {
     case sessionBegan, recorderStarted, asrBeginEntered, asrBecameReady
-    case deliverySuspended, deliveryResumed, feedEntered, recorderStopped
+    case feedEntered, recorderStopped
     case systemMuted, systemRestored
     case cuePlaybackStarted(DictationCue), cuePlaybackFinished(DictationCue), cueEnqueued(DictationCue)
 }
@@ -406,7 +386,7 @@ private final class ControllableCueController: DictationCueController {
     func endSession() { isSessionActive.withLock { $0 = false } }
 }
 
-/// Records every delivery boundary; `emitsOnStart` puts a frame in the stream before
+/// Records the capture start and stop; `emitsOnStart` puts a frame in the stream before
 /// ASR is ready.
 private final class TimelineRecorder: AudioRecorder {
     private let timeline: CueTimeline
@@ -425,10 +405,6 @@ private final class TimelineRecorder: AudioRecorder {
         if emitsOnStart { continuation.yield(AudioChunk(buffer: Self.buffer())) }
         return stream
     }
-
-    func suspendDelivery() { timeline.record(.deliverySuspended) }
-
-    func resumeDelivery() { timeline.record(.deliveryResumed) }
 
     func stop() async {
         timeline.record(.recorderStopped)
@@ -451,9 +427,9 @@ private final class TimelineAudioController: SystemAudioController {
 
     init(timeline: CueTimeline) { self.timeline = timeline }
 
-    func muteSystemOutput() throws -> PriorAudioState {
+    func muteSystemOutput() throws -> PriorAudioState? {
         timeline.record(.systemMuted)
-        return mutedState
+        return .fakeDevice42
     }
 
     func restoreSystemOutput(_ state: PriorAudioState) throws { timeline.record(.systemRestored) }
@@ -461,7 +437,6 @@ private final class TimelineAudioController: SystemAudioController {
 
 /// begin, feed, and finish can each be parked, holding the pipeline at one seam.
 private final class ControllableTranscriber: Transcriber {
-    let isModelResident = true
     let beginLatch: SeamLatch
     let feedLatch: SeamLatch
     let finishLatch: SeamLatch
@@ -489,9 +464,7 @@ private final class ControllableTranscriber: Transcriber {
     /// How many captured chunks reached recognition.
     var fedChunkCount: Int { fedChunks.withLock { $0 } }
 
-    func setRecognitionLanguage(_ language: Language) {}
-
-    func begin(biasTerms: [Term]) async throws {
+    func begin(biasTerms: [Term], language: Language) async throws {
         timeline?.record(.asrBeginEntered)
         await beginLatch.arrive()
         if beginFails { throw TranscriptionError.backendUnavailable }

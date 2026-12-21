@@ -1,7 +1,7 @@
 import Testing
 import Synchronization
 
-import SlovoCore
+@testable import SlovoCore
 import SlovoTestSupport
 
 // Translate mode threaded through the REAL running composition
@@ -11,32 +11,22 @@ import SlovoTestSupport
 // path.
 @Suite("Orchestrator translate mode")
 struct OrchestratorTranslateTests {
-    /// Builds Dependencies with the given seam fakes (mic authorized; a pinned
-    /// PriorAudioState for mute/restore), mirroring OrchestratorTests' harness.
     private static func deps(
         cleaner: FakeCleaner,
         injector: FakeInjector,
+        config: Config = Config(),
         statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in }
     ) -> Dependencies {
-        Dependencies(
+        .fakes(
             transcriber: FakeTranscriber(outcome: .success("hi")),
             cleaner: cleaner,
             injector: injector,
-            personalization: FakePersonalizationSource(terms: []),
-            audio: FakeSystemAudioController(
-                muteReturns: PriorAudioState(deviceID: 42, method: .mute, wasAlreadyMuted: false, priorVolumeScalar: nil)
-            ),
-            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true)),
-            cueController: FakeDictationCueController(),
             log: RedactionSafeLog(subsystem: "slovo", category: "orch-translate-test"),
+            settings: FakeSettingsSource(
+                AppState(config: config, isOpenRouterKeyPresent: true).dictationSettings
+            ).provider,
             statusReporter: statusReporter
         )
-    }
-
-    private static func runSession(_ orchestrator: Orchestrator, mode: DictationMode) async {
-        await orchestrator.handle(.startRequested)
-        await orchestrator.handle(.stopRequested(mode))
-        await orchestrator.awaitPipelineDrain()
     }
 
     /// M2 — the latched translate mode reaches the cleanup step and is per-session: a
@@ -54,22 +44,20 @@ struct OrchestratorTranslateTests {
     func translateModeReachesCleanupAndResetsPerSession() async {
         let cleaner = FakeCleaner(outcome: .success("HI"))
         let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(),
             dependencies: Self.deps(cleaner: cleaner, injector: FakeInjector(outcome: .success))
         )
 
-        await Self.runSession(orchestrator, mode: .translate)
+        await orchestrator.dictate(.translate)
         #expect(cleaner.calls.last?.config.translate == true,
                 "a translate-latched session must clean with translate on; got \(String(describing: cleaner.calls.last?.config.translate))")
 
-        await Self.runSession(orchestrator, mode: .plain)
+        await orchestrator.dictate(.plain)
         #expect(cleaner.calls.last?.config.translate == false,
                 "the next plain session must reset translate off; got \(String(describing: cleaner.calls.last?.config.translate))")
     }
 
     /// M3 — in translate mode the persisted target language reaches the cleaner
-    /// alongside the translate flag. The target flows Config→CleanupConfig in both
-    /// modes.
+    /// alongside the translate flag. The target rides in the settings in both modes.
     /// Stated sensitivity: drop the stashed-mode mapping → `translate` stays false →
     /// RED; drop the target from the clean config → `translationTargetLanguage` is
     /// not `.ru` → RED.
@@ -77,11 +65,14 @@ struct OrchestratorTranslateTests {
     func translateModeCarriesTheConfiguredTargetLanguageToTheCleaner() async {
         let cleaner = FakeCleaner(outcome: .success("HI"))
         let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(translationTargetLanguage: .ru),
-            dependencies: Self.deps(cleaner: cleaner, injector: FakeInjector(outcome: .success))
+            dependencies: Self.deps(
+                cleaner: cleaner,
+                injector: FakeInjector(outcome: .success),
+                config: Config(translationTargetLanguage: .ru)
+            )
         )
 
-        await Self.runSession(orchestrator, mode: .translate)
+        await orchestrator.dictate(.translate)
 
         #expect(cleaner.calls.last?.config.translationTargetLanguage == .ru,
                 "the persisted translate target must reach the cleaner; got \(String(describing: cleaner.calls.last?.config.translationTargetLanguage))")
@@ -92,17 +83,16 @@ struct OrchestratorTranslateTests {
     /// A failing cleaner in TRANSLATE mode must degrade exactly like plain mode: the
     /// RAW transcript is inserted and the existing sad-to-fail status is surfaced —
     /// no new status, no swallowed failure, no empty insertion.
-    /// Green now (PassThrough returns the raw transcript regardless of the mode).
+    /// Green now (`FallbackCleaner` returns the raw transcript regardless of the mode).
     /// Stated sensitivity: if the translate path swallowed the cleanup failure or
     /// inserted nothing → the raw-injection assert reddens; if it emitted a different
     /// status → the status assert reddens.
     @Test
     func failingCleanerInTranslateModeDegradesToRawAndReportsSadStatus() async {
         let reported = Mutex<[StatusMessage]>([])
-        let cleaner = FakeCleaner(outcome: .failure(.offline))
+        let cleaner = FakeCleaner(outcome: .failure(.transport))
         let injector = FakeInjector(outcome: .success)
         let orchestrator = PipelineFactory.makeOrchestrator(
-            config: Config(),
             dependencies: Self.deps(
                 cleaner: cleaner,
                 injector: injector,
@@ -110,7 +100,7 @@ struct OrchestratorTranslateTests {
             )
         )
 
-        await Self.runSession(orchestrator, mode: .translate)
+        await orchestrator.dictate(.translate)
 
         #expect(injector.calls.last == "hi",
                 "a failing cleaner in translate mode must still degrade to the RAW transcript; got \(String(describing: injector.calls.last))")

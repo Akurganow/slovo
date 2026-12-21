@@ -10,6 +10,10 @@ public enum DictationMenuItem: Equatable, Sendable {
     /// A disabled informational line warning that macOS also claims the fn key, so
     /// the user can see why an fn hold misbehaves; the argument is the remedy text.
     case fnConflictNotice(String)
+    /// The request for keyboard control: asks macOS for the permission, or opens its
+    /// list in System Settings. Placed under the status line while that line says the
+    /// permission is denied.
+    case keyboardControlRequest
     /// The disabled second idle line, naming what the translate key does. It is its
     /// own case rather than more text on `status`: that row is retitled at runtime
     /// ("Recording"), which would wipe a shared line.
@@ -45,7 +49,7 @@ public enum DictationMenuItem: Equatable, Sendable {
     /// and the choice in state through their own listener, so a device event never
     /// rebuilds the menu.
     case microphone
-    /// The mute-while-dictating switch; the argument is the current setting so the
+    /// The Mute Audio While Dictating switch; the argument is the current setting so the
     /// builder renders the checkmark.
     case muteWhileDictating(isOn: Bool)
     /// Audible dictation boundaries and failures; adjacent to Mute because both
@@ -75,24 +79,27 @@ public struct DictationMenuCleanupConfiguration: Equatable, Sendable {
     }
 }
 
-/// The two header rows that follow live state rather than configuration: the status
-/// line the user is looking at, and whether macOS also claims the fn key. One value
-/// keeps `items` at five parameters.
+/// The header rows that follow live state rather than configuration: the status
+/// line the user is looking at, whether macOS also claims the fn key, and whether
+/// the line offers the keyboard control request. One value keeps `items` at five
+/// parameters.
 public struct DictationMenuRows: Equatable, Sendable {
     public let statusLine: String
     public let isFnKeySystemAssigned: Bool
+    public let offersKeyboardControlRequest: Bool
 
-    public init(statusLine: String, isFnKeySystemAssigned: Bool) {
+    public init(statusLine: String, isFnKeySystemAssigned: Bool, offersKeyboardControlRequest: Bool) {
         self.statusLine = statusLine
         self.isFnKeySystemAssigned = isFnKeySystemAssigned
+        self.offersKeyboardControlRequest = offersKeyboardControlRequest
     }
 }
 
 /// Builds the ordered dropdown model from the current configuration.
 public enum DictationMenu {
     /// The dropdown's top-level items in display order, grouped by role so each part
-    /// reads where it is expected: the header (the status line, and the fn conflict
-    /// notice when it applies), then the untitled cleanup block (see
+    /// reads where it is expected: the header (the status line, then the keyboard
+    /// control request and the fn conflict notice when each applies), then the untitled cleanup block (see
     /// `cleanupBlock`), the vocabulary block (Add Vocabulary, the Microphone submenu,
     /// then the availability-independent Mute and Sound Cues switches), and the bottom section
     /// holding Settings, then About, then Quit — each group fenced by a separator.
@@ -105,9 +112,9 @@ public enum DictationMenu {
         playsDictationSoundCues: Bool,
         rows: DictationMenuRows
     ) -> [DictationMenuItem] {
-        let header: [DictationMenuItem] = [
-            .status(rows.statusLine),
-        ] + fnConflictNotice(hotkeys: hotkeys, isFnKeySystemAssigned: rows.isFnKeySystemAssigned) + [
+        let notices = keyboardControlRequest(offered: rows.offersKeyboardControlRequest)
+            + fnConflictNotice(hotkeys: hotkeys, isFnKeySystemAssigned: rows.isFnKeySystemAssigned)
+        let header: [DictationMenuItem] = [.status(rows.statusLine)] + notices + [
             .translateHint(translateHintLine(hotkeys: hotkeys)),
         ]
         let rest: [DictationMenuItem] = [
@@ -154,6 +161,10 @@ public enum DictationMenu {
     /// needs the text even on a build where the notice starts out absent.
     public static let fnConflictRemedy =
         "fn also triggers a macOS action — set “Press 🌐 key to” to “Do Nothing” in System Settings ▸ Keyboard"
+
+    private static func keyboardControlRequest(offered: Bool) -> [DictationMenuItem] {
+        offered ? [.keyboardControlRequest] : []
+    }
 
     /// The header's conflict warning, present only when an fn hold — in either role —
     /// meets a macOS assignment of the same key, the case where the hold fires the

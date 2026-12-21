@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:best-practices"
+  ],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Release binaries pinned by version and SHA-256 in the Swift workflow: ast-grep and jscpd",
+      "managerFilePatterns": ["/^\\.github/workflows/swift\\.yml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\n\\s+[A-Z_]+_VERSION: (?<currentValue>\\S+)\\n\\s+[A-Z_]+_SHA256: (?<currentDigest>[a-f0-9]{64})"
+      ]
+    }
+  ]
+}

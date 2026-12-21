@@ -1,0 +1,12 @@
+# Git hooks for contributors. `lefthook install` turns them on in a clone
+# (CONTRIBUTING.md, "Development Setup").
+pre-commit:
+  jobs:
+    - name: jscpd
+      # The jscpd-scan stage of Scripts/lint.sh, the same command. It scans the
+      # working tree, unstaged and untracked files included, and CI's run of
+      # that stage is the gate. A glob with no file template in `run` filters
+      # the staged files and skips the job when none is left (lefthook
+      # documentation, docs/configuration/glob.md, tag v2.3.3).
+      glob: "*.swift"
+      run: jscpd --config .jscpd.json

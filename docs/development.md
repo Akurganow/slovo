@@ -2,11 +2,9 @@
 
 ## Requirements
 
-- Apple Silicon Mac.
-- Xcode 26.4 or newer, the first release carrying the Swift 6.3 toolchain, which
-  needs macOS 26.2 or newer on the build machine. The shipped app runs on
-  macOS 15 (Sequoia) or newer.
-- Swift Package Manager.
+The toolchain and build-machine requirements are in
+[CONTRIBUTING.md](../CONTRIBUTING.md), "Development Setup". The release build runs on
+macOS 15 (Sequoia) or newer.
 
 ## Build
 
@@ -24,8 +22,8 @@ SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)" \
 The development run script rebuilds the `slovo` product, stages
 `.build/dev-run/Slovo.app`, signs it with a stable local code-signing identity
 and the app entitlements, opens the menu-bar app, and verifies that the `slovo`
-process is running. Stable signing is required for macOS TCC permission
-persistence. The script signs with `SIGNING_IDENTITY` when it is set, and
+process runs from the staged bundle. Stable signing is required for macOS TCC
+permission persistence. The script signs with `SIGNING_IDENTITY` when it is set, and
 otherwise with the keychain's code-signing identity when exactly one is
 valid. Failing both, it signs ad-hoc when `ALLOW_AD_HOC_SIGNING=1` is set,
 and otherwise stops with a hint to set one of the two variables. Ad-hoc
@@ -43,22 +41,20 @@ Use focused tests while iterating:
 swift test --filter AppShellPackagingTests --disable-automatic-resolution
 ```
 
-## Full Gate
+## Gate
 
-Run the full gate locally when you want it before pushing:
+When you want a pre-check before pushing, run `Scripts/diagnose.sh`, the gate's first command:
 
 ```sh
 Scripts/diagnose.sh
 ```
 
-The gate runs build, tests, a cleanup-benchmark CLI smoke check, and strict
-lint as separate stages. This keeps one failure from hiding another. CI runs
+`Scripts/diagnose.sh` runs build, tests, a cleanup-benchmark CLI smoke check,
+and strict lint as separate stages. This keeps one failure from hiding another. CI runs
 this same script ([swift.yml](../.github/workflows/swift.yml)) on every pull
 request into `main`, and on every release and dev build: the same stages, on a
 GitHub macOS runner.
-That run is the pull-request gate; a local run adds only the tests that skip
-whenever `CI` is set — the ones that need a real NSSpellChecker or real Text
-Input Sources.
+That run is the gate; a local run is a pre-check.
 
 ## Lint And Static Checks
 
@@ -71,25 +67,32 @@ The lint script runs:
 - explicit target dependency import checks
 - shell syntax checks
 - plist and entitlements linting
-- strict SwiftLint, including the `custom_rules` that fence generator
-  residue (catalogue: `.agents/rules/text-residue.md`)
+- the ast-grep scan: every rule in the directory `sgconfig.yml` names
+  (`Lint/rules/`) fences a construct with no legitimate reading here, such as
+  generator residue (catalogue: `.agents/rules/text-residue.md`) or a banned
+  call. Each rule's `message` states the harm and the fix, and one finding
+  fails the stage
+- the jscpd scan: one clone under a path `.jscpd.json` names fails the stage.
+  `.agents/rules/verification.md`, the `jscpd-scan` row, says what a clone is
+- strict SwiftLint
 - SwiftLint analyzer checks over `Sources/` and `Tools/`, backed by a
   compiler log. The log must carry a `swiftc` invocation for every module
   the analyzer reads, and SwiftPM logs only what it actually compiles, so the
   stage touches those sources first to force their modules to rebuild
-  (dependencies stay warm), then fails outright if the log still holds no
-  invocation. `Tests/` is not analyzed: SourceKit crashes expanding the
-  Swift Testing macros when it type-checks a test file for the analyzer
+  (dependencies stay warm). The analyzer stage then fails when SwiftLint reads a
+  different number of files than it was given. `Tests/` is not analyzed:
+  SourceKit crashes expanding the Swift Testing macros when it type-checks a
+  test file for the analyzer
 
 ## Gate Self-Test
 
-The gate has an intentional red-path check:
+The gate has an intentional red-path check, run by CI as the gate's second command:
 
 ```sh
-SLOVO_GATE_SELFTEST=red swift test --disable-automatic-resolution
+SLOVO_GATE_SELFTEST=red swift test --disable-automatic-resolution --filter gateGoesRedWhenSelfTestArmed
 ```
 
-This command is expected to fail. It proves the gate can go red when armed.
+The run must exit non-zero. That proves the gate can go red when armed.
 
 ## Cleanup Benchmark
 
@@ -112,27 +115,42 @@ invoke `swift run slovo-cleanup-benchmark` with the same `--providers` /
 
 The benchmark reads API keys from environment variables or the optional env file,
 not from Keychain. It prints aggregate latency, quality counts, and optional
-failure-code counts only; transcripts and cleaned output stay out of the report.
+failure-code counts only; transcripts and cleanup answers stay out of the report.
 OpenRouter candidates require `OPENROUTER_API_KEY`; `passthrough` is the local
 baseline and does not read network credentials.
 
 See [cleanup-benchmark.md](references/cleanup-benchmark.md) for sample-file
 format and benchmark reporting notes.
 
-## Packaging
+## Speech Test Corpus
 
-Published releases are fully automated (see [release-ci.md](release-ci.md)); this
-local packaging is only for verifying a build before it is merged.
-
-Packaging runs in two phases (`app`, then `dmg`); use a stable signing identity:
+A corpus of synthetic speech is published for recognition checks: dictation-style
+phrases in several languages, many of them mixed speech. It lives
+outside Git, as the OCI artifact `ghcr.io/akurganow/slovo-corpus`, and anyone can download it without signing in.
+Install [ORAS](https://oras.land/docs/installation) (docs version 1.3), then
+download the corpus into the ignored `tmp/` folder, check it and unpack it:
 
 ```sh
-SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)" Scripts/sign-and-notarize.sh app
+oras pull ghcr.io/akurganow/slovo-corpus:1 -o tmp/speech-corpus
+(cd tmp/speech-corpus && shasum -a 256 -c SHA256SUMS && for t in *.tar; do tar -xf "$t"; done)
 ```
 
-The script refuses ad-hoc signing unless `ALLOW_AD_HOC_SIGNING=1` is set. See
-[release-checklist.md](release-checklist.md) for the full flow; stapling the
-notarization ticket is the only manual step.
+`meta.tar` holds the corpus `README.md`, which lists the languages, voices and
+manifest fields, the license and how to credit the corpus. It also says which
+clips have unreliable onsets (`split_method` `aligned`). Keep them out of onset
+or timing tests. Each other tar holds one provider's clips, so unpack only the
+ones you need.
+
+A tag can be moved, so record the `Digest:` line `oras pull` prints and pull by
+digest (`ghcr.io/akurganow/slovo-corpus@sha256:<digest>`) to get the exact
+corpus you tested against. Never commit the audio.
+
+## Packaging
+
+Releases are automated from `main`; see [docs/release-ci.md](release-ci.md).
+Local packaging, ad-hoc signing included, is in
+[docs/release-checklist.md](release-checklist.md), "Verify packaging before
+merge (optional, local)".
 
 ## Repository Hygiene
 
@@ -168,14 +186,17 @@ tap, verify on a real keyboard:
   release even though Left ⌥ still holds the ⌥ bit (the recording glyph leaves
   the recording state and the dictated text inserts), never staying stuck
   recording.
-- **Retired Right ⌃:** an install that had Right ⌃ selected resets to defaults on
-  first launch of this build, so the trigger reads fn.
+- **Retired Right ⌃:** an install that had Right ⌃ selected loads with the trigger
+  at fn and the other settings kept; a translate key stored as fn then collides,
+  so both keys return to their defaults.
 - **Interrupt:** hold the selected modifier and press another key mid-hold
   (e.g. Right ⌘ then C) — dictation is cancelled silently (nothing inserted, no
   error, menu-bar glyph returns to idle) and the real shortcut still fires.
 - **Live change:** switch the key in Settings → General while idle — the new key works
   on the next dictation with no "Preparing Speech Model" pulse.
-- **Translate key, additional (the default):** hold the push-to-talk key and press
+- **Change during a hold:** hold the push-to-talk key and switch it in Settings with the
+  mouse, then release — recording ends on that release, and the new key works next.
+- **Translate Key, additional (the default):** hold the push-to-talk key and press
   the translate key (⌃ by default) at any point before releasing — the dictation is
   translated into the configured target (menu bar / Settings → Cleanup), and the
   menu-bar recording glyph switches to Pokoji `Ⱂ` live, at that moment; a hold
@@ -185,7 +206,7 @@ tap, verify on a real keyboard:
   start. With a sided ⌘/⌥/⇧ as the translate key the same sequence does NOT
   translate: only its press during the hold is visible to Slovo, which is what the
   README and AGENTS.md say.
-- **Translate key, standalone:** turn "Use as additional key" off in Settings →
+- **Translate Key, standalone:** turn "Use as Additional Key" off in Settings →
   General, then hold the translate key alone — it dictates and always translates,
   showing `Ⱂ` from key-down, while the push-to-talk key still dictates plainly.
 - **Two keys, one pool:** in Settings → General the key selected in one picker
@@ -215,20 +236,23 @@ not exercised in CI. After changing them, verify by hand:
 ## Manual auto-update checks (release-only)
 
 The silent Sparkle pipeline is not exercised in CI (out-of-process installer,
-real signatures). Before the FIRST Sparkle-enabled release ships, verify by hand
-on the dev Mac:
+real signatures). After a change to the update path, verify by hand:
 
 - **Silent update:** install a previous release build into `/Applications`,
   publish a newer test release, then launch the old build. Within the hourly
   window it downloads silently — no window, no notification — and the dropdown's
   always-visible update row shows "Checking…" during the check, "Downloading
-  v<next>", then the hybrid "Update ready — v<next>" row (grey status line;
+  v<next>", then the hybrid "Update Ready — v<next>" row (grey status line;
   "Restart" in white under highlight), while the resting menu-bar glyph switches
   to Nash "Ⱀ" (U+2C10).
+- **Failed check and busy updater:** with the network off, a check ends on the
+  grey "Update Check Failed" row ("Check for Updates…" in white under highlight)
+  that stays until the next check starts. While the updater cannot check, the
+  "Check for Updates…" and "Update Check Failed" rows are greyed out and do nothing.
 - **Both apply paths:** clicking **Restart** installs and relaunches into the new
   version; ignoring it and Quitting normally installs on the way out, so the next
   launch is the new version. The app never restarts on its own.
-- **Toggle off:** with Settings → General "Automatically install updates" off, no
+- **Toggle off:** with Settings → General "Automatically Install Updates" off, no
   scheduled appcast fetch and no download happen on their own; the menu-bar
   "Check for Updates…" row still runs a check, but only when clicked.
 - **Mandatory negative Team-ID check (before the first release):** feed the
@@ -239,7 +263,7 @@ on the dev Mac:
 
 ## Manual macOS 15 floor check (oldest-OS-only)
 
-The test gate never runs on the floor: the Swift 6.3 toolchain is Xcode 26.4 or
+The gate never runs on the floor: the Swift 6.3 toolchain is Xcode 26.4 or
 newer, which does not install below macOS 26.2, so every CI runner and dev Mac is
 newer than the oldest OS the app claims to support. No amount of green CI proves
 the binary still launches on macOS 15.
@@ -248,7 +272,7 @@ the binary still launches on macOS 15.
 
 **Trigger:** before shipping a release that touches the floor — a change to the
 deployment target in `Package.swift`, to `LSMinimumSystemVersion`, to the actool
-`--minimum-deployment-target` flags in the packaging scripts, or adoption of a
+`--minimum-deployment-target` flag in `Scripts/app-bundle.sh`, or adoption of a
 system API newer than the floor.
 
 **Procedure:** package a signed build (`Scripts/sign-and-notarize.sh app`), copy
@@ -257,7 +281,7 @@ the resulting `Slovo.app` to a Mac running macOS 15 (Sequoia), and verify:
 - **Launch:** the app starts with no dyld or missing-symbol error, and its glyph
   appears in the menu bar.
 - **One full dictation round:** hold the push-to-talk key, speak, release — the
-  cleaned text lands in the frontmost app.
+  cleanup answer lands in the frontmost app.
 - **Update check:** the dropdown's "Check for Updates…" row completes and reports
   a result instead of an error.
 

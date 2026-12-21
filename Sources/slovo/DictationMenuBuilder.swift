@@ -22,16 +22,16 @@ struct DictationMenuBuilder {
         // translate submenu and the no-key toggle that this builder disables.
         menu.autoenablesItems = false
         // The status dropdown is its own menu delegate: the hybrid update row needs
-        // the willHighlight swap and the menuWillOpen re-sync.
+        // the willHighlight swap and the menuNeedsUpdate re-sync.
         menu.delegate = target
         // Each build owns its rows: drop the previous menu's notice so a key change
         // away from fn cannot leave the open-time re-sync holding a row that is no
         // longer in any menu.
         target.fnConflictMenuItem = nil
+        target.keyboardControlRequestMenuItem = nil
         var statusItem = NSMenuItem()
         // The config arguments exceed the strict 160-char line, so the call
-        // is multiline per multiline_arguments_brackets; the source guards assert the
-        // call token and the threaded configuration separately.
+        // is multiline per multiline_arguments_brackets.
         for item in DictationMenu.items(
             hotkeys: hotkeys,
             cleanup: DictationMenuCleanupConfiguration(
@@ -43,7 +43,7 @@ struct DictationMenuBuilder {
             playsDictationSoundCues: input.playsDictationSoundCues,
             rows: rows
         ) {
-            if let entry = render(item, into: menu, hotkeys: hotkeys, modelOptions: input.cleanupModelSelection.options) {
+            if let entry = render(item, into: menu, input: input) {
                 statusItem = entry
             }
         }
@@ -52,23 +52,25 @@ struct DictationMenuBuilder {
 
     /// Adds one item to the menu and returns the status row, which `make` hands back.
     /// Holds the per-item switch so `make` stays within `function_body_length`.
-    private func render(
-        _ item: DictationMenuItem, into menu: NSMenu, hotkeys: HotkeyConfiguration, modelOptions: [CleanupModelOption]
-    ) -> NSMenuItem? {
+    private func render(_ item: DictationMenuItem, into menu: NSMenu, input: DictationMenuInput) -> NSMenuItem? {
+        let hotkeys = input.hotkeyConfiguration
         var statusItem: NSMenuItem?
         switch item {
         case .status(let title):
-            // Header order, pinned by menuBuilderKeepsTheHeaderRowOrder: status
-            // line, then the fn-conflict notice claiming its slot while hidden —
-            // directly under the line whose key it warns about. The update row is
-            // appended after the translate hint instead, so the two key hints stay
-            // adjacent and nothing splits them.
+            // Header order, pinned by headerRowsKeepTheirOrder: the status line,
+            // then the keyboard control request under the denial it answers, then
+            // the fn-conflict notice under the line whose key it warns about. Both
+            // claim their slots while hidden. The update row is appended after the
+            // translate hint instead, so the two key hints stay adjacent.
             let entry = disabled(title)
             statusItem = entry
             menu.addItem(entry)
-            if hotkeys.usesFnKey {
-                menu.addItem(makeFnConflictItem())
-            }
+            menu.addItem(makeKeyboardControlRequestItem())
+            if hotkeys.usesFnKey { menu.addItem(makeFnConflictItem()) }
+        case .keyboardControlRequest:
+            // The model's build-time verdict reveals the row; the status listener
+            // follows the line between rebuilds.
+            target.keyboardControlRequestMenuItem?.isHidden = false
         case .fnConflictNotice(let text):
             // The model's build-time verdict seeds the row; every later open
             // re-syncs it from the live system setting.
@@ -84,7 +86,7 @@ struct DictationMenuBuilder {
         case .cleanupModel(let modelId, let enabled):
             let entry = target.modelMenu(
                 title: "Cleanup Model: \(CleanupModelCatalog.displayName(for: modelId))",
-                options: modelOptions,
+                options: input.cleanupModelSelection.options,
                 selectedModel: modelId
             )
             // Grayed but visible when cleanup is off with a key present: there is
@@ -110,7 +112,9 @@ struct DictationMenuBuilder {
             entry.state = isOn ? .on : .off
             menu.addItem(entry)
         case .addVocabulary:
-            menu.addItem(target.actionItem("Add Vocabulary…", #selector(AppDelegate.showVocabularyQuickAdd)))
+            let entry = target.actionItem("Add Vocabulary…", #selector(AppDelegate.showVocabularyQuickAdd))
+            entry.isEnabled = input.isVocabularyEditable
+            menu.addItem(entry)
         case .microphone:
             // The submenu's rows are the renderer's; the item keeps one submenu object
             // so an open dropdown keeps its item.
@@ -167,6 +171,16 @@ struct DictationMenuBuilder {
         let item = disabled(DictationMenu.fnConflictRemedy)
         item.isHidden = true
         target.fnConflictMenuItem = item
+        return item
+    }
+
+    /// The one persistent keyboard control request row, directly under the status line
+    /// that names the denial. It starts hidden, so the status listener can reveal it on
+    /// a build made before the denial.
+    private func makeKeyboardControlRequestItem() -> NSMenuItem {
+        let item = target.actionItem(AppDelegate.keyboardControlRequestTitle, #selector(AppDelegate.openAccessibilitySettings))
+        item.isHidden = true
+        target.keyboardControlRequestMenuItem = item
         return item
     }
 

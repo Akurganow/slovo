@@ -70,7 +70,7 @@ struct AppStoreTests {
         store.listen(\.config.mutesSystemAudioWhileDictating) { delivered.append($0) }
         store.update { $0.config.writingStyle = .formal }
         store.update { $0.config.mutesSystemAudioWhileDictating = false }
-        store.update { $0.config.useSpellCheckHints = false }
+        store.update { $0.config.usesVocabularyBias = true }
         store.update { $0.config.mutesSystemAudioWhileDictating = true }
         #expect(delivered == [false, true], "a slice subscriber runs once per distinct value and never for another field")
     }

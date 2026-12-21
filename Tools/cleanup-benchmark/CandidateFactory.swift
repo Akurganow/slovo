@@ -11,25 +11,29 @@ public enum CleanupBenchmarkCandidateFactory {
             let keyProvider = StaticCleanupKeyProvider(
                 key: try key("OPENROUTER_API_KEY", in: environment)
             )
-            return CleanupBenchmarkCandidate(
-                provider: spec.provider.rawValue,
-                model: spec.model,
-                cleaner: OpenRouterCleaner(
-                    session: .shared,
-                    keyProvider: keyProvider,
-                    promptBuilder: PromptBuilder()
-                )
+            let cleaner = CleanupRoute(
+                providers: CleanupProviders(openRouterKeys: keyProvider),
+                promptBuilder: PromptBuilder()
             )
+            return CleanupBenchmarkCandidate(
+                provider: spec.provider.rawValue, model: spec.model, lane: spec.lane, width: spec.width
+            ) { raw, config, context, hints in
+                var config = config
+                config.provider = .openRouter
+                let cleaned = try await cleaner.cleanReportingCost(raw, config: config, context: context, hints: hints)
+                return CleanupBenchmarkCleaned(text: cleaned.text, costUSD: cleaned.costUSD)
+            }
         case .passThrough:
+            // No request is made, so the cost is known: nothing.
             return CleanupBenchmarkCandidate(
-                provider: spec.provider.rawValue,
-                model: spec.model,
-                cleaner: PassThrough()
-            )
+                provider: spec.provider.rawValue, model: spec.model, lane: spec.lane, width: spec.width
+            ) { raw, config, context, _ in
+                CleanupBenchmarkCleaned(text: try await PassThrough().clean(raw, config: config, context: context), costUSD: 0)
+            }
         }
     }
 
-    private static func key(_ name: String, in environment: [String: String]) throws -> String {
+    public static func key(_ name: String, in environment: [String: String]) throws -> String {
         guard let key = environment[name]?.trimmingCharacters(in: .whitespacesAndNewlines),
               !key.isEmpty
         else {

@@ -1,14 +1,11 @@
 # Spec 2026-08-26 rev 3 — key-scoped cleanup models
 
-Status: **spec, approved directions; implementation not started.** Rev 2
-incorporated the first independent adversarial review (verdict REWORK on
-rev 1); the two judgment calls it introduced were decided by the owner (§9).
-Rev 3 incorporates a second independent review of rev 2 (verdict APPROVE WITH
-CHANGES): fetch generations replace the ambiguous coalescing rule (K4), the
-transition logic moves into a testable SlovoCore reducer (K11), and the K2/K3
-edge cases it caught are closed. No owner decision is reopened. The research phase is done (live
-verification 2026-08-26 with an unrestricted key and an org-restricted key).
-Part B (the market refresh of the catalog
+Status: **implemented; kept as the design record.** `docs/architecture.md`, "App
+State", supersedes K11's command list: the reducer returns state only, and the
+fetch is the `pendingFetch` selector with a subscriber. `setCleanupModel`,
+`pushEffectiveCleanupConfig`, `installStatusMenu` and `CleanupAvailabilityModel`
+are not in the tree. The current occasions of the key-scope request are in
+`docs/privacy.md`, "Cloud Cleanup". Part B (the market refresh of the catalog
 itself) landed as a separate, benchmark-driven change — see §8.
 
 ## 1. Problem
@@ -58,7 +55,7 @@ One new piece of state in the app funnel, beside cleanup availability:
 CleanupModelScope = .unknown | .known(Set<String>)   // ids from /models/user
 ```
 
-`.unknown` covers: no fetch yet, no key, cleanup effectively off, fetch failed
+`.unknown` covers: no fetch yet, no key, raw mode, fetch failed
 (offline / non-200 / decode). Fail open (K5).
 
 ### K2 — one pure derivation
@@ -187,11 +184,10 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
   key — keeps its "zero network requests" promise to the letter: no fetch
   fires there (availability gates K4a/K4b). The fetch is asynchronous and
   can never block or delay pipeline readiness. This deliberately AMENDS the
-  pinned launch invariant "launch must not read the Keychain secret"
-  (`AppRuntimeSourceGuardTests.readyPipelineDoesNotRequireCleanupKeyBeforeHotkeyStart`):
-  the amended invariant is "nothing before hotkey start reads the Keychain
-  secret; the post-start scope fetch may" — the guard test is updated in the
-  same change to pin the new boundary, never silently outgrown. Owner-approved
+  launch invariant "launch must not read the Keychain secret". The amended
+  invariant is "nothing before hotkey start reads the Keychain secret; the
+  post-start scope fetch may". `.agents/rules/review-contracts-cleanup.md`,
+  "Cleanup wiring", holds it. Owner-approved
   2026-08-26 (§9), with the Keychain-prompt acceptance check it carries.
 
 - **K11** The transition logic — reset-first, fetch generations,
@@ -200,10 +196,10 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
   `(state, event) → (state, [command])`, effects as data (directive 4). The
   app funnel's only role is executing emitted commands (run the fetch, push
   the effective config, rebuild the menu) and feeding completions back as
-  events. This is what makes §6's behavioral tests real: no test target
-  links `Sources/slovo`, so any invariant left in `AppDelegate` would
-  silently degrade to a string-scanning source guard —
-  `CleanupAvailabilityModel` in SlovoCore is the existing precedent.
+  events. This is what makes §6's behavioral tests real: an invariant left in
+  `AppDelegate` is tested only through the app delegate, a heavier point than a
+  pure reducer —
+  `CleanupAvailabilityModel` in SlovoCore is the existing example.
 
 ### Components
 
@@ -229,7 +225,7 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
 - No browsing of the key's full model list; the catalog stays curated.
 - No persisted scope, no TTL/refresh timers beyond K4's triggers.
 - No parsing of error message text; no new error UI beyond existing patterns.
-- No network activity while cleanup is effectively off (K10).
+- No network activity in raw mode (K10).
 - No changes to `StatusMessage`, the FSM, or cue/glyph behavior.
 
 ## 6. Verification plan (Cynefin-gated)
@@ -263,7 +259,8 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
   reducer and fetcher — a silently persisted scope must redden.
 - K7: the positively-anchored logging guard described in K7.
 - K10: fetch is gated on availability `.on` and ordered strictly after
-  hotkey start; the amended launch guard pins the new boundary.
+  hotkey start; the entry in `.agents/rules/review-contracts-cleanup.md`,
+  "Cleanup wiring", holds the new boundary.
 - Source guards updated deliberately: `SettingsSurfaceSourceGuardTests`,
   `AppRuntimeSourceGuardTests` (both the catalog assertion AND the launch
   key-laziness guard), `AppShellPackagingTests`.
@@ -272,7 +269,7 @@ transcript."` ("may", not "will": the cache D3 tolerates can be stale).
 - Request shape of the fetcher: one live call per key kind (already evidenced
   by the 2026-08-26 run; re-verify once against the built fetcher).
 
-Full gates before integration: `Scripts/diagnose.sh`; owner hand-check via
+Before integration, as a pre-check: `Scripts/diagnose.sh`, the gate's first command; the owner's check via
 `SIGNING_IDENTITY=… Scripts/build_and_run.sh --verify` per the standing
 directives. Docs in the same change (pre-PR checklist): the privacy note —
 the scope fetch sends the API key and NO user content, and fires only while
@@ -290,7 +287,7 @@ so the standing brief never contradicts the shipped behavior.
   the effective model; Settings selects it and captions "Your key can't use
   <stored model> — using <default model>."; the menu shows "Cleanup Model:
   <default model>". If the org budget is exhausted, cleanup still fails
-  403 → raw text inserted with glyph+cue, as product intent dictates — but no
+  403 → raw transcript inserted with glyph+cue, as product intent dictates — but no
   longer *because of a model we offered and shouldn't have*.
 - Swap to an unrestricted key: key save resets scope, refetches; the hidden
   models return and the stored choice revives untouched (K1).
@@ -304,7 +301,9 @@ DeepSeek V4.1 Flash replaced DeepSeek V4 Flash, and Qwen3.8 Flash replaced
 Qwen3.6 Flash. A stored replaced id now
 moves to the newer release of the same line, not to the default. The
 candidates, the benchmark runs and the reasons each successor was taken or
-left are in `docs/references/cleanup-benchmark.md`.
+left were recorded in `docs/references/cleanup-benchmark.md`, sections
+"Latest Live Snapshot" and "Catalog refresh of 2026-09-27", which commit
+`8dd82da` still holds.
 
 ## 9. Owner decisions on the rev 2 judgment calls (2026-08-26)
 

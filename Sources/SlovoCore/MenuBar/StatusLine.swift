@@ -7,6 +7,20 @@ public enum StatusLine: Equatable, Sendable {
     case processing
     case message(StatusMessage)
 
+    /// Whether the line shows a persistent notice, which stays until the next
+    /// dictation starts. A later flash's reset reads this from the line on screen,
+    /// so a no-speech flash after a failed mute does not wipe "Sound Not Muted".
+    public var isPersistentNotice: Bool {
+        if case .message(let message) = self { return message.isPersistentNotice }
+        return false
+    }
+
+    /// Whether the dictation menu shows its keyboard control request: only while the
+    /// line says that permission is denied, so the way to grant it appears with the reason.
+    public var offersKeyboardControlRequest: Bool {
+        self == .message(.accessibilityDenied)
+    }
+
     /// The row's text. `idleTrigger` is the key the idle hint tells the user to hold.
     public func text(idleTrigger: HotkeyTrigger) -> String {
         switch self {
@@ -26,9 +40,9 @@ public enum StatusLine: Equatable, Sendable {
         case .preparingSpeechModel:
             return "Preparing Speech Model"
         case .cleanupUnavailableInsertedAsSpoken:
-            return "Inserted As Spoken"
+            return "Inserted as Spoken"
         case .accessibilityDenied:
-            return "Accessibility Denied"
+            return "Keyboard Control Denied"
         case .transcriptionFailed:
             return "Transcription Failed"
         case .secureFieldActive:
@@ -37,13 +51,15 @@ public enum StatusLine: Equatable, Sendable {
             return "Insertion Failed"
         case .microphoneUnavailable:
             return "Microphone Unavailable"
-        case .cleanupFailed:
-            return "Cleanup Failed"
         case .noSpeechDetected:
             // The empty-result surface is glyph-only; this title exists for switch
             // exhaustiveness and is never placed on the status line (see
             // AppDelegate.showStatus).
             return "No Speech"
+        case .outputMuteFailed:
+            return "Sound Not Muted"
+        case .outputRestoreFailed:
+            return "Could Not Restore Sound"
         }
     }
 }

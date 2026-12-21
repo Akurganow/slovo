@@ -16,7 +16,7 @@ struct WhisperKitLiveTranscriptionTests {
         let converter = FakeAudioConverter(outcomes: [.samples(TranscriberFixtures.samples(160))])
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, converter: converter)
 
-        try await transcriber.begin(biasTerms: [])
+        try await transcriber.begin(biasTerms: [], language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())
 
         #expect(engine.streamAppendCalls == [160])
@@ -30,7 +30,7 @@ struct WhisperKitLiveTranscriptionTests {
         let engine = FakeSpeechEngine()
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
 
-        try await transcriber.begin(biasTerms: [])
+        try await transcriber.begin(biasTerms: [], language: .auto)
 
         #expect(engine.streamStartCount == 1)
     }
@@ -40,10 +40,8 @@ struct WhisperKitLiveTranscriptionTests {
     @Test
     func cancelStopsWithoutFinalizing() async throws {
         let engine = FakeSpeechEngine(finalize: .success("must not return"))
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
-        try await transcriber.begin(biasTerms: [])
-        try await transcriber.feed(TranscriberFixtures.chunk())
         await transcriber.cancel()
 
         #expect(engine.streamCancelCount == 1)
@@ -57,7 +55,6 @@ struct WhisperKitLiveTranscriptionTests {
         let state = WhisperKitStreamState(
             confirmedText: "confirmed ",
             unconfirmedText: "old tail",
-            processedSampleCount: 32_000,
             confirmedEndSeconds: 1.25
         )
 
@@ -82,7 +79,6 @@ struct WhisperKitLiveTranscriptionTests {
         let state = WhisperKitStreamState(
             confirmedText: "confirmed ",
             unconfirmedText: "stale guess",
-            processedSampleCount: 32_000,
             confirmedEndSeconds: 1.25
         )
 
@@ -106,7 +102,6 @@ struct WhisperKitLiveTranscriptionTests {
         let state = WhisperKitStreamState(
             confirmedText: "confirmed ",
             unconfirmedText: "tail words",
-            processedSampleCount: 32_000,
             confirmedEndSeconds: 1.25
         )
 
@@ -116,25 +111,19 @@ struct WhisperKitLiveTranscriptionTests {
         #expect(span.liveText == "tail words")
     }
 
-    /// Sensitivity: always decoding on key-up performs a redundant pass even when
-    /// the live loop already covered every sample.
+    /// Sensitivity: an early exit in `plan` for a recording shorter than one
+    /// second (returning `.noAudio` or `.silent` for it) skips its one required
+    /// final decode.
     @Test
-    func fullyProcessedAudioReusesTheLiveResult() {
-        let state = WhisperKitStreamState(
-            confirmedText: "привет ",
-            unconfirmedText: "hello",
-            processedSampleCount: 32_000,
-            confirmedEndSeconds: 1.1
-        )
-
+    func subsecondUtteranceIsFinalizedFromTheBeginning() {
         #expect(
             WhisperKitTailFinalization.plan(
-                totalSampleCount: 32_000,
-                tailSampleCount: 14_400,
+                totalSampleCount: 8_000,
+                tailSampleCount: 8_000,
                 minimumDecodableTailSampleCount: 16_000,
-                relativeEnergy: [0.6, 0.6],
-                state: state
-            ) == .reuse("привет hello")
+                relativeEnergy: [0.4, 0.4],
+                state: WhisperKitStreamState()
+            ) == .decode(confirmedPrefix: "", liveTail: "", fromSeconds: 0, singleWindowSampleCount: 8_000)
         )
     }
 
@@ -221,22 +210,6 @@ struct WhisperKitLiveTranscriptionTests {
         ) { _, _ in "" }
 
         #expect(result == "привет мир и точка")
-    }
-
-    /// Sensitivity: decoding a fully processed stream invokes the closure; returning
-    /// an empty string instead of the live result fails the transcript assertion.
-    @Test
-    func tailPlanExecutorReusesLiveTextWithoutDecoding() async {
-        var decodeCount = 0
-        let result = await WhisperKitTailFinalization.resolve(
-            plan: .reuse("привет hello")
-        ) { _, _ in
-            decodeCount += 1
-            return "unexpected"
-        }
-
-        #expect(result == "привет hello")
-        #expect(decodeCount == 0)
     }
 
     /// Sensitivity: removing the retry, or issuing the retry with bias still on,
@@ -426,77 +399,5 @@ struct WhisperKitLiveTranscriptionTests {
 
         #expect(resolution.text == decode.text)
         #expect(!resolution.guardTrimmed)
-    }
-
-    /// Sensitivity: each expectation targets a production connection that unit
-    /// tests of the bridge/status/planner alone cannot observe.
-    @Test
-    func nativeSessionWiresTheBridgeLoopExitAndTailExecutor() throws {
-        let source = try String(contentsOf: Self.liveSessionSource, encoding: .utf8)
-
-        #expect(source.contains("audioProcessor: streamInput"))
-        #expect(source.contains("streamStatus.markLoopEnded()"))
-        #expect(source.contains("WhisperKitTailFinalization.resolve(plan: plan)"))
-        #expect(source.contains("processedSampleCount: state.lastBufferSize"))
-        #expect(source.contains("confirmedEndSeconds: state.lastConfirmedSegmentEndSeconds"))
-        #expect(source.contains(
-            "let modelWindowSamples = engine.featureExtractor.windowSamples ?? Constants.defaultWindowSamples"
-        ))
-        #expect(source.contains("requiredSegmentsForConfirmation: 1"))
-        #expect(source.contains("wordTimestamps: shouldGuardTerminalHallucination"))
-        #expect(source.contains("biasRetried = resolution.retriedWithoutBias"))
-        #expect(source.contains("biasRetry="))
-        #expect(source.contains("asr.terminalGuard trimmedTerminalSuffix"))
-        // Each call site needs its own whole-argument-list anchor: `fromSeconds: fromSeconds`,
-        // `withBias: withBias`, `liveTailText: tailSpan.liveText` and
-        // `tailSampleCount: tailSpan.sampleCount` each occur at TWO sites, so a bare
-        // `contains` for any of them is satisfied by the unmutated site while the other
-        // ships hardcoded.
-        #expect(source.contains("""
-        let shouldGuardTerminalHallucination = WhisperKitTerminalHallucinationGuard.shouldInspect(
-            tailSampleCount: tailSpan.sampleCount,
-            modelWindowSampleCount: modelWindowSamples,
-            liveTailText: tailSpan.liveText
-"""))
-        #expect(source.contains("""
-        let plan = WhisperKitTailFinalization.plan(
-            totalSampleCount: samples.count,
-            tailSampleCount: tailSpan.sampleCount,
-"""))
-        // The silence gate's only source-pinned residue. A bare `contains` is
-        // enough because the argument occurs exactly once in the file, and the
-        // anchor above cannot reach it: a three-line comment sits mid-list.
-        #expect(source.contains("relativeEnergy: streamInput.relativeEnergy,"))
-        #expect(source.contains("""
-            let resolution = try await WhisperKitTailFinalization.finalizeTail(
-                isBiased: decodingOptions.promptTokens?.isEmpty == false,
-                shouldGuard: shouldGuardTerminalHallucination,
-                liveTailText: tailSpan.liveText,
-                audioDurationSeconds: Float(samples.count) / Float(WhisperKit.sampleRate)
-"""))
-        #expect(source.contains("""
-                try await self.decodeTail(
-                    samples: samples,
-                    fromSeconds: fromSeconds,
-                    singleWindowSampleCount: singleWindowSampleCount,
-                    wordTimestamps: shouldGuardTerminalHallucination,
-                    withBias: withBias
-"""))
-        #expect(source.contains("""
-            decodeOptions: Self.tailDecodingOptions(
-                base: decodingOptions,
-                fromSeconds: fromSeconds,
-                singleWindowSampleCount: singleWindowSampleCount,
-                wordTimestamps: wordTimestamps,
-                withBias: withBias
-"""))
-    }
-
-    private static var liveSessionSource: URL {
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appending(path: "Sources/SlovoCore/ASR/WhisperKitLiveSession.swift")
     }
 }

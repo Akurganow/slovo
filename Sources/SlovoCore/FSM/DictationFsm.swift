@@ -45,10 +45,13 @@ public enum StatusMessage: Equatable, Sendable {
     case secureFieldActive
     case injectionFailed
     case microphoneUnavailable
-    case cleanupFailed
     /// A held key produced only silence. Surfaced as a brief glyph-only flash, never
     /// a lingering notice (see `isNoSpeechNotice`).
     case noSpeechDetected
+    /// Muting system output failed; the hold records on.
+    case outputMuteFailed
+    /// Restoring system output failed; output may stay muted.
+    case outputRestoreFailed
 
     public var isPersistentNotice: Bool {
         switch self {
@@ -59,8 +62,27 @@ public enum StatusMessage: Equatable, Sendable {
              .secureFieldActive,
              .injectionFailed,
              .microphoneUnavailable,
-             .cleanupFailed:
+             .outputMuteFailed,
+             .outputRestoreFailed:
             return true
+        }
+    }
+
+    /// The glyph stays on this notice until the dictation settles. A failed mute or
+    /// restore leaves the dictation running, so its flash gives the glyph back.
+    public var holdsGlyph: Bool {
+        switch self {
+        case .outputMuteFailed, .outputRestoreFailed:
+            return false
+        case .preparingSpeechModel,
+             .cleanupUnavailableInsertedAsSpoken,
+             .noSpeechDetected,
+             .accessibilityDenied,
+             .transcriptionFailed,
+             .secureFieldActive,
+             .injectionFailed,
+             .microphoneUnavailable:
+            return isPersistentNotice || isSadToFailNotice
         }
     }
 
@@ -81,8 +103,9 @@ public enum StatusMessage: Equatable, Sendable {
              .secureFieldActive,
              .injectionFailed,
              .microphoneUnavailable,
-             .cleanupFailed,
-             .noSpeechDetected:
+             .noSpeechDetected,
+             .outputMuteFailed,
+             .outputRestoreFailed:
             return true
         }
     }
@@ -103,21 +126,10 @@ public enum StatusMessage: Equatable, Sendable {
 }
 
 /// A stage failure routed into the FSM.
-///
-/// `Equatable` is synthesized, so distinct wrapped errors compare unequal (e.g.
-/// `.injection(.secureInputActive) != .injection(.pasteFailed)`), and adding a
-/// future `StageFailure` case is a compile error rather than a silent
-/// catch-all match.
-public enum StageFailure: Equatable, Sendable {
+public enum StageFailure: Sendable {
     case transcription(TranscriptionError)
     case injection(InjectionError)
     case capture(AudioCaptureError)
-    /// A cleanup failure escaped the `FallbackCleaner` chain unexpectedly.
-    ///
-    /// Normal `CleanupError` degradation belongs inside `FallbackCleaner`; this
-    /// case exists so the actor can contain non-degradation cleanup failures
-    /// without inventing a second state-transition policy outside the FSM.
-    case cleanup
 }
 
 /// Outputs the actor executes. The FSM only emits these.
@@ -132,10 +144,6 @@ public enum DictationEffect: Equatable, Sendable {
     /// `startCueFinished`.
     case playStartCue
     case enqueueCue(DictationCue)
-    /// Withholds captured frames across the readiness cue, so it is not transcribed.
-    /// Emitted whether or not the cue will actually be heard.
-    case suspendDelivery
-    case resumeDelivery
     case endCaptureAndFinalizeTranscript
     /// Silent cancel: release the mic and tear down the ASR session WITHOUT a
     /// result. Distinct from `endCaptureAndFinalizeTranscript`, which finalizes the
@@ -177,11 +185,10 @@ public enum DictationFsm {
             return (.recording, [.beginCapture])
 
         case (.recording, .captureReady):
-            return (.recording, [.suspendDelivery, .playStartCue])
+            return (.recording, [.playStartCue])
 
-        // Mute before reopening delivery, which would otherwise admit this playback.
         case (.recording, .startCueFinished):
-            return (.recording, [.muteSystemOutput, .resumeDelivery])
+            return (.recording, [.muteSystemOutput])
 
         // Ordinary on a hold shorter than the cue — logging it would make
         // `unexpectedEvent` fire on the most common short dictation.
@@ -211,7 +218,7 @@ public enum DictationFsm {
             // (no OpenRouter round trip, which could invent text) or injection (no
             // clipboard ⌘V cycle, which can delete a selection on an empty pasteboard)
             // in ANY mode — surface only the brief no-speech glyph and reset to idle.
-            let hasSpeech = transcript.contains { !$0.isWhitespace }
+            let hasSpeech = transcript.hasVisibleCharacter
             guard hasSpeech else {
                 return (.idle, [.notify(.noSpeechDetected), .returnToIdle])
             }
@@ -248,8 +255,6 @@ public enum DictationFsm {
             return .transcriptionFailed
         case .capture:
             return .microphoneUnavailable
-        case .cleanup:
-            return .cleanupFailed
         case .injection(.accessibilityDenied):
             return .accessibilityDenied
         case .injection(.secureInputActive):

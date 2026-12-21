@@ -13,18 +13,46 @@ struct StatusLineTests {
     func messagesKeepTheirTitles() {
         let titles: [(StatusMessage, String)] = [
             (.preparingSpeechModel, "Preparing Speech Model"),
-            (.cleanupUnavailableInsertedAsSpoken, "Inserted As Spoken"),
-            (.accessibilityDenied, "Accessibility Denied"),
+            (.cleanupUnavailableInsertedAsSpoken, "Inserted as Spoken"),
+            (.accessibilityDenied, "Keyboard Control Denied"),
             (.transcriptionFailed, "Transcription Failed"),
             (.secureFieldActive, "Secure Field Active"),
             (.injectionFailed, "Insertion Failed"),
             (.microphoneUnavailable, "Microphone Unavailable"),
-            (.cleanupFailed, "Cleanup Failed"),
             (.noSpeechDetected, "No Speech"),
+            (.outputMuteFailed, "Sound Not Muted"),
+            (.outputRestoreFailed, "Could Not Restore Sound"),
         ]
         for (message, title) in titles {
             #expect(StatusLine.message(message).text(idleTrigger: .fn) == title)
         }
+    }
+
+    /// Only "Keyboard Control Denied" offers the request row, so the dictation menu
+    /// shows a way to grant the permission exactly while the line names it.
+    /// Stated sensitivity: return false for every line, or true for another
+    /// message → RED.
+    @Test
+    func onlyKeyboardControlDeniedOffersTheRequest() {
+        #expect(StatusLine.message(.accessibilityDenied).offersKeyboardControlRequest)
+        #expect(!StatusLine.idle.offersKeyboardControlRequest)
+        #expect(!StatusLine.message(.injectionFailed).offersKeyboardControlRequest)
+    }
+
+    /// Only a line that shows a persistent notice counts as one, so a flash's reset
+    /// keeps "Sound Not Muted" and still clears "Inserted as Spoken".
+    /// Stated sensitivity: return false for every line, or true for every message
+    /// → RED.
+    @Test
+    func onlyAPersistentMessageLineIsPersistent() {
+        #expect(StatusLine.message(.outputMuteFailed).isPersistentNotice)
+        #expect(StatusLine.message(.outputRestoreFailed).isPersistentNotice)
+        #expect(StatusLine.message(.microphoneUnavailable).isPersistentNotice)
+        #expect(!StatusLine.message(.cleanupUnavailableInsertedAsSpoken).isPersistentNotice)
+        #expect(!StatusLine.message(.noSpeechDetected).isPersistentNotice)
+        #expect(!StatusLine.idle.isPersistentNotice)
+        #expect(!StatusLine.recording.isPersistentNotice)
+        #expect(!StatusLine.processing.isPersistentNotice)
     }
 
     /// The two progress words the row shows while a dictation runs. With

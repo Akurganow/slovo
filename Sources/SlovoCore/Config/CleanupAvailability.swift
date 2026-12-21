@@ -1,17 +1,18 @@
 /// The effective cleanup state and its cause — the app layer's single source of
 /// truth (spec 2026-07-22, amendment A5). Menu, Settings, the glyph layer, and
-/// the orchestrator push all consume this; the "off because toggled" vs "off
+/// the dictation settings all consume this; the "off because toggled" vs "off
 /// because no key" distinction is derived exactly once.
 public enum CleanupAvailability: Equatable, Sendable {
     case on
     case offByChoice
     case offNoKey
 
-    /// `preference` is the stored `Config.cleanupEnabled`; `keyPresent` is the
-    /// Keychain fact. A missing key wins: without one, cleanup cannot run
+    /// `preference` is the stored `Config.cleanupEnabled`; `providerReady` is
+    /// whether the chosen provider can run now (for OpenRouter, the Keychain
+    /// fact). An unready provider wins: without one, cleanup cannot run
     /// regardless of preference, and the preference itself is never rewritten.
-    public static func derive(preference: Bool, keyPresent: Bool) -> CleanupAvailability {
-        guard keyPresent else { return .offNoKey }
+    static func derive(preference: Bool, providerReady: Bool) -> CleanupAvailability {
+        guard providerReady else { return .offNoKey }
         return preference ? .on : .offByChoice
     }
 

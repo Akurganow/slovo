@@ -274,13 +274,21 @@ featureExtractor, segmentSeeker, textDecoder, tokenizer, audioProcessor) plus
 `silenceThreshold`, `useVAD`, and a `stateChangeCallback`. Slovo supplies a
 lock-protected `AudioProcessing` bridge so its hardened `AVAudioEngineRecorder`
 remains the only microphone owner. The callback tracks confirmed segments and
-the changeable tail. At key-up, Slovo stops the native loop and decodes only
-audio after the last confirmed segment. A dictation of one second or less never
+the changeable tail. At key-up, Slovo stops the native loop, cancels its task and
+decodes only audio after the last confirmed segment. A dictation of one second or less never
 reaches the native loop, which waits for more than one second of new audio.
 Slovo decodes it at key-up from the beginning, in exactly one window. Only there
 does it lift the SDK's one-second end-of-window clip, which would otherwise open
 no window at all. The clip drops to one sample short of the recording, so no
 second window opens over the trailing silence.
+
+The cancel interrupts the pass in flight at its next model call. WhisperKit
+checks for cancellation before the mel, the encoder and every decoder step, and
+`AudioStreamTranscriber.transcribeCurrentBuffer` writes the confirmed and
+unconfirmed segments only after its decode returns (source code, `v1.1.1`,
+commit `1bbc57cb`). An interrupted pass therefore leaves the state of the last
+completed pass, and Slovo takes no text from it. Re-check both facts when the
+pinned version moves.
 
 For a short final pass with a non-empty live result and no confirmed prefix
 (`confirmedEndSeconds == 0`), Slovo enables word timestamps and applies the

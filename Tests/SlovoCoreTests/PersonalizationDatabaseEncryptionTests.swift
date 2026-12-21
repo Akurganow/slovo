@@ -28,6 +28,15 @@ struct PersonalizationDatabaseEncryptionTests {
         return header
     }
 
+    /// Opens the database at `path` with passphrase A and reads its vocabulary terms.
+    private static func storedTerms(at path: String) throws -> [String] {
+        let pool = try PersonalizationDatabase.open(at: path, passphrase: passphraseA)
+        defer { try? pool.close() }
+        return try pool.read { db in
+            try String.fetchAll(db, sql: "SELECT term FROM vocabulary")
+        }
+    }
+
     /// Spec test 1: "no file → create encrypted from the start".
     /// Stated sensitivity: dropping the passphrase hookup (keyless creation)
     /// leaves the plaintext header → RED; a codec-less GRDB build → RED (the
@@ -48,12 +57,7 @@ struct PersonalizationDatabaseEncryptionTests {
 
         #expect(try Self.header(at: path) != Self.plaintextHeader)
 
-        let reopened = try PersonalizationDatabase.open(at: path, passphrase: Self.passphraseA)
-        defer { try? reopened.close() }
-        let terms = try reopened.read { db in
-            try String.fetchAll(db, sql: "SELECT term FROM vocabulary")
-        }
-        #expect(terms == ["fresh-term"])
+        #expect(try Self.storedTerms(at: path) == ["fresh-term"])
     }
 
     /// Fabricates the pre-encryption on-disk state: a keyless (plaintext)
@@ -123,12 +127,7 @@ struct PersonalizationDatabaseEncryptionTests {
         let first = try PersonalizationDatabase.open(at: path, passphrase: Self.passphraseA)
         try first.close()
 
-        let second = try PersonalizationDatabase.open(at: path, passphrase: Self.passphraseA)
-        defer { try? second.close() }
-        let terms = try second.read { db in
-            try String.fetchAll(db, sql: "SELECT term FROM vocabulary")
-        }
-        #expect(terms == ["gamma-two-term"])
+        #expect(try Self.storedTerms(at: path) == ["gamma-two-term"])
     }
 
     /// Spec test 4: crash BEFORE the swap leaves plaintext + a stale temp;
@@ -310,12 +309,7 @@ struct PersonalizationDatabaseEncryptionTests {
         // The documented manual-recovery path: take the set-aside bytes
         // elsewhere and open them with the key that made them.
         try manager.moveItem(atPath: copy + ".unreadable", toPath: recovered)
-        let reopened = try PersonalizationDatabase.open(at: recovered, passphrase: Self.passphraseA)
-        defer { try? reopened.close() }
-        let terms = try reopened.read { db in
-            try String.fetchAll(db, sql: "SELECT term FROM vocabulary")
-        }
-        #expect(terms == ["wal-only-term"])
+        #expect(try Self.storedTerms(at: recovered) == ["wal-only-term"])
     }
 
     /// Spec test 6: if re-encryption cannot complete, THIS session serves the
@@ -387,35 +381,45 @@ struct PersonalizationDatabaseEncryptionTests {
         #expect(manager.fileExists(atPath: path))
     }
 
-    /// A non-wrong-key open failure (here: permissions) must PROPAGATE — never
-    /// be answered by setting a readable database aside and starting empty.
-    /// Stated sensitivity: widening the .opaque catch beyond SQLITE_NOTADB →
-    /// the aside appears and open succeeds → RED on both assertions.
+    /// A non-wrong-key open failure of an encrypted database must PROPAGATE —
+    /// never be answered by setting a readable database aside and starting
+    /// empty. Here the passphrase cannot be derived: the header reads, the
+    /// state is `.opaque`, and the keyed open fails with the provider's error.
+    /// Stated sensitivity: widen the .opaque catch beyond SQLITE_NOTADB → the
+    /// database is moved to the aside path and a fresh one takes its place →
+    /// RED on the aside and the kept-rows assertions.
     @Test
     func nonWrongKeyOpenFailurePropagatesInsteadOfSettingAside() throws {
         let path = TempDatabase.freshPath()
-        defer {
-            _ = chmod(path, 0o600)
-            TempDatabase.remove(at: path)
-        }
+        defer { TempDatabase.remove(at: path) }
         let pool = try PersonalizationDatabase.open(at: path, passphrase: Self.passphraseA)
+        try GRDBPersonalizationSource(database: pool).addVocabulary([
+            VocabularyRecord(term: "kept", category: "term"),
+        ])
         try pool.close()
-        try #require(chmod(path, 0) == 0)
 
-        #expect(throws: (any Error).self) {
-            _ = try PersonalizationDatabase.open(at: path, passphrase: Self.passphraseA)
+        #expect(throws: PersonalizationDatabasePassphrase.ReadError.self) {
+            _ = try PersonalizationDatabase.open(at: path, passphrase: {
+                throw PersonalizationDatabasePassphrase.ReadError.uuidMissing
+            })
         }
         #expect(!FileManager.default.fileExists(atPath: path + ".unreadable"),
-                "a permission error must not be treated as a wrong key")
+                "a failed derivation must not be treated as a wrong key")
+        let terms = try Self.storedTerms(at: path)
+        #expect(terms == ["kept"], "the original database must stay in place with its rows; got \(terms)")
     }
 
     /// A failing passphrase provider must fail the open outright — never fall
-    /// through to an unkeyed or empty-key database.
-    /// Stated sensitivity: swallowing the provider's error inside
-    /// `keyedConfiguration` (e.g. `try? passphrase() ?? ""`) → open succeeds
-    /// and a database file appears → RED on both assertions.
+    /// through to an unkeyed or empty-key database. SQLite may pre-create an
+    /// empty file before the key setup runs; whether it does is SQLite's
+    /// choice, so the test accepts both an absent and an empty file.
+    /// Stated sensitivity: skip the key when the provider throws inside
+    /// `keyedConfiguration` (`if let key = try? passphrase() { … }`) → the
+    /// open succeeds unkeyed and the migrator writes a database → RED on both
+    /// assertions; key with `(try? passphrase()) ?? ""` → SQLite's error
+    /// replaces `ReadError` → RED on the first.
     @Test
-    func throwingPassphraseProviderFailsTheOpenWithoutCreatingAFile() throws {
+    func throwingPassphraseProviderFailsTheOpenWithoutWritingADatabase() throws {
         let path = TempDatabase.freshPath()
         defer { TempDatabase.remove(at: path) }
 
@@ -424,29 +428,39 @@ struct PersonalizationDatabaseEncryptionTests {
                 throw PersonalizationDatabasePassphrase.ReadError.uuidMissing
             })
         }
-        let attributes = try FileManager.default.attributesOfItem(atPath: path)
-        #expect((attributes[.size] as? Int) == 0,
-                "a failed derivation must leave no database — at most the empty file SQLite pre-created")
+        let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int
+        #expect(size == nil || size == 0,
+                "a failed derivation must leave no database — at most an empty file; got \(String(describing: size)) bytes")
     }
 
-    /// Spec test 8: the classification is total — every possible on-disk
-    /// state maps to a defined case. (`fileState` is internal; this test is
-    /// its consumer.)
+    /// Spec test 8: every on-disk state that reads maps to a defined case, and
+    /// a path that does not read throws. A directory at the path fails the
+    /// open. A read that fails after a successful open has no hermetic input,
+    /// so the `try` on the header read is not exercised here. (`fileState` is
+    /// internal; this test is its consumer.)
     /// Stated sensitivity: classify empty/short files as plaintext, or drop
-    /// the fileExists guard (missing ≠ unreadable) → RED.
+    /// the fileExists guard (missing ≠ unreadable) → RED; return `.opaque`
+    /// when the file does not open → the directory case does not throw → RED.
     @Test
-    func fileStateClassificationIsTotal() throws {
+    func fileStateClassifiesReadableFilesAndThrowsOnUnreadableOnes() throws {
         let path = TempDatabase.freshPath()
         defer { TempDatabase.remove(at: path) }
-        #expect(PersonalizationDatabase.fileState(at: path) == .missing)
+        #expect(try PersonalizationDatabase.fileState(at: path) == .missing)
 
         try Self.plaintextHeader.write(to: URL(fileURLWithPath: path))
-        #expect(PersonalizationDatabase.fileState(at: path) == .plaintext)
+        #expect(try PersonalizationDatabase.fileState(at: path) == .plaintext)
 
         try Data().write(to: URL(fileURLWithPath: path))
-        #expect(PersonalizationDatabase.fileState(at: path) == .opaque)
+        #expect(try PersonalizationDatabase.fileState(at: path) == .opaque)
 
         try Data("garbage".utf8).write(to: URL(fileURLWithPath: path))
-        #expect(PersonalizationDatabase.fileState(at: path) == .opaque)
+        #expect(try PersonalizationDatabase.fileState(at: path) == .opaque)
+
+        let directory = TempDatabase.freshPath()
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(atPath: directory) }
+        #expect(throws: (any Error).self) {
+            _ = try PersonalizationDatabase.fileState(at: directory)
+        }
     }
 }

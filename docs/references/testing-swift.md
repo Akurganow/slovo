@@ -202,8 +202,10 @@ concerns Swift Testing.
   > All the code in the executable except for the main entry point itself is
   > available to the unit test. … This feature is available to tests defined in
   > packages that have a tools version of `5.5` or newer.
-- None of this repository's test targets depends on the `slovo` executable
-  (`Package.swift:101-124`). What that leaves untestable is recorded in §4.2.
+- The `SlovoAppTests` target in `Package.swift` depends on the `slovo`
+  executable and tests the app shell by running its code. What it cannot reach
+  yet is checked by a lint rule or an entry of a
+  `.agents/rules/review-contracts-*.md` file (§4.2).
 
 ---
 
@@ -537,8 +539,8 @@ Read at the commits named; licenses read from each `LICENSE` file.
   and its README warns that a mutated tree trips linters in the build — here
   SwiftLint rides inside the build (`Package.swift:12-14`).
 - swift-mutants warns that tests reading source files fail under its
-  instrumentation, and this repository has tests that read source as text, its
-  source guards among them (§4.2).
+  instrumentation, and this repository has no test that reads source as text
+  (§4.2).
 - **License posture.** The FSF lists Expat ("MIT") as "compatible with the GNU
   GPL" and Apache-2.0 as "compatible with version 3 of the GNU GPL"
   ([license list](https://www.gnu.org/licenses/license-list.html)). A tool that
@@ -579,24 +581,13 @@ something no mutant of the product touches (§2.1).
 
 ### 4.2 Source guards
 
-A source guard is a test that reads production source as text and asserts on
-it. Two recorded reasons stand behind the shape here:
-
-- **No behavioural seam into the app target.** Many guards over the `slovo`
-  executable target record that it is not importable, and read its source
-  instead; not every guard over it records a reason. That it is not
-  importable is true of the manifest as written (§1.6: no test target depends
-  on `slovo`) and not of SwiftPM, which has let a test target link an
-  executable target since tools 5.5.
-- **A deterministic substitute for a timing test.** Where the time a
-  wall-clock budget would bound was observed to vary widely on shared
-  runners, a guard pins the absence of blocking primitives instead — the
-  trade §2.1 recommends against sleeps and timing assertions.
-
-By Eagle's definition (§2.2) a guard that asserts a transformation of the code
-is a change-detector unless the text it pins is itself the contract. The
-recorded reasons make that a question to answer per guard, not a verdict on the
-shape.
+The suite no longer holds source guards, tests that read production source as
+text and assert on it. The owner decided: «чтобы не было тестов, которые читают
+исходники. Чтение исходников — это уровень линтера, а не тестирования.»
+What no behaviour test of the app target reaches is checked by a lint rule or a
+reviewer instead (§1.6). The ast-grep rules under
+`Lint/rules/` ban constructs, and the `.agents/rules/review-contracts-*.md` files
+hold the contracts that require something to be present, ordered or counted.
 
 ### 4.3 Environment gates and shared state
 
@@ -888,8 +879,7 @@ unchanged between them). The quotes held: `lockFocus()` (`deprecatedAt: 27.0`
 and its message), `systemRed`, HIG Color, the AppKit Thread Safety Summary,
 Parallelization, swift-mutants' README at `5594d5c`, and Muter's tag `16`
 outcome rules, read from a clone. §5's exhibit column matches
-`.agents/rules/tests.md` word for word, and every § that file and the Test
-Police cite exists.
+`.agents/rules/tests.md` word for word, and every § that file cites exists.
 
 Corrections (before → after):
 

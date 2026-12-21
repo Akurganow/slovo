@@ -11,23 +11,6 @@ struct WhisperKitTranscriberSessionTests {
 
     // MARK: - begin
 
-    /// begin must LOAD the model before opening the live session.
-    /// Stated sensitivity: begin that loads lazily (at feed/finish) or not at all →
-    /// `.load` is not the first recorded event → RED.
-    @Test
-    func beginLoadsTheModelFirst() async throws {
-        let terms = [
-            Term(term: "GitHub", expansion: nil, lang: .en, weight: 1),
-            Term(term: "PR", expansion: nil, lang: .en, weight: 1),
-        ]
-        let engine = FakeSpeechEngine()
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
-
-        try await transcriber.begin(biasTerms: terms)
-
-        #expect(engine.events.first == .load, "the model must load first; events: \(engine.events)")
-    }
-
     /// begin hands its biasTerms to the session factory unchanged — the wiring
     /// that feeds the re-enabled bias prompt.
     /// Stated sensitivity: pass [] (or drop/reorder terms) instead of the received
@@ -41,7 +24,7 @@ struct WhisperKitTranscriberSessionTests {
         let engine = FakeSpeechEngine()
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
 
-        try await transcriber.begin(biasTerms: terms)
+        try await transcriber.begin(biasTerms: terms, language: .auto)
 
         let recorded = try #require(engine.sessionBiasTerms.first, "the session factory must be asked once")
         #expect(recorded.map(\.term) == ["GitHub", "ExampleCorp"])
@@ -51,16 +34,16 @@ struct WhisperKitTranscriberSessionTests {
     /// A re-begin over a dangling session must replace its live stream and must NOT
     /// re-load an already-loaded model.
     /// Stated sensitivity: leak the prior session's samples → finalization sees
-    /// 300 not 200 → RED; load unconditionally in begin → loadCount 2 → RED.
+    /// 300 not 200 → RED; `begin` calls `engine.load()` unconditionally → `loadCount` 3 → RED.
     @Test
     func beginWithDanglingSessionStartsFreshWithoutDoubleLoad() async throws {
         let engine = FakeSpeechEngine(finalize: .success(""))
-        let converter = FakeAudioConverter(outcomes: [.samples(TranscriberFixtures.samples(100)), .samples(TranscriberFixtures.samples(200))])
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, converter: converter)
+        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, sampleCounts: [100, 200])
 
-        try await transcriber.begin(biasTerms: [])
+        try await transcriber.warmUp()
+        try await transcriber.begin(biasTerms: [], language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())   // session A: 100
-        try await transcriber.begin(biasTerms: [])  // dangling re-begin
+        try await transcriber.begin(biasTerms: [], language: .auto)  // dangling re-begin
         try await transcriber.feed(TranscriberFixtures.chunk())   // session B: 200
         _ = try await transcriber.finish()
 
@@ -80,10 +63,9 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func feedForwardsEveryConvertedChunkToTheLiveSession() async throws {
         let engine = FakeSpeechEngine(finalize: .success(""))
-        let converter = FakeAudioConverter(outcomes: [.samples(TranscriberFixtures.samples(100)), .samples(TranscriberFixtures.samples(200))])
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, converter: converter)
+        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, sampleCounts: [100, 200])
 
-        try await transcriber.begin(biasTerms: [])
+        try await transcriber.begin(biasTerms: [], language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())
         try await transcriber.feed(TranscriberFixtures.chunk())
 
@@ -108,7 +90,7 @@ struct WhisperKitTranscriberSessionTests {
         ])
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, converter: converter)
 
-        try await transcriber.begin(biasTerms: [])
+        try await transcriber.begin(biasTerms: [], language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())   // ok → 3 forwarded
 
         do {
@@ -127,25 +109,22 @@ struct WhisperKitTranscriberSessionTests {
 
     // MARK: - finish
 
-    /// finish finalizes the live session exactly once, then finalizes the model
-    /// lifecycle exactly once.
+    /// finish finalizes the live session exactly once.
     /// Stated sensitivity: finalize twice → count != 1 → RED; drop the forwarded
-    /// samples → sampleCount != 50 → RED; skip didFinishUse →
-    /// releaseCount 0 → RED.
+    /// samples → sampleCount != 50 → RED.
     @Test
     func finishFinalizesTheLiveSessionExactlyOnce() async throws {
         let engine = FakeSpeechEngine(finalize: .success("привет hello"))
         let converter = FakeAudioConverter(outcomes: [.samples(TranscriberFixtures.samples(50))])
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, converter: converter)
 
-        try await transcriber.begin(biasTerms: [Term(term: "GitHub", expansion: nil, lang: .en, weight: 1)])
+        try await transcriber.begin(biasTerms: [Term(term: "GitHub", expansion: nil, lang: .en, weight: 1)], language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())
         let text = try await transcriber.finish()
 
         #expect(text == "привет hello")
         #expect(engine.streamFinishCount == 1, "finish must finalize the live session exactly once")
         #expect(engine.finalizeCalls.first?.sampleCount == 50)
-        #expect(engine.releaseCount == 1, "finish must finalize the lifecycle once (keepWarm 0 → immediate release)")
     }
 
     /// finish trims surrounding whitespace off the finalized transcript.
@@ -154,10 +133,8 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func finishReturnsTrimmedTranscript() async throws {
         let engine = FakeSpeechEngine(finalize: .success("  привет  "))
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
-        try await transcriber.begin(biasTerms: [])
-        try await transcriber.feed(TranscriberFixtures.chunk())
         #expect(try await transcriber.finish() == "привет")
     }
 
@@ -168,10 +145,8 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func finishReturnsEmptyStringWhenFinalizationYieldsEmpty() async throws {
         let engine = FakeSpeechEngine(finalize: .success(""))
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
-        try await transcriber.begin(biasTerms: [])
-        try await transcriber.feed(TranscriberFixtures.chunk())
         #expect(try await transcriber.finish().isEmpty)
         #expect(engine.finalizeCalls.count == 1, "real audio must be finalized even when the transcript comes back empty")
     }
@@ -184,28 +159,26 @@ struct WhisperKitTranscriberSessionTests {
         let engine = FakeSpeechEngine(finalize: .success("must not run"))
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
 
-        try await transcriber.begin(biasTerms: [])   // no feed → empty live session
+        try await transcriber.begin(biasTerms: [], language: .auto)   // no feed → empty live session
         #expect(try await transcriber.finish().isEmpty)
         #expect(engine.finalizeCalls.isEmpty, "an empty live session must not invoke model finalization")
     }
 
     // MARK: - cancel
 
-    /// cancel discards the live session without finalization and closes the model
-    /// lifecycle once. Stated sensitivity: finalizing on cancel records a call;
-    /// skipping didFinishUse leaves releaseCount at zero; leaving the session open
-    /// makes the trailing finish return a discarded result → RED.
+    /// cancel discards the live session without finalization.
+    /// Stated sensitivity: finalizing on cancel records a call; dropping the session
+    /// without `speechSession.cancel()` → streamCancelCount 0; leaving the session
+    /// open makes the trailing finish return a discarded result → RED.
     @Test
-    func cancelDiscardsTheLiveSessionAndReleasesOnce() async throws {
+    func cancelDiscardsTheLiveSessionWithoutFinalizing() async throws {
         let engine = FakeSpeechEngine(finalize: .success("should not run"))
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
-        try await transcriber.begin(biasTerms: [])
-        try await transcriber.feed(TranscriberFixtures.chunk())
         await transcriber.cancel()
 
         #expect(engine.finalizeCalls.isEmpty, "cancel must not finalize")
-        #expect(engine.releaseCount == 1, "cancel must finalize the lifecycle exactly once")
+        #expect(engine.streamCancelCount == 1, "cancel must cancel the live session")
 
         #expect(try await transcriber.finish().isEmpty, "finish after cancel returns empty")
         #expect(engine.finalizeCalls.isEmpty, "finish after cancel must not finalize a discarded session")
@@ -213,38 +186,24 @@ struct WhisperKitTranscriberSessionTests {
 
     // MARK: - session-open guard
 
-    /// A second finish on a closed session does not finalize again.
+    /// A second finish on a closed session does not finalize again, and a cancel after
+    /// a finish cancels no stream.
     /// Stated sensitivity: drop the session-open guard → the second finish
-    /// re-finalizes and re-releases → counts climb past 1 → RED.
+    /// re-finalizes → count climbs past 1 → RED. The `streamCancelCount == 0` line has
+    /// no mutation of its own (a finish that leaves the session set also finalizes
+    /// twice); it is kept as the direct statement of the cancel-after-finish contract.
     @Test
-    func finishAfterFinishDoesNotFinalizeOrReleaseAgain() async throws {
+    func finishAfterFinishDoesNotFinalizeAgain() async throws {
         let engine = FakeSpeechEngine(finalize: .success("привет"))
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
-        try await transcriber.begin(biasTerms: [])
-        try await transcriber.feed(TranscriberFixtures.chunk())
         #expect(try await transcriber.finish() == "привет")
         #expect(try await transcriber.finish().isEmpty, "a second finish on a closed session returns empty")
 
         #expect(engine.finalizeCalls.count == 1, "the closed session must not finalize again")
-        #expect(engine.releaseCount == 1, "the lifecycle must finalize at most once per session")
-    }
 
-    /// A cancel after finish must not finalize the lifecycle a second time.
-    /// Stated sensitivity: drop the session-open guard on cancel → cancel releases
-    /// again → releaseCount 2 → RED.
-    @Test
-    func cancelAfterFinishDoesNotReleaseAgain() async throws {
-        let engine = FakeSpeechEngine(finalize: .success("привет"))
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
-
-        try await transcriber.begin(biasTerms: [])
-        try await transcriber.feed(TranscriberFixtures.chunk())
-        _ = try await transcriber.finish()
         await transcriber.cancel()
-
-        #expect(engine.releaseCount == 1, "cancel after finish must not release a second time")
-        #expect(engine.finalizeCalls.count == 1)
+        #expect(engine.streamCancelCount == 0, "a cancel after a finish has no session to cancel")
     }
 
     // MARK: - error mapping
@@ -255,38 +214,13 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func finalizationFailureMapsToEngineFailure() async throws {
         let engine = FakeSpeechEngine(finalize: .failure)
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
-
-        try await transcriber.begin(biasTerms: [])
-        try await transcriber.feed(TranscriberFixtures.chunk())
+        let transcriber = try await TranscriberFixtures.transcriberFedOneChunk(engine: engine)
 
         do {
             _ = try await transcriber.finish()
             Issue.record("finish must throw when live-session finalization fails")
         } catch let error as TranscriptionError {
             #expect(error == .engineFailure(underlying: FakeSpeechEngine.ScriptedFailure()))
-        }
-    }
-
-    /// A load/download failure maps to `.backendUnavailable` or `.engineFailure` —
-    /// NEVER `.assetMissing` (that case is Apple-Speech-only).
-    /// Stated sensitivity: map a load failure to `.assetMissing` (or
-    /// `.audioFormatUnsupported`) → the disallowed-case branch records an issue → RED.
-    @Test
-    func loadFailureMapsToBackendUnavailableOrEngineFailureNotAssetMissing() async throws {
-        let engine = FakeSpeechEngine(loadSucceeds: false)
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
-
-        do {
-            try await transcriber.begin(biasTerms: [])
-            Issue.record("begin must throw when the model fails to load")
-        } catch let error as TranscriptionError {
-            switch error {
-            case .backendUnavailable, .engineFailure:
-                break  // allowed
-            case .assetMissing, .audioFormatUnsupported:
-                Issue.record("load failure must not map to \(error) (never .assetMissing)")
-            }
         }
     }
 }

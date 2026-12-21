@@ -1,13 +1,13 @@
 name: Swift
 
 # Reusable gate: the same `Scripts/diagnose.sh` a contributor runs before
-# opening a pull request, so CI and the local gate cannot drift apart. Pull
-# requests into main run it directly; the release pipeline (release.yml) and the
-# dev build (dev-build.yml) call it via workflow_call before they build and sign
-# the app, so every packaged trunk build and every tagged release is gated by it.
+# opening a pull request, so CI and the local pre-check cannot drift apart. Every
+# pull request runs it directly, whatever its base. The release pipeline
+# (release.yml) and the dev build (dev-build.yml) call it via workflow_call
+# before they build and sign the app, so every packaged trunk build and every
+# tagged release is gated by it.
 on:
   pull_request:
-    branches: [ "main" ]
   workflow_call:
 
 # Least privilege: the test job only reads the checkout.
@@ -36,26 +36,71 @@ jobs:
     # stock Xcode toolchain. Runtime on the floor is verified by hand — see
     # docs/development.md, "Manual macOS 15 floor check".
     runs-on: macos-26
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Toolchain
+        id: toolchain
+        run: |
+          set -euo pipefail
+          swift --version
+          xcodebuild -version
+          # The cache key takes this value, so it must be one line without commas.
+          xcode_version="$(xcodebuild -version | paste -sd ' ' - | tr -d ',')"
+          echo "xcode_version=${xcode_version}" >> "$GITHUB_OUTPUT"
       - name: Cache SwiftPM build
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .build
-          # ImageVersion busts the cache when the runner image (hence toolchain)
-          # changes; Package.resolved busts it when dependencies change.
-          key: ${{ runner.os }}-spm-${{ env.ImageVersion }}-${{ hashFiles('**/Package.resolved') }}
+          # The Xcode build string busts the cache when the runner image changes the
+          # toolchain; Package.resolved busts it when dependencies change.
+          key: ${{ runner.os }}-spm-${{ steps.toolchain.outputs.xcode_version }}-${{ hashFiles('**/Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-spm-${{ env.ImageVersion }}-
-      - name: Toolchain
-        run: swift --version && xcodebuild -version
-      - name: Run the full gate
+            ${{ runner.os }}-spm-${{ steps.toolchain.outputs.xcode_version }}-
+      - name: Install ast-grep
+        # Scripts/lint.sh runs the rules under Lint/rules/ with this binary. The
+        # release is pinned by version and SHA-256; Renovate moves both together
+        # through the customManagers entry in renovate.json, whose regex expects
+        # the `# renovate:` line and the two env lines below, adjacent and in this order.
+        env:
+          # renovate: datasource=github-release-attachments depName=ast-grep/ast-grep
+          AST_GREP_VERSION: 0.51.3
+          AST_GREP_SHA256: 7954eab1e2803d1485f263377be7f359db6d3915312b5d773cd575eb009330b1
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/ast-grep.zip"
+          curl --fail --silent --show-error --location --output "${archive}" \
+            "https://github.com/ast-grep/ast-grep/releases/download/${AST_GREP_VERSION}/app-aarch64-apple-darwin.zip"
+          echo "${AST_GREP_SHA256}  ${archive}" | shasum -a 256 -c -
+          mkdir -p "${RUNNER_TEMP}/ast-grep"
+          unzip -q "${archive}" -d "${RUNNER_TEMP}/ast-grep"
+          echo "${RUNNER_TEMP}/ast-grep" >> "${GITHUB_PATH}"
+      - name: Install jscpd
+        # Scripts/lint.sh runs the duplicate-code scan of .jscpd.json with this
+        # binary. It is pinned as ast-grep is above and moved by the same Renovate
+        # entry, whose regex expects the `# renovate:` line and the two env lines
+        # below, adjacent and in this order.
+        env:
+          # renovate: datasource=github-release-attachments depName=kucherenko/jscpd
+          JSCPD_VERSION: v5.4.4
+          JSCPD_SHA256: bf046985d3324b9a64a71a6b4fd0cafc1c1474a702a3c89db1da297665f038bd
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/jscpd.tar.gz"
+          curl --fail --silent --show-error --location --output "${archive}" \
+            "https://github.com/kucherenko/jscpd/releases/download/${JSCPD_VERSION}/jscpd-darwin-arm64.tar.gz"
+          echo "${JSCPD_SHA256}  ${archive}" | shasum -a 256 -c -
+          mkdir -p "${RUNNER_TEMP}/jscpd"
+          tar -xzf "${archive}" -C "${RUNNER_TEMP}/jscpd"
+          echo "${RUNNER_TEMP}/jscpd" >> "${GITHUB_PATH}"
+      - name: Run the gate
         # Build, tests, the cleanup-benchmark CLI smoke check, and every
         # Scripts/lint.sh stage (explicit-import check, shell syntax, plist
-        # lint, strict SwiftLint, `swiftlint analyze` over a compiler log).
+        # lint, strict SwiftLint, `swiftlint analyze` over a compiler log, the
+        # ast-grep scan of Lint/rules/, the jscpd scan for repeated code).
         # Stages never fail fast: the complete failure set is printed at the end.
         run: Scripts/diagnose.sh
-      - name: Prove the test gate can fail
+      - name: Prove the gate can fail
         # The gate-integrity probe records a failure only when armed; assert the
         # armed run exits non-zero so a no-op gate would be caught here, not shipped.
         env:

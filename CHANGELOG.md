@@ -5,6 +5,174 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.43.0] - 2026-12-19
+
+### Added
+
+- Name the Accessibility permission keyboard control and offer it beside its denial (#296)
+
+## [0.42.3] - 2026-12-19
+
+### Fixed
+
+- Remove repeated Swift code and fail lint on new repeats (#295)
+
+## [0.42.2] - 2026-12-19
+
+### Fixed
+
+- Restore the clipboard only after the dictated text lands (#297)
+
+## [0.42.1] - 2026-12-19
+
+### Fixed
+
+- Name the Clean Up Dictation switch in About and General copy (#294)
+
+## [0.42.0] - 2026-12-10
+
+### Added
+
+- Point cleanup at transcript words that sound like a vocabulary term (#289)
+
+## [0.41.2] - 2026-12-09
+
+### Fixed
+
+- Give a long transcript more time for cleanup (#286)
+
+## [0.41.1] - 2026-12-09
+
+### Changed
+
+- Stop waiting for the live recognition pass at key-up (#284)
+
+## [0.41.0] - 2026-12-05
+
+### Added
+
+- Cache the cleanup prompt, drop the spell and grammar hints, and keep cleanup from answering an agent (#279)
+
+## [0.40.1] - 2026-12-02
+
+### Fixed
+
+- Drop the dictated period from the Chat English-pronoun example and address Polish recipients with Państwo (#272)
+
+## [0.40.0] - 2026-11-29
+
+### Added
+
+- Give each writing style its own examples and references and build the cleanup prompt from pieces (#269)
+
+## [0.39.1] - 2026-11-25
+
+### Fixed
+
+- Keep everyday words that match a vocabulary term, and drop Mistral Small 4 (#251)
+
+## [0.39.0] - 2026-11-25
+
+### Added
+
+- Offer MiMo V2.6 Flash for cleanup and drop Gemini and MiniMax (#249)
+
+## [0.38.1] - 2026-11-23
+
+### Fixed
+
+- Test the app shell by running its code (#243)
+
+## [0.38.0] - 2026-11-23
+
+### Added
+
+- Show the failures that were silent and give the app one label style (#240)
+
+## [0.37.13] - 2026-11-23
+
+### Fixed
+
+- Keep the update row's title and give the menu-bar glyph one painter and one readiness state (#237)
+
+## [0.37.12] - 2026-11-23
+
+### Fixed
+
+- Keep the settings a dictation started with and give the orchestrator one entry for key edges (#233)
+
+## [0.37.11] - 2026-11-23
+
+### Fixed
+
+- Insert the spoken text on an unexpected cleaner error and delete dead orchestrator code (#226)
+
+## [0.37.10] - 2026-11-22
+
+### Fixed
+
+- Load the cached speech model offline and keep dictation closed until it loads (#221)
+
+## [0.37.9] - 2026-11-22
+
+### Fixed
+
+- Insert the spoken text when cleanup is empty or runs past 10 seconds (#222)
+
+## [0.37.8] - 2026-11-12
+
+### Fixed
+
+- Keep dictation working when the vocabulary database does not open (#220)
+
+## [0.37.7] - 2026-11-12
+
+### Fixed
+
+- Run the key tap on its own thread and finish a dictation when its key setting changes mid-hold (#219)
+
+## [0.37.6] - 2026-11-12
+
+### Fixed
+
+- Log failed output mute, restore and microphone start with their status (#213)
+
+## [0.37.5] - 2026-11-12
+
+### Fixed
+
+- Keep your other settings when one stored setting cannot be read (#216)
+
+## [0.37.4] - 2026-11-12
+
+### Fixed
+
+- Keep a clipboard copy made right after a dictation, and do not paste when the clipboard write fails (#214)
+
+## [0.37.3] - 2026-11-12
+
+### Fixed
+
+- Update GRDB.swift to 7.12.0, SQLCipher.swift to 4.20.0, Sparkle to 2.10.1, install-action to v2.90.3 (#211)
+
+## [0.37.2] - 2026-10-25
+
+### Fixed
+
+- Stop withholding captured audio across the Start cue and log every cue in clear text (#196)
+
+## [0.37.1] - 2026-10-08
+
+### Fixed
+
+- Pin the git-cliff install action and keep it away from the deploy key (#148)
+
+## [0.37.0] - 2026-10-08
+
+### Added
+
+- Replace Claude Haiku 4.5 with Claude Haiku 5.5 in the cleanup catalog (#147)
+
 ## [0.36.0] - 2026-10-07
 
 ### Added

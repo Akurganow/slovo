@@ -1,19 +1,18 @@
 # Release Checklist
 
 Releases are fully automated. A push to `main` runs the pipeline in
-[release-ci.md](release-ci.md), which decides whether a release is due, computes
-the version, builds, signs, notarizes, staples, tags, and publishes the GitHub
-Release. **You never cut a release by hand — no manual version edit, no manual tag,
-no `gh release create`.** This checklist is what to verify *before* your change is
-merged to `main`, so that the automated release it may trigger is sound.
+[docs/release-ci.md](release-ci.md), which owns how a release is decided,
+versioned, built and published. This checklist is what to verify *before* your
+change is merged to `main`, so that the automated release it may trigger is
+sound.
 
-## Automated gate
+## The gate
 
-[swift.yml](../.github/workflows/swift.yml) runs the whole gate on a macOS
-runner for every pull request into `main`: build, tests, the cleanup-benchmark
-CLI smoke check, and strict lint (including analyzer checks), followed by a
-`SLOVO_GATE_SELFTEST=red` run that proves the gate can still fail. Check that
-the Swift `test` run on your pull request's merge result is green before merging.
+What the gate runs, and how CI uses it, is in
+[docs/development.md](development.md), "Gate"; the run that proves the gate
+can fail is in "Gate Self-Test". Check that the Swift `test` run of
+[.github/workflows/swift.yml](../.github/workflows/swift.yml) on your pull
+request's merge result is green before merging.
 
 ## Conventional commits drive the release
 
@@ -38,6 +37,13 @@ packaging. This never releases anything — it only produces local artifacts.
 Use a stable Developer ID identity; ad-hoc signing cannot prove that TCC grants
 survive a rebuild. Set `NOTARY_PROFILE` (a `notarytool` keychain profile) to
 notarize locally; without it a phase stops after signing.
+
+For local experiments only, the signing script accepts ad-hoc signing when
+`ALLOW_AD_HOC_SIGNING=1` is set, and refuses it otherwise for the reason above:
+
+```sh
+ALLOW_AD_HOC_SIGNING=1 SIGNING_IDENTITY=- Scripts/sign-and-notarize.sh app
+```
 
 1. Build, sign, and notarize the app bundle:
 
@@ -79,7 +85,8 @@ xcrun stapler validate .build/dist/Slovo.dmg
 ## Manual behavior checks
 
 - first launch shows setup only when required permissions are missing.
-- Microphone and Accessibility prompts or deep links lead to the correct System
+- Microphone and keyboard control (its names in System Settings are in
+  `README.md`, "Requirements") prompts or deep links lead to the correct System
   Settings panes.
 - Input Monitoring is shown only as targeted hotkey recovery after an event-tap
   startup failure.
@@ -89,11 +96,12 @@ xcrun stapler validate .build/dist/Slovo.dmg
 - Holding the configured push-to-talk key (`fn` by default) starts capture,
   releasing it stops capture, restores audio, and inserts text into a normal
   text field.
+- A dictation leaves the previous clipboard in place.
 - Nothing waits on a cue: the microphone opens without waiting for Start, and
   releasing the key stops recording immediately rather than after the sound.
-- Speaking while the speech model is still loading ("Preparing Speech Model" on a
-  cold start) still reaches the transcript — that audio is not dropped.
-- Never revoke a permission while Slovo is running. Revoking Accessibility blocks
+- A press while the speech model is still loading ("Preparing Speech Model") is
+  refused: no microphone and no cue, and the loading glyph keeps pulsing.
+- Never revoke a permission while Slovo is running. Revoking keyboard control blocks
   keyboard input for the whole session (issue #73). Reset permissions before launch
   instead, with `tccutil`.
 - **First run downloads the model once.** Every step below is read from one stream,
@@ -104,31 +112,57 @@ xcrun stapler validate .build/dist/Slovo.dmg
     `tccutil reset Accessibility com.slovo.app`.
   - Launch. The menu bar shows "Slovo Setup Required" and the log shows
     `onboarding pending`.
-  - Grant Microphone, then Accessibility, from that menu while the model downloads.
-    Accessibility opens System Settings; grant it there, then open the Slovo menu
-    again.
+  - Grant Microphone, then keyboard control, from that menu while the model
+    downloads. Request Keyboard Control Access opens System Settings; grant it
+    there, then open the Slovo menu again.
   - The log shows exactly one `asr.modelLoad state=started` and one
-    `state=finished ms=…`, then `production composition started`.
+    `state=finished ms=… source=download`, then `production composition started`.
   - The first dictation afterwards inserts text.
 - **A rebuild reuses the model already loaded.** Same stream, model left in the
   cache from the check above:
   - Quit Slovo. Run `tccutil reset Accessibility com.slovo.app`. Launch.
-  - The log shows one `asr.modelLoad state=started`, one `state=finished ms=…`, and
-    `onboarding pending`.
+  - The log shows one `asr.modelLoad state=started`, one
+    `state=finished ms=… source=cache`, and `onboarding pending`.
   - Click "Retry Setup" in the "Slovo Setup Required" menu. Wait for the next
     `onboarding pending` line, then click it once more.
   - Neither click logs a new `asr.modelLoad state=started`.
-  - Grant Accessibility from that menu and open the Slovo menu again. The log shows
+  - Grant keyboard control from that menu and open the Slovo menu again. The log shows
     `production composition started` and still no new `asr.modelLoad` line.
   - The next dictation starts immediately, with no "Preparing Speech Model" pulse.
+- **A failed first load retries on its own.** Same stream:
+  - Quit Slovo. Remove `~/Library/Application Support/slovo/models`. Turn the
+    network off. Launch.
+  - The log shows `asr.modelLoad state=failed` lines at growing intervals and the
+    glyph keeps pulsing.
+  - Press the push-to-talk key. No orange microphone indicator appears in the menu
+    bar and no cue plays.
+  - Turn the network on. Within about a minute the log shows a new
+    `asr.modelLoad state=started`; `state=finished ms=… source=download` follows
+    when the download completes. The pulse then stops, and the next dictation
+    inserts text.
+- **A cached model loads offline.** Same stream, model left in the cache from the
+  check above:
+  - Quit Slovo. Turn off Wi-Fi (and any wired network). Open the log stream. Launch.
+  - The log shows one `asr.modelLoad state=started` and one
+    `state=finished ms=… source=cache`.
+  - The first dictation inserts text. Turn the network back on.
+- **A missing model file is downloaded again.** Same stream, model cached, network on:
+  - Quit Slovo. Delete one file inside
+    `~/Library/Application Support/slovo/models/models/argmaxinc/whisperkit-coreml/openai_whisper-large-v3-v20240930_turbo_632MB/AudioEncoder.mlmodelc/`
+    (for example `weights/weight.bin`). Launch.
+  - The log shows `state=finished ms=… source=download`; the file is back.
+  - The first dictation inserts text. The next launch shows `source=cache`.
 - The stuck loading pulse — a gated pipeline replaced by one that needs setup —
-  requires losing a permission while Slovo runs, so it is not checked by hand. The
-  source guard `aCompositionThatSkipsTheGateClearsTheLoadingState` pins it.
+  requires losing a permission while Slovo runs, so it is not checked by hand.
+  `.agents/rules/review-contracts-dictation.md` holds the contract for a reviewer.
 - Changing the recognition language in Settings → General while idle applies to the
   next dictation with no "Preparing Speech Model" pulse and no model reload, and
   that dictation recognises in the new language.
-- With Sound Cues on, Start plays once capture and recognition are ready, and does
-  not appear in the transcript. Output is muted after it, not before.
+- With Sound Cues on, Start plays once capture and recognition are ready. Speech
+  begun at key-down reaches the transcript from its first word. Output is muted
+  after Start, not before.
+- With Sound Cues on, the first-run log stream shows `cue.requested` then
+  `cue.completed` for Start and for End, as plain text and not `<private>`.
 - End is queued at key-up — it marks the end of AUDIO RECORDING, not a successful
   transcription — and lands with the glyph change rather than trailing the text.
   It never delays cleanup or translation.
@@ -157,40 +191,41 @@ xcrun stapler validate .build/dist/Slovo.dmg
   cleanup or insertion failure plays Start, End, then Error in FIFO order.
 - Secure-input fields fail closed without writing transcript text to the
   clipboard.
-- Offline, refused, unavailable, or misconfigured cleanup falls back to
-  `PassThrough` and preserves the user's words.
+- Offline, refused, unavailable, or misconfigured cleanup, a reply with nothing
+  visible in it, or a request that runs past its time limit (10 seconds for the
+  shortest text, growing with its length up to a minute) falls back to the
+  raw transcript and preserves the user's words.
 - An Error cue on a dictation that DID insert text means cleanup failed and the raw
   transcript was used. The same stream names the cause:
-  `cleanup.failure kind=… status=… ms=…`, then
-  `cue.error reason=cleanupUnavailableInsertedAsSpoken`.
-- Whichever consumer asks for the OpenRouter key first reads its value from
-  Keychain. That read happens at most once per run of the app. Ordinarily the
-  asker is the key-scope metadata request, sent shortly after the hotkey is
-  ready and before any dictation. It goes out only while Clean Up Dictation is
-  on. Cleanup asks later and reuses that value. The scope request is not tied
-  to a dictation. Slovo also sends it when cleanup becomes available, through a
-  key save or Clean Up Dictation switched back on, and when a cleanup call
-  reports the model is outside the key's scope.
+  `cleanup.failure kind=… status=… ms=…` for a provider failure, or
+  `cleanup.failure kind=unexpected` for an error that is not a provider failure,
+  then `cue.error reason=cleanupUnavailableInsertedAsSpoken`.
+- The key-scope request and the Keychain read follow [docs/privacy.md](privacy.md),
+  "Keychain" and "Cloud Cleanup": check that the request goes out once the
+  hotkey is ready, before any dictation, and only while Clean Up Dictation is
+  on.
 - `biasTerms` reach the transcriber path on a real on-device run. The switch ships
-  OFF, so this needs Settings → General → "Vocabulary bias (experimental)" turned
+  OFF, so this needs Settings → General → "Vocabulary Bias (Experimental)" turned
   ON first; otherwise the pass exercises only the unbiased path. Efficacy and
-  safety are decided by the gate below, not by this plumbing check.
+  safety are decided by the vocabulary-bias gate below, not by this plumbing check.
 - cleanup substitutes NOTHING into a phrase of ordinary words that collide with
   short vocabulary entries (dictate plain-English sentences using words like
-  "rooms", "cop", "ads" in their everyday sense). The cleanup prompt now lists the
-  WHOLE vocabulary, and its "never introduce a term the speaker did not say" guard
-  was written when that list was a quarter of today's size; nothing automated
-  measures spurious substitution, so this is the only place it is checked.
-- privacy holds: raw audio stays local, secrets are never logged, cleanup is
-  always attempted through OpenRouter, and fallback inserts the direct transcript
-  only when cleanup is unavailable, refused, or misconfigured.
+  "rooms", "cop", "ads" in their everyday sense). The cleanup prompt lists EVERY
+  vocabulary term, and its "never introduce a term the speaker did not say" guard
+  was written when that list was a quarter as long as it was when this check was
+  added; nothing automated measures spurious substitution, so this is the only
+  place it is checked.
+- privacy holds: raw audio stays local, nothing leaves the Mac that
+  [docs/privacy.md](privacy.md) does not list, secrets are never logged, cleanup
+  is always attempted through OpenRouter while it is on, and fallback inserts the
+  raw transcript only when cleanup is unavailable, refused, or misconfigured.
 
 ## Vocabulary bias — on-device gate (experimental toggle)
 
 Efficacy and safety of the bias prompt are decided here, not by unit tests: the
 prompt rides EVERY decode window. The switch ships OFF, so the biased arm exists
-only once Settings → General → "Vocabulary bias (experimental)" is turned ON —
-turn it on for the gate, and leave it off afterwards unless the gate passed.
+only once Settings → General → "Vocabulary Bias (Experimental)" is turned ON —
+turn it on for the vocabulary-bias gate, and leave it off afterwards unless that gate passed.
 The app retains no raw audio and has no file-replay command, so the two arms are
 two LIVE passes, not two decodes of one recording. Write down a fixed five-item
 phrase set — a >30 s phrase, two medium phrases, a bare-acronym phrase, and a

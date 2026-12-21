@@ -1,10 +1,11 @@
 import Foundation
 import Testing
-import SlovoCore
+@testable import SlovoCore
+import SlovoTestSupport
 
 @Suite("FallbackCleaner failure observer (spec rev 3 §4 K8)")
 struct FallbackCleanerObserverTests {
-    private static var config: CleanupConfig { CleanupConfig(writingStyle: .formal, language: .auto) }
+    private static var config: CleanupConfig { CleanupConfig(writingStyle: .formal) }
     private static var context: PersonalizationContext { PersonalizationContext(vocabulary: []) }
 
     /// Lock-guarded recorder, same idiom as StubScenario: the observer closure is
@@ -24,27 +25,26 @@ struct FallbackCleanerObserverTests {
 
     private struct Failing: Cleaner {
         let error: CleanupError
-        func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext) async throws -> String { throw error }
+        func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext, hints: CleanupHints) async throws -> String { throw error }
     }
     private struct Succeeding: Cleaner {
-        func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext) async throws -> String { raw }
+        func clean(_ raw: String, config: CleanupConfig, context: PersonalizationContext, hints: CleanupHints) async throws -> String { raw }
     }
 
     @Test
     func observerReceivesTheCleanupErrorOnFailure() async throws {
         let box = ErrorBox()
         let cleaner = FallbackCleaner(
-            chain: [Failing(error: .apiError(status: 404)), PassThrough()],
+            cleaner: Failing(error: .modelUnavailable),
             statusReporter: { _ in },
             onCleanupFailure: { box.append($0) }
         )
         _ = try await cleaner.clean("raw", config: Self.config, context: Self.context)
         let seen = box.values
         #expect(seen.count == 1)
-        if case .apiError(let status) = seen.first {
-            #expect(status == 404)
-        } else {
+        guard case .modelUnavailable = seen.first else {
             Issue.record("observer received the wrong error case")
+            return
         }
     }
 
@@ -52,7 +52,7 @@ struct FallbackCleanerObserverTests {
     func observerSilentOnSuccess() async throws {
         let box = ErrorBox()
         let cleaner = FallbackCleaner(
-            chain: [Succeeding(), PassThrough()],
+            cleaner: Succeeding(),
             statusReporter: { _ in },
             onCleanupFailure: { box.append($0) }
         )
@@ -60,19 +60,31 @@ struct FallbackCleanerObserverTests {
         #expect(box.values.isEmpty)
     }
 
-    // K8 chain, link (a): the factory THREADS the observer into the FallbackCleaner
-    // it assembles. `assemble` is private and `CompositionSummary` cannot carry a
-    // closure, so this is a source pin — the v5-verification's G1: drop the
-    // threading and every behavioral test stays green while the K4d self-heal
-    // ships dead. Sensitivity: remove the argument from PipelineFactory → RED.
+    /// K8 chain, link (a): the composition root threads the observer into the
+    /// `FallbackCleaner` it builds around the configured cleaner. A dictation whose
+    /// cleaner fails must reach the observer, and still insert the raw transcript.
+    /// Stated sensitivity: drop `onCleanupFailure:` from the `FallbackCleaner` that
+    /// `PipelineFactory.makeOrchestrator` builds → the observer sees nothing → RED.
     @Test
-    func factoryThreadsTheObserverIntoTheFallback() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let factory = try String(
-            contentsOf: root.appendingPathComponent("Sources/SlovoCore/Composition/PipelineFactory.swift"),
-            encoding: .utf8
+    func factoryThreadsTheObserverIntoTheFallback() async {
+        let box = ErrorBox()
+        let injector = FakeInjector(outcome: .success)
+        var dependencies = Dependencies.fakes(
+            transcriber: FakeTranscriber(outcome: .success("raw words")),
+            cleaner: FakeCleaner(outcome: .failure(.modelUnavailable)),
+            injector: injector,
+            log: RedactionSafeLog(subsystem: "slovo", category: "observer-test")
         )
-        #expect(factory.contains("onCleanupFailure: dependencies.onCleanupFailure"))
+        dependencies.onCleanupFailure = { box.append($0) }
+        let orchestrator = PipelineFactory.makeOrchestrator(dependencies: dependencies)
+
+        await orchestrator.dictate()
+
+        #expect(injector.calls.last == "raw words", "the failed cleanup must degrade to the raw transcript")
+        guard case .modelUnavailable = box.values.first else {
+            Issue.record("the observer must receive the cleaner's failure; saw \(box.values)")
+            return
+        }
+        #expect(box.values.count == 1)
     }
 }
