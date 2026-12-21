@@ -249,9 +249,6 @@ real signatures). After a change to the update path, verify by hand:
   grey "Update Check Failed" row ("Check for Updates…" in white under highlight)
   that stays until the next check starts. While the updater cannot check, the
   "Check for Updates…" and "Update Check Failed" rows are greyed out and do nothing.
-- **Both apply paths:** clicking **Restart** installs and relaunches into the new
-  version; ignoring it and Quitting normally installs on the way out, so the next
-  launch is the new version. The app never restarts on its own.
 - **App folder the user cannot write:** copy a release build that has the
   **Install…** row and is older than the published one into a new folder, take
   the write permission off that folder (`chmod 555`), quit Slovo, and launch the
@@ -261,6 +258,9 @@ real signatures). After a change to the update path, verify by hand:
   brings back "Check for Updates…", and a click on that brings back "Update
   Ready". **Install Update** in the window makes macOS ask for an administrator,
   and **Install and Relaunch** then replaces the app and relaunches it.
+- **Both apply paths:** clicking **Restart** installs and relaunches into the new
+  version; ignoring it and Quitting normally installs on the way out, so the next
+  launch is the new version. The app never restarts on its own.
 - **Toggle off:** with Settings → General "Automatically Install Updates" off, no
   scheduled appcast fetch and no download happen on their own; the menu-bar
   "Check for Updates…" row still runs a check, but only when clicked.
