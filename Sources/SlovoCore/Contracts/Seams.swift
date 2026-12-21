@@ -7,7 +7,7 @@ import Foundation
 /// A live-streaming speech recognition session, biased toward the given terms.
 ///
 /// One session at a time: `begin` (key-down) opens the recognizer, `feed` pushes
-/// each captured chunk during the hold, `finish` (key-up) finalizes and returns
+/// each captured chunk until the capture ends, `finish` then finalizes and returns
 /// the transcript, and `cancel` tears down without a result.
 ///
 /// `Sendable` so the `actor Orchestrator` can hold it across suspension points

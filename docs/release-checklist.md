@@ -98,7 +98,7 @@ xcrun stapler validate .build/dist/Slovo.dmg
   text field.
 - A dictation leaves the previous clipboard in place.
 - Nothing waits on a cue: the microphone opens without waiting for Start, and
-  releasing the key stops recording immediately rather than after the sound.
+  releasing the key ends the recording about 0.1 s later, not after the sound.
 - A press while the speech model is still loading ("Preparing Speech Model") is
   refused: no microphone and no cue, and the loading glyph keeps pulsing.
 - Never revoke a permission while Slovo is running. Revoking keyboard control blocks
@@ -164,7 +164,7 @@ xcrun stapler validate .build/dist/Slovo.dmg
 - With Sound Cues on, the first-run log stream shows `cue.requested` then
   `cue.completed` for Start and for End, as plain text and not `<private>`.
 - End is queued at key-up — it marks the end of AUDIO RECORDING, not a successful
-  transcription — and lands with the glyph change rather than trailing the text.
+  transcription — and comes just after the glyph change rather than trailing the text.
   It never delays cleanup or translation.
 - Sound Cues follows the macOS alert-volume setting at zero, middle, and maximum;
   turning it off in either General Settings or the adjacent menu switch silences

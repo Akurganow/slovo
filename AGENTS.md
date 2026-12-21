@@ -99,7 +99,9 @@ Slovo is a private, on-device push-to-talk dictation app for macOS. One dictatio
 1. **Key down** — microphone capture AND speech recognition both start immediately.
 2. **While the key is held** — recognition receives audio continuously and
    transcribes live (low latency).
-3. **Key up** — the transcript is already ready, or nearly ready.
+3. **Key up** — recording ends with the audio buffer being filled, up to about
+   0.1 s later, so the end of the last word is kept. The transcript is already
+   ready, or nearly ready.
 4. **Immediately after key up** — cleanup runs (via OpenRouter).
 5. **Cleanup is always attempted while the cleanup setting is on (the default).**
    With cleanup on, the raw transcript is inserted directly only on a genuine
