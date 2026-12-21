@@ -146,6 +146,17 @@ struct ClipboardPasteInjectorTests {
                 "ops must be [baseline, snapshot, clear, write, paste, read, restore]; got \(pasteboard.ops)")
     }
 
+    /// Stated sensitivity: paste with a fixed key code 9 → RED.
+    @Test
+    func pastesWithTheKeyFoundForTheLayout() async throws {
+        let pasteboard = FakePasteboard()
+        let keystroke = FakePasteKeystroke(outcome: .success, keyCode: 47, recordingInto: pasteboard)
+        let injector = Self.injector(pasteboard: pasteboard, secure: FakeSecureInput(values: [false]), keystroke: keystroke)
+        try await injector.insert(Self.transcript)
+
+        #expect(keystroke.pastedKeyCodes == [47])
+    }
+
     /// Stated sensitivity: make the restore unconditional → a `.restore` precedes the second insert's `.snapshot` → RED.
     @Test
     func copyDuringTheWaitKeepsTheNewClipboard() async throws {
