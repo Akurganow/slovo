@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.43.1] - 2026-12-21
+
+### Fixed
+
+- Finish a manual update check when automatic updates are off (#305)
+
 ## [0.43.0] - 2026-12-19
 
 ### Added
