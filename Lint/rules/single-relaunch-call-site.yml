@@ -2,9 +2,9 @@ id: single-relaunch-call-site
 language: swift
 severity: error
 message: >-
-  Installing an update and relaunching is reachable from one place only, the
-  Restart action in the update menu, so the app never restarts itself. Remove
-  this call, and trigger the relaunch from that action.
+  `installDownloadedUpdateAndRelaunch` has one call site, the Restart action in
+  the update menu, so the app never restarts itself without a click. Remove this
+  call, and trigger the relaunch from that action.
 rule:
   kind: call_expression
   has:
@@ -24,9 +24,9 @@ id: single-relaunch-call-site-in-update-menu
 language: swift
 severity: error
 message: >-
-  Installing an update and relaunching is reachable from one place only, the
-  Restart action in the update menu, so the app never restarts itself. Remove
-  this call, and trigger the relaunch from `restartToInstallUpdate`.
+  `installDownloadedUpdateAndRelaunch` has one call site, the Restart action in
+  the update menu, so the app never restarts itself without a click. Remove this
+  call, and trigger the relaunch from `restartToInstallUpdate`.
 rule:
   kind: call_expression
   has:
