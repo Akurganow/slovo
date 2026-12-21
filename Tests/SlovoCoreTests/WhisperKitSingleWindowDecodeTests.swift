@@ -45,7 +45,6 @@ struct WhisperKitSingleWindowDecodeTests {
         let state = WhisperKitStreamState(
             confirmedText: "привет мир",
             unconfirmedText: "",
-            processedSampleCount: 32_000,
             confirmedEndSeconds: 2.0
         )
         let plan = WhisperKitTailFinalization.plan(

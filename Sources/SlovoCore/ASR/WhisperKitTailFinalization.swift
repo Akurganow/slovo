@@ -249,9 +249,9 @@ enum WhisperKitTailFinalization {
             // An empty decode of a DECODABLE tail is the decoder's verdict —
             // nothing spoken there — and must stay empty, ONCE BIAS HAS BEEN
             // RULED OUT (the bias-free retry in `decodeRetryingWithoutBias`
-            // runs first; see the empty-result invariant). Only a tail too
-            // short to open one decode window cannot testify, so only then
-            // does live unconfirmed text stand in.
+            // runs first; see the empty-result invariant). Only a tail after a
+            // confirmed boundary that is too short to open one decode window
+            // cannot testify, so only then does live unconfirmed text stand in.
             liveTail: tailSampleCount <= minimumDecodableTailSampleCount
                 ? state.unconfirmedText
                 : "",

@@ -113,7 +113,9 @@ struct WhisperKitLiveTranscriptionTests {
 
     /// Sensitivity: an early exit in `plan` for a recording shorter than one
     /// second (returning `.noAudio` or `.silent` for it) skips its one required
-    /// final decode.
+    /// final decode. A gate with `<` for `<=` drops the count at 16 000, a doubled
+    /// bound carries it at 16 001, and a gate on the tail count carries it for the
+    /// 720 000-sample recording whose post-boundary tail is 8 000 → RED.
     @Test
     func subsecondUtteranceIsFinalizedFromTheBeginning() {
         #expect(
@@ -125,6 +127,21 @@ struct WhisperKitLiveTranscriptionTests {
                 state: WhisperKitStreamState()
             ) == .decode(confirmedPrefix: "", liveTail: "", fromSeconds: 0, singleWindowSampleCount: 8_000)
         )
+        #expect(Self.singleWindowSampleCount(total: 16_000, tail: 16_000) == 16_000)
+        #expect(Self.singleWindowSampleCount(total: 16_001, tail: 16_001) == nil)
+        #expect(Self.singleWindowSampleCount(total: 720_000, tail: 8_000, confirmedEndSeconds: 44.5) == nil)
+    }
+
+    private static func singleWindowSampleCount(total: Int, tail: Int, confirmedEndSeconds: Float = 0) -> Int? {
+        let plan = WhisperKitTailFinalization.plan(
+            totalSampleCount: total,
+            tailSampleCount: tail,
+            minimumDecodableTailSampleCount: 16_000,
+            relativeEnergy: [0.4, 0.4],
+            state: WhisperKitStreamState(confirmedEndSeconds: confirmedEndSeconds)
+        )
+        guard case .decode(_, _, _, let singleWindowSampleCount) = plan else { return nil }
+        return singleWindowSampleCount
     }
 
     /// Sensitivity: delegating `startRecordingLive` to WhisperKit's AudioProcessor

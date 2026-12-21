@@ -201,7 +201,8 @@ struct WhisperKitBiasPromptBuilderTests {
     /// Sensitivity: dropping the `promptTokens = nil` strip leaves the retry biased;
     /// perturbing any other field between the two derivations — specifically
     /// `wordTimestamps`, whose loss silently disarms the terminal-hallucination
-    /// guard — breaks the whole-struct JSON equality.
+    /// guard — breaks the whole-struct JSON equality. Lowering `windowClipTime`
+    /// without a single-window count moves it off the base value.
     @Test
     func tailOptionsDifferFromTheBiasedBaseOnlyInPromptTokens() throws {
         var base = DecodingOptions()
@@ -215,6 +216,7 @@ struct WhisperKitBiasPromptBuilderTests {
         )
 
         #expect(biased.clipTimestamps == [1.25])
+        #expect(biased.windowClipTime == base.windowClipTime)
         #expect(biased.wordTimestamps)
         #expect(biased.promptTokens == [7, 8, 9])
         #expect(unbiased.promptTokens == nil)
@@ -240,5 +242,18 @@ struct WhisperKitBiasPromptBuilderTests {
         )
 
         #expect(!options.wordTimestamps)
+    }
+
+    /// Stated sensitivity: a clip of N or N − 2 samples instead of N − 1, a clip
+    /// of 0, or a dropped `windowClipTime` assignment moves the value off
+    /// 11 999 / 16 000 s → RED.
+    @Test
+    func tailOptionsClipOneSampleShortOfASingleWindowHold() {
+        let options = WhisperKitLiveSession.tailDecodingOptions(
+            base: DecodingOptions(), fromSeconds: 0, singleWindowSampleCount: 12_000, wordTimestamps: false, withBias: true
+        )
+
+        // Half a sample at 16 kHz: wider than Float rounding, narrower than one sample.
+        #expect(abs(options.windowClipTime - 0.7499375) < 0.000031)
     }
 }
