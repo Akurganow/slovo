@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.43.2] - 2026-12-22
+
+### Fixed
+
+- Keep the last tenth of a second of a dictation (#308)
+
 ## [0.43.1] - 2026-12-21
 
 ### Fixed
