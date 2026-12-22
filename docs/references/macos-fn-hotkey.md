@@ -95,7 +95,7 @@ final class FnHotkeyTap {
     var onChange: ((Bool) -> Void)?
 
     /// The system disabled the tap. The receiver checks the permission off the callback,
-    /// then enables the tap again or calls `stop()`.
+    /// then calls `enableIfDisabled()` or `stop()`.
     var onDisable: (() -> Void)?
 
     func start() {
@@ -139,6 +139,11 @@ final class FnHotkeyTap {
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
         self.runLoopSource = source
         CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
+    }
+
+    func enableIfDisabled() {
+        guard let tap = tap, !CGEvent.tapIsEnabled(tap: tap) else { return }
         CGEvent.tapEnable(tap: tap, enable: true)
     }
 
@@ -204,9 +209,9 @@ final class FnHotkeyTap {
   for a running process, its active tap stays in the session and typing stops in every app
   until the tap is disabled or the process is gone (runs of slovo on macOS 26.6.2, issue #73, and of
   handy-keys on macOS 27.2, https://github.com/handy-computer/handy-keys/pull/43). Such a
-  tap still gets `tapDisabledByTimeout` events "periodically" (a developer's post of January
-  2024, https://developer.apple.com/forums/thread/744440), so enabling it on each one
-  prolongs the block.
+  tap still gets `tapDisabledByTimeout` events "periodically" (a developer's post that names
+  no macOS version, https://developer.apple.com/forums/thread/744440), so enabling it on
+  each one prolongs the block.
 - **Probe the permission live.** `AXIsProcessTrusted()` can keep returning true in the
   running process after the permission is gone. So slovo also creates a throwaway active tap,
   which makes the window server check afresh, and treats `nil` as no permission (source
@@ -233,6 +238,7 @@ final class FnHotkeyTap {
   come 10-20 s later or not at all. In the same run, on macOS 27.2, the first check read the
   new answer and the tap was off about 10 ms after the switch (commit message,
   https://github.com/handy-computer/handy-keys/commit/977608daabfea87cd6756b55da2f9a4e000bcbfd).
+  Two runs of slovo on macOS 27.0.1 gave the same, within 25 ms (issue #112).
   When the app is removed from the list, only the first is reported to arrive (documentation,
   https://github.com/AprilNEA/OpenLogi/blob/51f444d88e214ed0652d7641750b74a998267b6a/crates/openlogi-hook/AGENTS.md).
 - **Code-signing caveat (silent disable).** TCC permission grants are keyed to the
