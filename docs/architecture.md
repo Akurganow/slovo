@@ -35,12 +35,10 @@ standalone WhisperKit package). What leaves the Mac is listed in
   `CoreAudioOutputMute.outputMuteAvailability()` reports whether the default
   output device has a mute or volume control macOS can set. On a device without
   one, the menu item and the Settings toggle are disabled.
-  Known limitation: a restore that the audio device rejects (for example, the
-  output device disappeared mid-dictation) is logged with its status, then
-  swallowed, leaving output muted with nothing left to restore from — and cues
-  queued afterwards, including Error, go into that silence. Pre-existing and
-  accepted for now; fixing it means deciding what a failed restore should
-  surface.
+  A failed restore shows in the status line and leaves output muted. Slovo keeps
+  it and tries it again at the next dictation, until a try succeeds or a rebuild of
+  the pipeline (**Retry Setup**, a permission grant) drops it. A device that no
+  longer exists needs no restore.
 - `AudioRecorder` captures native microphone buffers and delivers every callback,
   whole and unaltered, from the first frame. Asked to stop at key-up, it waits for the
   first buffer whose sound, by the tap's capture time, ends after that request, and
@@ -332,7 +330,7 @@ a launch. All configuration is native windows — there are no modal alerts.
 ## App State
 
 `AppState` is one value: the persisted `Config`, the mirrors the app keeps of
-state stored elsewhere, and seven runtime fields described below. The mirrors are whether an OpenRouter key is in the
+state stored elsewhere, and eight runtime fields described below. The mirrors are whether an OpenRouter key is in the
 Keychain, the key's model scope, and the vocabulary table. Derived values, such
 as cleanup availability, the effective cleanup config and the menu's input, are
 computed properties on `AppState`.
@@ -356,18 +354,14 @@ No subscriber writes to the store while it is being notified.
 Work a subscriber starts may write later through `update`, as the scope fetch
 does when it completes.
 
-This supersedes K11's list of fetch, push and rebuild commands in
-`docs/tasks/openrouter-key-scope-and-catalog.md`. The fetch is the
-`pendingFetch` selector with a subscriber. The menu rebuild is a subscriber, and
-a dictation reads its settings itself instead of receiving a push.
-
-The seven runtime fields are never persisted:
+The eight runtime fields are never persisted:
 
 - the menu mode: dictation, onboarding with its pending permission steps, or
   hotkey recovery
 - the status line: idle, recording, processing, or a status message
 - whether macOS also claims the fn key
 - the update indication folded from Sparkle's callbacks
+- whether the updater can start a check now
 - whether the default output device can be muted
 - the present input devices and the system default input
 - the last settings pane, which **Settings…** opens

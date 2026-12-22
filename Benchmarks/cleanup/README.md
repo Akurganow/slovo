@@ -258,7 +258,7 @@ for that model.
   - Neither number is part of a baseline entry, so changing one leaves the recorded
     baselines valid.
   - Worked example, which follows from the settings and the dataset's size and moves
-    with them: the dataset's 106 samples allow 10 misses overall. A row of four allows
+    with them: the dataset's 108 samples allow 10 misses overall. A row of four allows
     two misses and fails on three. A row of three allows one miss and fails on two.
 
   A language row holds the samples of that `language` in `languages` and
