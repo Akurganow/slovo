@@ -113,15 +113,16 @@ nohup .build/debug/slovo-cleanup-benchmark \
   > tmp/cleanup-report.csv 2> tmp/cleanup-progress.log &
 ```
 
-`--judge` with `--baseline` gives the verdict: each model passes or fails against its
-recorded baseline. The run survives the terminal. Start the built binary, as above:
-`swift run` resets the signal handling `nohup` sets, so the run would end with the
-terminal (source code, SwiftPM, `Sources/Commands/SwiftRunCommand.swift`,
-`execute(path:args:)`, tag `swift-6.3-RELEASE`). The same command resumes a stopped
-run from the answers file and repeats no answered call. The report is written only
-when the whole run completes, so watch the progress log. To check only that the
-benchmark runs, with no network request, use `--providers passthrough` and leave out
-`--env-file`, `--judge` and `--baseline`.
+The run ends with a verdict for each model. `Benchmarks/cleanup/README.md`, "Running
+the benchmark judge", explains the flags. The run survives the terminal. Start the
+built binary, as above: `swift run` resets the signal handling `nohup` sets, so the
+run would end with the terminal (source code, SwiftPM,
+`Sources/Commands/SwiftRunCommand.swift`, `execute(path:args:)`, tag
+`swift-6.3-RELEASE`). The same command resumes a stopped run from the answers file
+and repeats no answered call. The report is written only when the whole run
+completes, so watch the progress log. To check only that the benchmark runs, with no
+network request, use `--providers passthrough` and leave out `--env-file`, `--judge`
+and `--baseline`.
 
 The benchmark reads API keys from environment variables or the optional env file,
 not from Keychain. It prints aggregate latency, quality counts, and optional
