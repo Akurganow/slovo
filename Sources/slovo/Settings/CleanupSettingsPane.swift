@@ -15,6 +15,10 @@ struct CleanupSettingsPane: View {
     @State private var customModelId: String = ""
     @State private var apiKey: String = ""
     @State private var isConfirmingKeyRemoval = false
+    // The identity of the two text fields, new after each Save and Use. A field whose
+    // binding is emptied keeps its undo history (SwiftUI, macOS 27.0.1), so ⌘Z would bring
+    // a saved key back into it.
+    @State private var textFieldsID = 0
 
     init(actions: any SettingsActions) {
         self.actions = actions
@@ -100,6 +104,7 @@ struct CleanupSettingsPane: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 TextField("openrouter/model-id", text: $customModelId)
+                    .id(textFieldsID)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityLabel("Custom Model ID")
                 Button("Use", action: useCustomModel)
@@ -154,6 +159,7 @@ struct CleanupSettingsPane: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     SecureField("Enter a new key", text: $apiKey)
+                        .id(textFieldsID)
                         .textFieldStyle(.roundedBorder)
                     Button("Save", action: saveKey)
                         .disabled(trimmedApiKey.isEmpty)
@@ -195,12 +201,14 @@ struct CleanupSettingsPane: View {
         guard !trimmedCustomModelId.isEmpty else { return }
         store.update { $0.config.openRouterModel = trimmedCustomModelId }
         customModelId = ""
+        textFieldsID += 1
     }
 
     private func saveKey() {
         guard !trimmedApiKey.isEmpty else { return }
         actions.saveOpenRouterKey(trimmedApiKey)
         apiKey = ""
+        textFieldsID += 1
     }
 
     private func removeSavedKey() {

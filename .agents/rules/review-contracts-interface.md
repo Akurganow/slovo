@@ -124,7 +124,8 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - The menu's add-key item shows the key window, and the window's Save routes
   through the app's key-save path.
 - The main menu, which a menu-bar app never shows, carries the shortcuts of Slovo's
-  windows: Close, Undo, Redo, Cut, Copy, Paste, Select All and Quit.
+  windows: Close, Undo, Redo, Cut, Copy, Paste, Select All and Quit. Undo cannot
+  bring back a saved key or a used model id: the Cleanup pane renews both fields.
 - The text entry window builds a fresh view on every show, so no stale text
   lingers. Its secure field takes focus when the window opens.
 - In the text entry window, Confirm sends the trimmed text to the confirm action.
