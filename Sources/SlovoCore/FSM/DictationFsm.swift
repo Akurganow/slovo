@@ -54,7 +54,8 @@ public enum StatusMessage: Equatable, Sendable {
     /// Restoring system output failed; output may stay muted.
     case outputRestoreFailed
 
-    /// The status line keeps this notice until the next dictation starts.
+    /// Settling and the end of a flash leave this notice on the status line, for the
+    /// user to read after the dictation.
     public var isPersistentNotice: Bool {
         switch self {
         case .cleanupUnavailableInsertedAsSpoken, .noSpeechDetected:

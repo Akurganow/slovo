@@ -42,8 +42,9 @@ struct GeneralSettingsPane: View {
         .frame(width: 420)
         // The login item can be toggled off outside the app (System Settings), so the
         // live state is re-read: on a pane switch, and when a window becomes key, which
-        // covers a reopened window and a return from System Settings. Neither of those
-        // makes the pane appear again.
+        // covers a return from System Settings and a window reopened on the same pane.
+        // The Settings package does not show that pane anew
+        // (`SettingsTabViewController.activateTab(index:animated:)`, Settings 3.1.2).
         .onAppear(perform: readLaunchAtLogin)
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             readLaunchAtLogin()

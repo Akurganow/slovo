@@ -28,13 +28,11 @@ extension AppDelegate {
                 ).fetchScopeIds()
             }
         ))
-        // The build runs before the row listeners, so in one update that changes the
-        // structure and a row, the listener rewrites the value the build just set.
         store.subscribe(\.menuStructure) { [weak self] structure in
             guard let self else { return }
             switch structure.mode {
             case .dictation:
-                statusMenu.items = makeDictationRows(structure.input, state: store.state)
+                statusMenu.items = makeDictationRows(store.state)
             case .onboarding(let steps):
                 statusMenu.items = makeOnboardingRows(for: steps)
             case .hotkeyRecovery:
@@ -59,23 +57,20 @@ extension AppDelegate {
         store.listen(\.inputDeviceChoice) { [weak self] choice in
             self?.renderMicrophoneMenu(choice)
         }
-        // For VoiceOver, which reads the item's label "Slovo" and then this value.
+        // For VoiceOver. The item's label stays "Slovo".
         store.subscribe(\.menuTitle) { [weak self] title in
             self?.statusItem?.button?.setAccessibilityValue(title)
         }
-        // Only while a dictation is live: at rest no glyph depends on cleanup, and a
-        // repaint would wipe the red flash of a failed key save, which can turn cleanup
-        // off.
+        // The recording glyph names the current cleanup switch, also during a hold.
         store.listen(\.cleanupAvailability) { [weak self] _ in
-            guard let self, isPipelineActive else { return }
-            paintRestingGlyph()
+            self?.paintRestingGlyph()
         }
     }
 
     /// Builds the dictation menu's rows and writes the live ones with the renderers
     /// their listeners call.
-    func makeDictationRows(_ input: DictationMenuInput, state: AppState) -> [NSMenuItem] {
-        let rows = DictationMenuBuilder(target: self).makeRows(input)
+    func makeDictationRows(_ state: AppState) -> [NSMenuItem] {
+        let rows = DictationMenuBuilder(target: self).makeRows(state.dictationMenuInput)
         renderStatusLine(state.statusLineText)
         renderKeyboardControlRequest(isOffered: state.statusLine.offersKeyboardControlRequest)
         renderFnConflict(isFnKeySystemAssigned: state.isFnKeySystemAssigned)

@@ -335,7 +335,7 @@ controller. It also registers the recorder's input device, the updater switch
 and the scope fetch. The app target
 adds only what needs AppKit: the menu's build subscriber and its row
 listeners, described below, a listener on cleanup availability that repaints
-the glyph of a live dictation, and a subscriber that gives VoiceOver the menu's
+the glyph, and a subscriber that gives VoiceOver the menu's
 first row as the status item's value.
 
 An effect that is not a function of state stays reducer output, as in
@@ -348,7 +348,8 @@ The eight runtime fields are never persisted:
 
 - the menu mode: dictation, onboarding with its pending permission steps, or
   hotkey recovery
-- the status line: idle, recording, processing, or a status message
+- the status line: idle, preparing the speech model, recording, processing, or a
+  status message
 - whether macOS also claims the fn key
 - the update indication folded from Sparkle's callbacks
 - whether the updater can start a check now

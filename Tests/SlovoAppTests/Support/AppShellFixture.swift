@@ -99,7 +99,7 @@ final class AppShellFixture {
             $0.isFnKeySystemAssigned = isFnKeySystemAssigned
             $0.statusLine = offersKeyboardControlRequest ? .message(.accessibilityDenied) : .idle
         }
-        app.statusMenu.items = app.makeDictationRows(store.state.dictationMenuInput, state: store.state)
+        app.statusMenu.items = app.makeDictationRows(store.state)
         return BuiltMenu(menu: app.statusMenu, statusItem: app.statusTextItem ?? NSMenuItem())
     }
 }

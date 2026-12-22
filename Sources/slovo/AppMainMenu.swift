@@ -24,9 +24,11 @@ enum AppMainMenu {
         let item = NSMenuItem()
         let menu = NSMenu(title: "Edit")
         // Selectors by name, because no AppKit header declares the two actions (macOS 27.3
-        // SDK). A capital letter as the key means Shift.
+        // SDK).
         menu.addItem(NSMenuItem(title: "Undo", action: Selector(("undo:")), keyEquivalent: "z"))
-        menu.addItem(NSMenuItem(title: "Redo", action: Selector(("redo:")), keyEquivalent: "Z"))
+        let redo = NSMenuItem(title: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        menu.addItem(redo)
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
         menu.addItem(NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c"))

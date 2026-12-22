@@ -1,4 +1,4 @@
-public enum MenuBarGlyphTint: Equatable, Sendable {
+enum MenuBarGlyphTint: Equatable, Sendable {
     case normal
     case error
 }
@@ -109,7 +109,7 @@ public enum MenuBarGlyph {
     }
 
     /// The failure glyph is red. Every other glyph takes the menu bar's own color.
-    public static func tint(for glyph: Character) -> MenuBarGlyphTint {
+    static func tint(for glyph: Character) -> MenuBarGlyphTint {
         glyph == failureGlyph ? .error : .normal
     }
 }

@@ -34,16 +34,14 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - The fn-key verdict reaches the menu only through the app state. The launch
   seed and the menu-open re-read take it from the reader, and the menu build
   passes the state's value. No code writes it as a literal.
-- A transient status and a brief failure glyph clear themselves and never become
-  the status line. Key-up and a silent cancel both stop, drain the pipeline, then
+- A transient status and a brief failure glyph clear themselves. Key-up and a silent cancel both stop, drain the pipeline, then
   settle to idle. Settling repaints the resting glyph and returns the line to the
   hold hint, unless the line on screen is a persistent notice or a brief one whose
   flash still shows.
 - Between rebuilds, the status, keyboard control request, fn and update rows,
   the mute item and the Microphone submenu follow the app state through
   listeners. The request row shows only while the status line says keyboard
-  control is denied. A rebuild writes them from the committed state, with the
-  same renderers. One renderer writes the status row's title.
+  control is denied.
 - The menu in use follows the app mode in the state. Onboarding, hotkey recovery,
   a refresh and Retry Setup each write the mode, so a setting changed during
   onboarding rebuilds the setup menu. The status item keeps one menu object, and
@@ -68,8 +66,6 @@ Every reviewer of a change that touches the listed paths reads the change agains
   it. It paints the failure glyph and schedules its own clear.
 - Every glyph paints through the core glyph renderer, in the tint the core gives
   that glyph: red for the failure glyph, normal for any other.
-- Every notice the pipeline reports is a failure. The line of a loading speech
-  model is not a notice, so it can flash no glyph and queue no Error cue.
 - A brief red flash never resets the line of a persistent failure to the idle
   hint. Its reset reads the line on screen, not the flash's own status.
 - The menu model lists every row once from one input, the update row included, and
@@ -106,8 +102,7 @@ Every reviewer of a change that touches the listed paths reads the change agains
   Cleanup pane renders the state's model selection and derives none of its own.
 - The General pane re-reads Open at Login each time it appears, each time a Slovo
   window becomes key and after every change, since the setting can change outside
-  Slovo while the window is closed or open. A reopened window makes no pane appear
-  again.
+  Slovo while the window is closed or open.
 - The General mute switch is disabled, with the reason in its row, where macOS
   can set neither mute nor volume.
 - The Microphone picker lists the present devices and an absent chosen device,

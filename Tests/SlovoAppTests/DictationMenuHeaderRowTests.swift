@@ -57,11 +57,11 @@ struct DictationMenuHeaderRowTests {
     }
 
     /// The keyboard control request row makes the setup menu's request and shows only
-    /// while the rows say the status offers it.
+    /// while the status line offers it.
     /// Stated sensitivity: the row is not built, loses its action or target, or ignores
-    /// the rows' verdict → RED.
+    /// the status line → RED.
     @Test
-    func keyboardControlRequestRowFollowsTheRows() throws {
+    func keyboardControlRequestRowFollowsTheStatusLine() throws {
         let shell = AppShellFixture()
 
         let hidden = shell.buildMenu(offersKeyboardControlRequest: false).menu
@@ -75,8 +75,8 @@ struct DictationMenuHeaderRowTests {
     }
 
     /// The translate hint is a disabled row with no action.
-    /// Stated sensitivity: the hint arm is emptied so no hint row exists, or the hint
-    /// becomes clickable (enabled or given an action) → RED.
+    /// Stated sensitivity: no hint row exists, or the hint becomes clickable (enabled or
+    /// given an action) → RED.
     @Test
     func translateHintIsADisabledRow() throws {
         let shell = AppShellFixture()
@@ -92,7 +92,7 @@ struct DictationMenuHeaderRowTests {
     /// request row, the translate hint follows the fn row, and the update row follows
     /// the hint.
     /// Stated sensitivity: the request or fn row moves away from the status line, the
-    /// update row moves into the status arm, the update row is added before the hint,
+    /// update row is listed before the hint,
     /// or the delegate's stored request, fn-conflict or update row is not the item
     /// placed in the menu → RED.
     @Test

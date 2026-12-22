@@ -56,14 +56,14 @@ extension AppDelegate {
     }
 
     /// The one write of a glyph to the status button. The glyph color rides on the
-    /// image itself (see `MenuBarGlyph.image(for:tint:)`), so a tint left on the
+    /// image itself (see `MenuBarGlyph.image(for:)`), so a tint left on the
     /// button from an earlier paint is cleared. `fallbackSymbol` shows when the
     /// glyph image cannot be built.
     private func paint(_ glyph: Character, fallbackSymbol: String, on button: NSStatusBarButton) {
         button.title = ""
         button.contentTintColor = nil
         button.setAccessibilityLabel("Slovo")
-        button.image = MenuBarGlyph.image(for: glyph, tint: MenuBarGlyph.tint(for: glyph))
+        button.image = MenuBarGlyph.image(for: glyph)
             ?? NSImage(systemSymbolName: fallbackSymbol, accessibilityDescription: "Slovo")
     }
 

@@ -243,9 +243,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         advanceStatusLine(to: .idle)
     }
 
-    /// Moves the status line on unless it shows a persistent notice, which stays until
-    /// the next dictation starts. The line on screen decides, not what was shown
-    /// earlier in the dictation.
+    /// Moves the status line on unless it shows a persistent notice. The line on screen
+    /// decides, not what was shown earlier in the dictation.
     private func advanceStatusLine(to line: StatusLine) {
         guard !store.state.statusLine.isPersistentNotice else { return }
         store.update { $0.statusLine = line }

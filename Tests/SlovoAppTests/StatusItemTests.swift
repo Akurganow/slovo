@@ -30,33 +30,35 @@ struct StatusItemTests {
         #expect(opened.items.map(\.title) == dictationTitles)
     }
 
-    /// "Inserted as Spoken" clears after about a second, also when the paste takes
-    /// longer than that: the line then gives way to the hold hint once the dictation
-    /// settles.
+    /// A paste can take longer than a notice's flash. Once the dictation settles then,
+    /// "Inserted as Spoken" gives way to the hold hint, and a persistent notice stays
+    /// for the user to read.
     /// Stated sensitivity: settling leaves the line alone because a notice was shown
-    /// earlier in the dictation → RED.
-    @Test
-    func aBriefNoticeDoesNotOutliveASlowPaste() async throws {
+    /// earlier in the dictation, or wipes a persistent notice → RED.
+    @Test(arguments: [
+        (StatusMessage.cleanupUnavailableInsertedAsSpoken, "Hold fn to talk"),
+        (.secureFieldActive, "Secure Field Active"),
+    ])
+    func onlyAPersistentNoticeOutlivesASlowPaste(status: StatusMessage, line: String) {
         let shell = AppShellFixture()
         shell.app.liveDictation = .hold(.processing)
-        shell.app.showStatus(.cleanupUnavailableInsertedAsSpoken)
-        while shell.app.isShowingBriefStatus { try await Task.sleep(for: .milliseconds(20)) }
+        shell.app.showStatus(status)
+        shell.app.isShowingBriefStatus = false // the flash ended before the paste did
 
         shell.app.settleToIdle()
 
-        #expect(shell.store.state.statusLineText == "Hold fn to talk")
+        #expect(shell.store.state.statusLineText == line)
     }
 
-    /// A dictation that settles while its notice still shows keeps the line. An empty
-    /// result writes no line, so its row returns to the hint at once.
-    /// Stated sensitivity: settling wipes a persistent notice or a brief one that still
-    /// shows, or leaves "Processing" behind an empty result → RED.
+    /// A dictation that settles during the flash keeps "Inserted as Spoken" for the rest
+    /// of it. An empty result writes no line, so its row returns to the hint at once.
+    /// Stated sensitivity: settling wipes a brief notice that still shows, or leaves
+    /// "Processing" behind an empty result → RED.
     @Test(arguments: [
-        (StatusMessage.secureFieldActive, "Secure Field Active"),
-        (.cleanupUnavailableInsertedAsSpoken, "Inserted as Spoken"),
+        (StatusMessage.cleanupUnavailableInsertedAsSpoken, "Inserted as Spoken"),
         (.noSpeechDetected, "Hold fn to talk"),
     ])
-    func settlingKeepsANoticeThatStillShows(status: StatusMessage, line: String) {
+    func settlingDuringAFlashKeepsOnlyTheLineItWrote(status: StatusMessage, line: String) {
         let shell = AppShellFixture()
         shell.app.liveDictation = .hold(.processing)
         shell.store.update { $0.statusLine = .processing }
@@ -79,8 +81,8 @@ struct StatusItemTests {
         shell.app.startStoreEffects()
         shell.app.liveDictation = .hold(.recording(.plain))
         shell.app.paintRestingGlyph()
-        let clean = try #require(MenuBarGlyph.image(for: "\u{2C1D}", tint: .normal)?.tiffRepresentation)
-        let raw = try #require(MenuBarGlyph.image(for: "\u{2C03}", tint: .normal)?.tiffRepresentation)
+        let clean = try #require(MenuBarGlyph.image(for: "\u{2C1D}")?.tiffRepresentation)
+        let raw = try #require(MenuBarGlyph.image(for: "\u{2C03}")?.tiffRepresentation)
         #expect(item.button?.image?.tiffRepresentation == clean)
 
         shell.store.update { $0.config.cleanupEnabled = false }

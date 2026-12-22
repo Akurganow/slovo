@@ -10,8 +10,8 @@ public enum StatusLine: Equatable, Sendable {
     case message(StatusMessage)
 
     /// Whether the line shows a persistent notice, which stays until the next
-    /// dictation starts. A later flash's reset reads this from the line on screen,
-    /// so a no-speech flash after a failed mute does not wipe "Sound Not Muted".
+    /// dictation starts. Key-up, settling and a flash's reset read this from the line on
+    /// screen, so a no-speech flash after a failed mute does not wipe "Sound Not Muted".
     public var isPersistentNotice: Bool {
         if case .message(let message) = self { return message.isPersistentNotice }
         return false
