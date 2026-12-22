@@ -3,13 +3,16 @@
 public enum StatusLine: Equatable, Sendable {
     /// The hold-to-talk hint, which doubles as the idle status.
     case idle
+    /// The speech model loads, and presses are refused.
+    case preparingSpeechModel
     case recording
     case processing
     case message(StatusMessage)
 
     /// Whether the line shows a persistent notice, which stays until the next
-    /// dictation starts. A later flash's reset reads this from the line on screen,
-    /// so a no-speech flash after a failed mute does not wipe "Sound Not Muted".
+    /// dictation starts. Key-up, a brief notice, settling and a flash's reset read this
+    /// from the line on screen, so a no-speech flash after a failed mute does not wipe
+    /// "Sound Not Muted".
     public var isPersistentNotice: Bool {
         if case .message(let message) = self { return message.isPersistentNotice }
         return false
@@ -26,6 +29,8 @@ public enum StatusLine: Equatable, Sendable {
         switch self {
         case .idle:
             return DictationMenu.idleStatusLine(trigger: idleTrigger)
+        case .preparingSpeechModel:
+            return "Preparing Speech Model"
         case .recording:
             return "Recording"
         case .processing:
@@ -37,8 +42,6 @@ public enum StatusLine: Equatable, Sendable {
 
     private static func title(for message: StatusMessage) -> String {
         switch message {
-        case .preparingSpeechModel:
-            return "Preparing Speech Model"
         case .cleanupUnavailableInsertedAsSpoken:
             return "Inserted as Spoken"
         case .accessibilityDenied:

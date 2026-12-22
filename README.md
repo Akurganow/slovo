@@ -222,11 +222,11 @@ Slovo tries the failed restore again at your next dictation.
 **Inserted as Spoken**, after a cleanup fallback, clears after about a second,
 and a hold with no speech shows
 only the glyph. With nothing to report, that row reads the hold hint, for
-example “Hold fn to talk”. Under it, a row shows how to
+example “Hold fn to talk”. Under it, while cleanup is on, a row shows how to
 translate: **Add ⌃ to translate** while the translate key is additional,
 **Hold ⌃ to translate** while it stands alone (with your own keys in place of
 ⌃). With fn as the push-to-talk key or the translate key, and the Globe key also
-assigned a macOS action, the menu adds a row between those two. It asks you to
+assigned a macOS action, the menu adds a row right under the hold hint. It asks you to
 set “Press 🌐 key to” to “Do Nothing” in System Settings ▸ Keyboard.
 
 ### When sound cues stop playing

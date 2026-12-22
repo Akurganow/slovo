@@ -1,4 +1,4 @@
-public enum MenuBarGlyphTint: Equatable, Sendable {
+enum MenuBarGlyphTint: Equatable, Sendable {
     case normal
     case error
 }
@@ -33,6 +33,9 @@ public enum MenuBarGlyph {
     /// status. The updater may reuse the visual glyph, but it is not a dictation
     /// status and therefore never enters the Error-cue path.
     public static let failureGlyph: Character = "\u{2C11}"
+
+    /// Zhivete Ⰶ (U+2C06), the pulsing glyph while the speech model loads.
+    public static let loadingGlyph: Character = "\u{2C06}"
 
     /// Nash Ⱀ (U+2C10), the idle glyph shown while an update awaits the user's
     /// Restart or Install… click: the menu bar itself announces the staged update
@@ -105,11 +108,8 @@ public enum MenuBarGlyph {
         }
     }
 
-    public static func forStatus(_ status: StatusMessage) -> Character {
-        status.isFailureNotice ? failureGlyph : "\u{2C06}"
-    }
-
-    public static func tint(forStatus status: StatusMessage) -> MenuBarGlyphTint {
-        status.isFailureNotice ? .error : .normal
+    /// The failure glyph is red. Every other glyph takes the menu bar's own color.
+    static func tint(for glyph: Character) -> MenuBarGlyphTint {
+        glyph == failureGlyph ? .error : .normal
     }
 }

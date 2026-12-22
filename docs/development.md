@@ -223,8 +223,8 @@ tap, verify on a real keyboard:
 - **Two keys, one pool:** in Settings → General the key selected in one picker
   reads greyed and unselectable in the other, so the two can never collide; the
   translate row shows `<push-to-talk key> +` before its dropdown only while the
-  key is additional. The menu-bar dropdown's second header line tracks both
-  settings ("Add ⌃ to translate" / "Hold ⌃ to translate").
+  key is additional. While cleanup is on, the menu-bar dropdown's translate hint
+  tracks both settings ("Add ⌃ to translate" / "Hold ⌃ to translate").
 
 ## Manual About-pane check (UI-only)
 

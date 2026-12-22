@@ -40,7 +40,7 @@ struct MenuBarGlyphTests {
             MenuBarGlyph.forRecording(mode: .raw),
             MenuBarGlyph.forRecording(mode: .translate),
             MenuBarGlyph.failureGlyph,
-            "\u{2C06}", // Zhivete, the model-loading glyph
+            MenuBarGlyph.loadingGlyph,
         ]
         #expect(!family.contains(MenuBarGlyph.updateReadyGlyph), "Nash must be a distinct letter in the glyph family")
     }
@@ -99,30 +99,21 @@ struct MenuBarGlyphTests {
         #expect(MenuBarGlyph.forHold(phase, isCleanupOn: isCleanupOn) == expected)
     }
 
-    /// Stated sensitivity: reuse the processing glyph for cleanup degradation or
-    /// forget the error tint -> the status bar cannot tell "inserted as spoken"
-    /// from normal processing.
-    @Test
-    func cleanupUnavailableUsesSadToFailGlyphAndErrorTint() {
-        #expect(MenuBarGlyph.forStatus(.cleanupUnavailableInsertedAsSpoken) == "\u{2C11}")
-        #expect(MenuBarGlyph.tint(forStatus: .cleanupUnavailableInsertedAsSpoken) == .error)
-    }
-
-    /// The empty-result (no speech) surface reuses the red failure glyph Ⱁ (U+2C11)
-    /// with the error tint — the spec's "brief red failure glyph" for a silent hold.
+    /// A failure shows the red Onu Ⱁ (U+2C11), so the status bar tells it apart from
+    /// normal processing.
     /// Stated sensitivity: a different codepoint or a `.normal` tint → RED.
     @Test
-    func noSpeechDetectedUsesFailureGlyphAndErrorTint() {
-        #expect(MenuBarGlyph.forStatus(.noSpeechDetected) == "\u{2C11}")
-        #expect(MenuBarGlyph.tint(forStatus: .noSpeechDetected) == .error)
+    func failureShowsOnuInTheErrorTint() {
+        #expect(MenuBarGlyph.failureGlyph == "\u{2C11}")
+        #expect(MenuBarGlyph.tint(for: MenuBarGlyph.failureGlyph) == .error)
     }
 
     /// Model-loading must be visible as its own glyph, not silence: Zhivete Ⰶ
     /// with a normal (non-error) tint — loading is a state, not a failure.
     /// Stated sensitivity: a wrong character or an error tint goes RED.
     @Test
-    func preparingSpeechModelShowsZhiveteGlyph() {
-        #expect(MenuBarGlyph.forStatus(.preparingSpeechModel) == "\u{2C06}")
-        #expect(MenuBarGlyph.tint(forStatus: .preparingSpeechModel) == .normal)
+    func modelLoadingShowsZhiveteInTheNormalTint() {
+        #expect(MenuBarGlyph.loadingGlyph == "\u{2C06}")
+        #expect(MenuBarGlyph.tint(for: MenuBarGlyph.loadingGlyph) == .normal)
     }
 }

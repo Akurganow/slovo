@@ -34,18 +34,20 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - The fn-key verdict reaches the menu only through the app state. The launch
   seed and the menu-open re-read take it from the reader, and the menu build
   passes the state's value. No code writes it as a literal.
-- A transient status and a brief failure glyph clear themselves and never become
-  the status line. Key-up and a silent cancel both stop, drain the pipeline, then
-  settle to idle. Settling repaints the resting glyph and keeps a start-failure
-  line.
+- A transient status and a brief failure glyph clear themselves. Key-up and a
+  silent cancel both stop, drain the pipeline, then settle to idle. Settling
+  repaints the resting glyph and returns the line to the hold hint, unless the
+  line on screen is a persistent notice or a brief one whose flash still shows.
+  Until the next dictation, only another persistent notice replaces a persistent
+  one.
 - Between rebuilds, the status, keyboard control request, fn and update rows,
   the mute item and the Microphone submenu follow the app state through
   listeners. The request row shows only while the status line says keyboard
-  control is denied. A rebuild seeds them from the committed state. One
-  listener writes the status row's title.
+  control is denied.
 - The menu in use follows the app mode in the state. Onboarding, hotkey recovery,
   a refresh and Retry Setup each write the mode, so a setting changed during
-  onboarding rebuilds the setup menu.
+  onboarding rebuilds the setup menu. The status item keeps one menu object, and
+  each build refills it, so a menu being opened shows the mode its open found.
 - Changing Mute Audio While Dictating applies to the next dictation without rebuilding
   the pipeline. The toggle only flips the stored setting, and the menu builder
   takes its flag from its input.
@@ -63,16 +65,17 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - An empty result flashes the brief failure glyph and returns before any status
   line is written. That branch writes no status text.
 - A brief flash sets the brief-status state, so settling to idle does not wipe
-  it. It paints the status glyph and schedules its own clear.
-- A failure status paints through the core glyph renderer in the error tint, and
-  a live state paints in the normal tint.
+  it. It paints the failure glyph and schedules its own clear.
+- Every glyph paints through the core glyph renderer, in the tint the core gives
+  that glyph: red for the failure glyph, normal for any other.
 - A brief red flash never resets the line of a persistent failure to the idle
   hint. Its reset reads the line on screen, not the flash's own status.
-- The menu is built from one input and the live rows, and the builder reads every
-  value from them, never from the store. The menu cannot show a value that
-  bypasses the app state. The build takes the fn verdict and the update row
-  (`AppState.updateRow`, from the indication and `canCheckForUpdates`) as
-  arguments, not from the live reader or the updater coordinator.
+- The menu model lists every row once from one input, the update row included, and
+  the builder turns one item into one row. It takes every value from that input,
+  never from the store. The rows that follow live state are written from the state
+  the build is given, by the renderers their listeners call. No build asks the
+  fn-key reader or the updater coordinator, so the menu cannot show a value that
+  bypasses the app state.
 - The resting-glyph painter reads the update indication from the store and
   picks the glyph through the core projection.
 - Every updater event repaints the resting glyph, once and under no condition,
@@ -80,8 +83,9 @@ Every reviewer of a change that touches the listed paths reads the change agains
   decides whether the repaint may run over a live dictation.
 - `Add Vocabulary…` is disabled while the vocabulary is unavailable. Its flag
   comes from the menu input.
-- A failed vocabulary edit, and an open of the notices file or a System Settings
-  pane that fails, flash the user-action failure glyph.
+- A failed vocabulary edit, a change of Open at Login that does not read back,
+  and an open of the notices file or a System Settings pane that fails flash the
+  user-action failure glyph.
 
 ## Settings panes
 
@@ -98,8 +102,9 @@ Every reviewer of a change that touches the listed paths reads the change agains
   effect outside the store goes through the settings actions seam. Only a user
   action writes the cleanup model: the picker and the custom model button. The
   Cleanup pane renders the state's model selection and derives none of its own.
-- The General pane re-reads Open at Login each time it appears and after every
-  change, since the setting can change outside Slovo while the window is cached.
+- The General pane re-reads Open at Login each time it appears, each time a Slovo
+  window becomes key and after every change, since the setting can change outside
+  Slovo while the window is closed or open.
 - The General mute switch is disabled, with the reason in its row, where macOS
   can set neither mute nor volume.
 - The Microphone picker lists the present devices and an absent chosen device,
@@ -112,13 +117,17 @@ Every reviewer of a change that touches the listed paths reads the change agains
   gesture for an additional and a standalone translate key.
 - The Vocabulary pane has a selectable list with a visible minus control. The
   control removes the selection and is disabled while nothing is selected. The
-  pane re-reads the table each time it appears.
+  pane re-reads the table each time it appears and each time a Slovo window becomes
+  key.
   While the vocabulary is unavailable, the pane says so in place of the empty
   state and disables both controls.
 - The Settings window activates the app before it shows, so it does not open
   behind other apps. The opener uses no Settings link route.
 - The menu's add-key item shows the key window, and the window's Save routes
   through the app's key-save path.
+- The main menu, which a menu-bar app never shows, carries the shortcuts of Slovo's
+  windows: Close, Undo, Redo, Cut, Copy, Paste, Select All and Quit. Undo cannot
+  bring back a saved key or a used model id: the Cleanup pane renews both fields.
 - The text entry window builds a fresh view on every show, so no stale text
   lingers. Its secure field takes focus when the window opens.
 - In the text entry window, Confirm sends the trimmed text to the confirm action.
@@ -158,6 +167,8 @@ Every reviewer of a change that touches the listed paths reads the change agains
   defaults before it creates the status item.
 - The status item's autosave name is the constant the position seed is keyed on,
   never a string literal.
+- To VoiceOver the status item is labelled "Slovo" in every state, and its value is
+  the first row of the menu in use, from the launch on.
 
 ## About pane
 
