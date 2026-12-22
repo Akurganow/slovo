@@ -84,20 +84,23 @@ final class AppShellFixture {
 
     var store: AppStore { app.store }
 
-    /// The dictation menu for the store's current state.
+    struct BuiltMenu {
+        let menu: NSMenu
+        let statusItem: NSMenuItem
+    }
+
+    /// The dictation menu for the store's current state, with its two header notices
+    /// shown or hidden as asked.
     func buildMenu(
-        statusLine: String = "Hold fn to talk",
         isFnKeySystemAssigned: Bool = false,
         offersKeyboardControlRequest: Bool = false
-    ) -> DictationMenuBuilder.Built {
-        DictationMenuBuilder(target: app).make(
-            store.state.dictationMenuInput,
-            rows: DictationMenuRows(
-                statusLine: statusLine,
-                isFnKeySystemAssigned: isFnKeySystemAssigned,
-                offersKeyboardControlRequest: offersKeyboardControlRequest
-            )
-        )
+    ) -> BuiltMenu {
+        store.update {
+            $0.isFnKeySystemAssigned = isFnKeySystemAssigned
+            $0.statusLine = offersKeyboardControlRequest ? .message(.accessibilityDenied) : .idle
+        }
+        let menu = app.makeMenu(store.state.dictationMenuInput, state: store.state)
+        return BuiltMenu(menu: menu, statusItem: app.statusTextItem ?? NSMenuItem())
     }
 }
 

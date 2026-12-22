@@ -41,8 +41,8 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - Between rebuilds, the status, keyboard control request, fn and update rows,
   the mute item and the Microphone submenu follow the app state through
   listeners. The request row shows only while the status line says keyboard
-  control is denied. A rebuild seeds them from the committed state. One
-  listener writes the status row's title.
+  control is denied. A rebuild writes them from the committed state, with the
+  same renderers. One renderer writes the status row's title.
 - The menu in use follows the app mode in the state. Onboarding, hotkey recovery,
   a refresh and Retry Setup each write the mode, so a setting changed during
   onboarding rebuilds the setup menu.
@@ -68,11 +68,12 @@ Every reviewer of a change that touches the listed paths reads the change agains
   a live state paints in the normal tint.
 - A brief red flash never resets the line of a persistent failure to the idle
   hint. Its reset reads the line on screen, not the flash's own status.
-- The menu is built from one input and the live rows, and the builder reads every
-  value from them, never from the store. The menu cannot show a value that
-  bypasses the app state. The build takes the fn verdict and the update row
-  (`AppState.updateRow`, from the indication and `canCheckForUpdates`) as
-  arguments, not from the live reader or the updater coordinator.
+- The menu model lists every row once from one input, the update row included, and
+  the builder turns one item into one row. It takes every value from that input,
+  never from the store. The rows that follow live state are written from the state
+  the build is given, by the renderers their listeners call. No build asks the
+  fn-key reader or the updater coordinator, so the menu cannot show a value that
+  bypasses the app state.
 - The resting-glyph painter reads the update indication from the store and
   picks the glyph through the core projection.
 - Every updater event repaints the resting glyph, once and under no condition,

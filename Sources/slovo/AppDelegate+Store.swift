@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import SlovoCore
 
 extension AppDelegate {
@@ -34,18 +34,7 @@ extension AppDelegate {
             guard let self else { return }
             switch structure.mode {
             case .dictation:
-                let state = store.state
-                statusItem?.menu = makeMenu(
-                    structure.input,
-                    rows: DictationMenuRows(
-                        statusLine: state.statusLineText,
-                        isFnKeySystemAssigned: state.isFnKeySystemAssigned,
-                        offersKeyboardControlRequest: state.statusLine.offersKeyboardControlRequest
-                    ),
-                    updateRow: state.updateRow,
-                    muteAvailability: state.outputMuteAvailability,
-                    inputDeviceChoice: state.inputDeviceChoice
-                )
+                statusItem?.menu = makeMenu(structure.input, state: store.state)
             case .onboarding(let steps):
                 statusItem?.menu = makeOnboardingMenu(for: steps)
             case .hotkeyRecovery:
@@ -53,13 +42,13 @@ extension AppDelegate {
             }
         }
         store.listen(\.statusLineText) { [weak self] text in
-            self?.statusTextItem?.title = text
+            self?.renderStatusLine(text)
         }
-        store.listen(\.statusLine.offersKeyboardControlRequest) { [weak self] offers in
-            self?.keyboardControlRequestMenuItem?.isHidden = !offers
+        store.listen(\.statusLine.offersKeyboardControlRequest) { [weak self] isOffered in
+            self?.renderKeyboardControlRequest(isOffered: isOffered)
         }
         store.listen(\.isFnKeySystemAssigned) { [weak self] isAssigned in
-            self?.fnConflictMenuItem?.isHidden = !isAssigned
+            self?.renderFnConflict(isFnKeySystemAssigned: isAssigned)
         }
         store.listen(\.updateRow) { [weak self] row in
             self?.renderUpdateRow(row)
@@ -70,5 +59,30 @@ extension AppDelegate {
         store.listen(\.inputDeviceChoice) { [weak self] choice in
             self?.renderMicrophoneMenu(choice)
         }
+    }
+
+    /// Builds the dictation menu and writes its live rows with the renderers their
+    /// listeners call.
+    func makeMenu(_ input: DictationMenuInput, state: AppState) -> NSMenu {
+        let menu = DictationMenuBuilder(target: self).make(input)
+        renderStatusLine(state.statusLineText)
+        renderKeyboardControlRequest(isOffered: state.statusLine.offersKeyboardControlRequest)
+        renderFnConflict(isFnKeySystemAssigned: state.isFnKeySystemAssigned)
+        renderUpdateRow(state.updateRow)
+        renderMuteAvailability(state.outputMuteAvailability)
+        renderMicrophoneMenu(state.inputDeviceChoice)
+        return menu
+    }
+
+    private func renderStatusLine(_ text: String) {
+        statusTextItem?.title = text
+    }
+
+    private func renderKeyboardControlRequest(isOffered: Bool) {
+        keyboardControlRequestMenuItem?.isHidden = !isOffered
+    }
+
+    private func renderFnConflict(isFnKeySystemAssigned: Bool) {
+        fnConflictMenuItem?.isHidden = !isFnKeySystemAssigned
     }
 }

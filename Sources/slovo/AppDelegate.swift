@@ -129,21 +129,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         shared.injector.takePendingRestore()
     }
 
-    func makeMenu(
-        _ input: DictationMenuInput,
-        rows: DictationMenuRows,
-        updateRow: UpdateRow,
-        muteAvailability: OutputMuteAvailability,
-        inputDeviceChoice: InputDeviceChoice
-    ) -> NSMenu {
-        let built = DictationMenuBuilder(target: self).make(input, rows: rows)
-        statusTextItem = built.statusItem
-        renderUpdateRow(updateRow)
-        renderMuteAvailability(muteAvailability)
-        renderMicrophoneMenu(inputDeviceChoice)
-        return built.menu
-    }
-
     private func startPipeline() {
         // The composition is seeded from the store, so a key added or removed
         // outside Slovo must reach it before it is built.

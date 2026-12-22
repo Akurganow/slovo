@@ -358,13 +358,14 @@ A key-value observation of the Settings toolbar's selection writes the last
 settings pane. `AppState.recordSettingsPane` never records About, so
 **Settings…** never opens on it.
 
-The status menu is a projection of that state. One build subscriber, keyed on
-the menu mode plus the values the dictation dropdown shows, builds and installs
-the menu for the mode and seeds its rows from state. Six row listeners — on the
-status line, whether the status line offers the keyboard control request, the
-fn verdict, the update row, the output device's mute availability and the
-microphone choice — update their rows in place. So a rebuild
-keeps the status line, and a status change never rebuilds the menu. Opening the
+The status menu is a projection of that state. `DictationMenu.items` lists every
+row of the dictation dropdown once, and the builder turns each item into one row.
+One build subscriber, keyed on the menu mode plus the values the dropdown shows,
+builds and installs the menu for the mode. Six rows follow live state: the status
+line, the keyboard control request, the fn notice, the update row, the mute item's
+availability and the Microphone submenu. Each has one renderer, which the build and
+the row's listener both call. So a rebuild keeps the status line, and a status
+change never rebuilds the menu. Opening the
 menu re-reads the fn assignment, the output device's mute availability and the
 input devices, and re-renders the update row. A CoreAudio listener on the default
 output device also writes the availability, so an open Settings window follows a
