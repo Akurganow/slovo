@@ -23,9 +23,9 @@ extension AppDelegate: SettingsActions {
         } catch {
             logger.error("launch at login update failed")
         }
-        // The switch then falls back to off. The status decides, not the error, because a
-        // registered item can still need an approval in System Settings (`SMAppService.h`,
-        // `SMAppServiceRequiresApproval`, macOS 27.3 SDK).
+        // The status decides, not the error, because a registered item can still need an
+        // approval in System Settings (`SMAppService.h`, `SMAppServiceRequiresApproval`,
+        // macOS 27.3 SDK).
         if enabled, !launchAtLoginEnabled() { flashUserActionFailure() }
     }
 
@@ -39,7 +39,6 @@ extension AppDelegate: SettingsActions {
             scopeEvent = .keySaved
         } catch {
             logger.error("openrouter key save failed")
-            flashUserActionFailure()
         }
         writeKeyPresence(applying: scopeEvent)
     }
@@ -54,7 +53,6 @@ extension AppDelegate: SettingsActions {
             scopeEvent = .keyRemoved
         } catch {
             logger.error("openrouter key removal failed")
-            flashUserActionFailure()
         }
         writeKeyPresence(applying: scopeEvent)
     }
@@ -114,12 +112,15 @@ extension AppDelegate: SettingsActions {
     }
 
     /// Ends a key save or removal: reads key presence back from the provider on both
-    /// outcomes, and applies the scope event only when the provider call succeeded.
+    /// outcomes, and applies the scope event only when the provider call succeeded. A
+    /// call that failed has no event and flashes, after the update: a failed save can
+    /// turn cleanup off, and the repaint that follows would wipe an earlier flash.
     private func writeKeyPresence(applying scopeEvent: CleanupScopeEvent?) {
         store.update {
             $0.isOpenRouterKeyPresent = openRouterKeyProvider.hasConfiguredKey()
             if let scopeEvent { $0.applyScope(scopeEvent) }
         }
+        if scopeEvent == nil { flashUserActionFailure() }
     }
 }
 
