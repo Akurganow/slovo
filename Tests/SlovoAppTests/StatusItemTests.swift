@@ -32,17 +32,21 @@ struct StatusItemTests {
 
     /// A paste can take longer than a notice's flash. Once the dictation settles then,
     /// "Inserted as Spoken" gives way to the hold hint, and a persistent notice stays
-    /// for the user to read.
+    /// for the user to read. A brief notice after it does not take its place, and
+    /// another persistent one does.
     /// Stated sensitivity: settling leaves the line alone because a notice was shown
-    /// earlier in the dictation, or wipes a persistent notice → RED.
+    /// earlier in the dictation, or wipes a persistent notice; "Inserted as Spoken"
+    /// replaces "Could Not Restore Sound"; or a later failure does not show → RED.
     @Test(arguments: [
-        (StatusMessage.cleanupUnavailableInsertedAsSpoken, "Hold fn to talk"),
-        (.secureFieldActive, "Secure Field Active"),
+        ([StatusMessage.cleanupUnavailableInsertedAsSpoken], "Hold fn to talk"),
+        ([.secureFieldActive], "Secure Field Active"),
+        ([.outputRestoreFailed, .cleanupUnavailableInsertedAsSpoken], "Could Not Restore Sound"),
+        ([.outputRestoreFailed, .secureFieldActive], "Secure Field Active"),
     ])
-    func onlyAPersistentNoticeOutlivesASlowPaste(status: StatusMessage, line: String) {
+    func onlyAPersistentNoticeOutlivesASlowPaste(statuses: [StatusMessage], line: String) {
         let shell = AppShellFixture()
         shell.app.liveDictation = .hold(.processing)
-        shell.app.showStatus(status)
+        for status in statuses { shell.app.showStatus(status) }
         shell.app.isShowingBriefStatus = false // the flash ended before the paste did
 
         shell.app.settleToIdle()

@@ -243,10 +243,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         advanceStatusLine(to: .idle)
     }
 
-    /// Moves the status line on unless it shows a persistent notice. The line on screen
-    /// decides, not what was shown earlier in the dictation.
+    /// Moves the status line on. Within a dictation only another persistent notice
+    /// replaces a persistent one. The line on screen decides, not what was shown earlier
+    /// in the dictation.
     private func advanceStatusLine(to line: StatusLine) {
-        guard !store.state.statusLine.isPersistentNotice else { return }
+        guard line.isPersistentNotice || !store.state.statusLine.isPersistentNotice else { return }
         store.update { $0.statusLine = line }
     }
 
@@ -343,7 +344,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if status.holdsGlyph, liveDictation != nil {
             liveDictation = .heldByNotice
         }
-        store.update { $0.statusLine = .message(status) }
+        advanceStatusLine(to: .message(status))
     }
 
     /// Flashes the unified red dictation-failure glyph and schedules its self-clear.
