@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.44.2] - 2026-12-22
+
+### Fixed
+
+- Do not show a recording while macOS keeps the microphone from opening (#321)
+
 ## [0.44.1] - 2026-12-22
 
 ### Fixed
