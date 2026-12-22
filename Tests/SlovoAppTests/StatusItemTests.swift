@@ -66,4 +66,25 @@ struct StatusItemTests {
 
         #expect(shell.store.state.statusLineText == line)
     }
+
+    /// During a hold the recording glyph follows the cleanup switch: Cherv Ⱍ turns into
+    /// Glagoli Ⰳ at the moment cleanup is switched off.
+    /// Stated sensitivity: a change of cleanup availability repaints nothing → RED,
+    /// since the glyph then waits for an unrelated repaint.
+    @Test
+    func theRecordingGlyphFollowsTheCleanupSwitchDuringAHold() throws {
+        let shell = AppShellFixture()
+        let item = FakeStatusItem()
+        shell.app.statusItem = item
+        shell.app.startStoreEffects()
+        shell.app.liveDictation = .hold(.recording(.plain))
+        shell.app.paintRestingGlyph()
+        let clean = try #require(MenuBarGlyph.image(for: "\u{2C1D}", tint: .normal)?.tiffRepresentation)
+        let raw = try #require(MenuBarGlyph.image(for: "\u{2C03}", tint: .normal)?.tiffRepresentation)
+        #expect(item.button?.image?.tiffRepresentation == clean)
+
+        shell.store.update { $0.config.cleanupEnabled = false }
+
+        #expect(item.button?.image?.tiffRepresentation == raw)
+    }
 }

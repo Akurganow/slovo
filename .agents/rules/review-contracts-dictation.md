@@ -76,7 +76,9 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - The recording glyph comes from one path that takes the hold's phase and reads
   the live cleanup setting once. The key-down arm and the translate-latch arm
   both paint through it, and neither reads the cleanup setting itself. A
-  translate key joining mid-hold repaints the glyph, and raw wins over translate.
+  translate key joining mid-hold and a cleanup switch changed mid-hold each repaint
+  the glyph, and raw wins over translate. At rest that switch repaints nothing, or
+  it would wipe the red flash of a failed key save.
 - During a dictation every repaint of the glyph goes through
   `RestingGlyph.derive`. A failure flash, or a notice that ended the dictation,
   owns the glyph; otherwise the glyph shows the hold's phase. The key-down,

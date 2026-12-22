@@ -59,6 +59,13 @@ extension AppDelegate {
         store.listen(\.inputDeviceChoice) { [weak self] choice in
             self?.renderMicrophoneMenu(choice)
         }
+        // Only while a dictation is live: at rest no glyph depends on cleanup, and a
+        // repaint would wipe the red flash of a failed key save, which can turn cleanup
+        // off.
+        store.listen(\.cleanupAvailability) { [weak self] _ in
+            guard let self, isPipelineActive else { return }
+            paintRestingGlyph()
+        }
     }
 
     /// Builds the dictation menu's rows and writes the live ones with the renderers

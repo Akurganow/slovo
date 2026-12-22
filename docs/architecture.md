@@ -334,7 +334,8 @@ SlovoCore registers them: saving `Config`, the hotkey tap and the cue
 controller. It also registers the recorder's input device, the updater switch
 and the scope fetch. The app target
 adds only what needs AppKit: the menu's build subscriber and its row
-listeners, described below.
+listeners, described below, and a listener on cleanup availability that repaints
+the glyph of a live dictation.
 
 An effect that is not a function of state stays reducer output, as in
 `DictationFsm`, or an explicit trigger, as the idle-glyph repaint below.
