@@ -103,6 +103,12 @@ hold by default (Renovate's documentation,
 `docs/usage/key-concepts/minimum-release-age.md`, "Recommended settings" and
 "What happens to security updates?", tag `45.43.8`).
 
+A `packageRules` entry titles an update of a library linked into the app
+`fix(deps): …`, so its merge publishes a release. Every other update keeps the
+preset's `chore(deps): …` and publishes nothing (Renovate's
+`semanticPrefixFixDepsChoreOthers` preset, which a later package rule overrides:
+`docs/usage/configuration-options.md`, "`packageRules`", tag `45.41.4`).
+
 Three limits of that setup. The first two were read in Renovate's source at tag
 `44.257.9`:
 
