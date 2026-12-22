@@ -59,6 +59,10 @@ extension AppDelegate {
         store.listen(\.inputDeviceChoice) { [weak self] choice in
             self?.renderMicrophoneMenu(choice)
         }
+        // For VoiceOver, which reads the item's label "Slovo" and then this value.
+        store.subscribe(\.menuTitle) { [weak self] title in
+            self?.statusItem?.button?.setAccessibilityValue(title)
+        }
         // Only while a dictation is live: at rest no glyph depends on cleanup, and a
         // repaint would wipe the red flash of a failed key save, which can turn cleanup
         // off.

@@ -272,7 +272,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if steps.contains(.requestAccessibility) {
             requests.append(actionItem(Self.keyboardControlRequestTitle, #selector(openAccessibilitySettings)))
         }
-        return makeSetupRows(title: "Slovo Setup Required", requests: requests)
+        return makeSetupRows(requests: requests)
     }
 
     private func presentHotkeyRecovery() {
@@ -280,16 +280,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func makeHotkeyRecoveryRows() -> [NSMenuItem] {
-        makeSetupRows(
-            title: "Slovo Hotkey Setup Required",
-            requests: [actionItem("Request Input Monitoring Access", #selector(openInputMonitoringSettings))]
-        )
+        makeSetupRows(requests: [actionItem("Request Input Monitoring Access", #selector(openInputMonitoringSettings))])
     }
 
     /// The layout onboarding and hotkey recovery share: a disabled title, the
     /// permission requests, then Retry Setup and Quit.
-    private func makeSetupRows(title: String, requests: [NSMenuItem]) -> [NSMenuItem] {
-        let titleItem = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+    private func makeSetupRows(requests: [NSMenuItem]) -> [NSMenuItem] {
+        let titleItem = NSMenuItem(title: store.state.menuTitle, action: nil, keyEquivalent: "")
         titleItem.isEnabled = false
         return [titleItem] + requests + [
             .separator(),

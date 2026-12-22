@@ -126,6 +126,17 @@ public extension AppState {
     var statusLineText: String {
         statusLine.text(idleTrigger: config.trigger)
     }
+
+    /// The first row of the menu in use, which VoiceOver also hears as the status
+    /// item's value: the status line, or a setup menu's title. The hold hint would be
+    /// false behind a setup menu, since no key is listened to there.
+    var menuTitle: String {
+        switch menuMode {
+        case .dictation: statusLineText
+        case .onboarding: "Slovo Setup Required"
+        case .hotkeyRecovery: "Slovo Hotkey Setup Required"
+        }
+    }
 }
 
 /// The values the dictation menu is built from. The menu rebuilds

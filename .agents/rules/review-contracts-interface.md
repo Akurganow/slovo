@@ -163,6 +163,8 @@ Every reviewer of a change that touches the listed paths reads the change agains
   defaults before it creates the status item.
 - The status item's autosave name is the constant the position seed is keyed on,
   never a string literal.
+- To VoiceOver the status item is labelled "Slovo" in every state, and its value is
+  the first row of the menu in use, from the launch on.
 
 ## About pane
 
