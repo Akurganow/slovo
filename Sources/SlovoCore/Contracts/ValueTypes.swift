@@ -115,8 +115,6 @@ public enum CleanupDefaults {
 
 /// Tunables for a single cleanup pass.
 public struct CleanupConfig: Equatable, Sendable {
-    /// Which provider runs the cleanup; `model` is one of its model ids.
-    public var provider: CleanupProviderID
     public var model: String
     public var writingStyle: WritingStyle
     /// The persisted target language a translate pass renders into. Read ONLY when
@@ -134,14 +132,12 @@ public struct CleanupConfig: Equatable, Sendable {
     public var runsCleaner: Bool
 
     public init(
-        provider: CleanupProviderID = .openRouter,
         model: String = CleanupDefaults.openRouterModel,
         writingStyle: WritingStyle,
         translationTargetLanguage: Language = .en,
         translate: Bool = false,
         runsCleaner: Bool = true
     ) {
-        self.provider = provider
         self.model = model
         self.writingStyle = writingStyle
         self.translationTargetLanguage = translationTargetLanguage

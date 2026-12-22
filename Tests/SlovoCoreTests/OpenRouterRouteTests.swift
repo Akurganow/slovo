@@ -34,9 +34,7 @@ struct OpenRouterRouteTests {
         log: RedactionSafeLog = RedactionSafeLog(subsystem: "slovo", category: "cleaner")
     ) -> CleanupRoute {
         CleanupRoute(
-            providers: CleanupProviders(
-                openRouter: OpenRouterProvider(makeSession: { _ in scenario.makeSession() }, keyProvider: keyProvider)
-            ),
+            provider: OpenRouterProvider(makeSession: { _ in scenario.makeSession() }, keyProvider: keyProvider),
             promptBuilder: PromptBuilder(),
             log: log
         )
@@ -411,7 +409,7 @@ struct OpenRouterRouteTests {
         var captured: [String] = []
         let log = RedactionSafeLog(subsystem: "slovo", category: "openrouter-route-test") { captured.append($0) }
         let route = CleanupRoute(
-            providers: CleanupProviders(openRouter: ThrowingProvider(error: error)),
+            provider: ThrowingProvider(error: error),
             promptBuilder: PromptBuilder(),
             log: log
         )
@@ -439,7 +437,7 @@ struct OpenRouterRouteTests {
 
     private static func route(replying text: String, log: RedactionSafeLog = RedactionSafeLog(subsystem: "slovo", category: "cleaner")) -> CleanupRoute {
         CleanupRoute(
-            providers: CleanupProviders(openRouter: FixedProvider(text: text)),
+            provider: FixedProvider(text: text),
             promptBuilder: PromptBuilder(),
             log: log
         )

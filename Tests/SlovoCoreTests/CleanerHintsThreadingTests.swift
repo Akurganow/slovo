@@ -27,13 +27,12 @@ struct CleanerHintsThreadingTests {
             body: Data(#"{"choices":[{"message":{"role":"assistant","content":"cleaned"}}]}"#.utf8)
         ))
         let cleaner = CleanupRoute(
-            providers: CleanupProviders(
-                openRouter: OpenRouterProvider(
-                    makeSession: { _ in scenario.makeSession() },
-                    keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key"))
-                )
+            provider: OpenRouterProvider(
+                makeSession: { _ in scenario.makeSession() },
+                keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key"))
             ),
-            promptBuilder: PromptBuilder()
+            promptBuilder: PromptBuilder(),
+            log: RedactionSafeLog(subsystem: "slovo", category: "cleaner")
         )
 
         _ = try await cleaner.clean("raw", config: Self.config, context: Self.context, hints: Self.hints)

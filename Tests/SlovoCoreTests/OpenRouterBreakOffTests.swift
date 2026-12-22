@@ -49,7 +49,11 @@ struct OpenRouterBreakOffTests {
             makeSession: { _ in scenario.makeSession() },
             keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key"))
         )
-        let route = CleanupRoute(providers: CleanupProviders(openRouter: provider), promptBuilder: PromptBuilder())
+        let route = CleanupRoute(
+            provider: provider,
+            promptBuilder: PromptBuilder(),
+            log: RedactionSafeLog(subsystem: "slovo", category: "cleaner")
+        )
         return try await route.clean(
             "raw transcript",
             config: CleanupConfig(writingStyle: .casual),

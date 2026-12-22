@@ -59,7 +59,7 @@ enum AppComposition {
         let modelWarmUp = shared.speechModel.startWarmUp()
         let transcriber = shared.speechModel.transcriber
         let cleaner = CleanupRoute(
-            providers: CleanupProviders(openRouterKeys: openRouterKeyProvider),
+            openRouterKeys: openRouterKeyProvider,
             promptBuilder: PromptBuilder(examples: .bundled),
             log: log
         )

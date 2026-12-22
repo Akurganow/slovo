@@ -1,17 +1,22 @@
-/// The cleaner the app and the benchmark build: picks the provider the config
-/// names, sends it the prompt and logs the outcome. Fallback to the raw transcript
-/// is the orchestrator's job, so the benchmark sees every failure.
+/// The cleaner the app and the benchmark build: sends the provider the prompt and
+/// logs the outcome. Fallback to the raw transcript is the orchestrator's job, so the
+/// benchmark sees every failure.
 public struct CleanupRoute: Cleaner {
-    private let providers: CleanupProviders
+    private let provider: any CleanupProvider
     private let promptBuilder: PromptBuilder
     private let log: RedactionSafeLog
 
     public init(
-        providers: CleanupProviders,
+        openRouterKeys: any OpenRouterKeyProvider,
         promptBuilder: PromptBuilder,
         log: RedactionSafeLog = RedactionSafeLog(subsystem: "slovo", category: "cleaner")
     ) {
-        self.providers = providers
+        self.init(provider: OpenRouterProvider(keyProvider: openRouterKeys), promptBuilder: promptBuilder, log: log)
+    }
+
+    // Internal so tests can pass a stub provider.
+    init(provider: any CleanupProvider, promptBuilder: PromptBuilder, log: RedactionSafeLog) {
+        self.provider = provider
         self.promptBuilder = promptBuilder
         self.log = log
     }
@@ -36,8 +41,8 @@ public struct CleanupRoute: Cleaner {
         let prompt = promptBuilder.buildPrompt(raw: raw, config: config, context: context, hints: hints)
         let reply: CleanupReply
         do {
-            let answer = try await providers.provider(for: config.provider).reply(to: prompt)
-            // The trim and the check are the route's, so every adapter, the app and the benchmark share
+            let answer = try await provider.reply(to: prompt)
+            // The trim and the check are the route's, so the app and the benchmark share
             // them. The trim is the one edit of the model's text (the owner's decision): whitespace and
             // line breaks at its edges go, and its words and marks stay as the model wrote them.
             reply = CleanupReply(text: answer.text.trimmingCharacters(in: .whitespacesAndNewlines), costUSD: answer.costUSD)

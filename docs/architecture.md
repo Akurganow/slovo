@@ -213,12 +213,10 @@ over its own transport, and returns a `CleanupReply` (the text and, when the
 provider names one, the cost in US dollars) or throws a `CleanupError`. Any other
 error is a defect and reaches the orchestrator's unexpected-error path.
 
-`CleanupRoute` sits above the port. It picks the adapter the dictation's
-`CleanupConfig.provider` names from `CleanupProviders`, which builds every
-adapter once per composition. It builds the prompt, trims whitespace and line
+`CleanupRoute` sits above the port. It builds the prompt, trims whitespace and line
 breaks at the edges of the reply (the one edit Slovo makes to the model's text;
-its words and marks stay), rejects a reply with no visible character as `.noText`
-for every adapter, and writes the outcome lines:
+its words and marks stay), rejects a reply with no visible character as `.noText`,
+and writes the outcome lines:
 `cleanup ok`, `len=N` and `cleanup failed: <token>`, and no outcome line for
 `.missingKey`. The token is `CleanupError.logToken`, one switch with no
 `default`, so a new case is a compile error there. The route does not fall back to
@@ -258,20 +256,17 @@ dictation for at most that long.
 
 ### The provider tag
 
-`CleanupProviderID` is the stored provider tag under `cleanup.provider`. Builds
-from v0.37.5 (`05720c1`) read that key. They switch the Clean Up Dictation toggle off for a tag they do
-not know and keep every other setting. Builds before v0.37.5 refuse the whole
-config and use the defaults. A new key that no old build reads would keep the
-settings through a downgrade. But every old build would then run OpenRouter
-cleanup with the key it holds, against the user's choice, and the transcript
-would leave the Mac. Keeping the transcript on the Mac outranks keeping settings
-through a downgrade, so the tag stays `cleanup.provider`.
+`cleanup.provider` is a stored tag that this build reads and never writes. An absent
+tag and `"openrouter"` mean OpenRouter to every build. Builds from v0.37.5
+(`05720c1`), this one included, switch the Clean Up Dictation toggle off for any
+other tag and keep every other setting. Builds before v0.37.5 refuse the whole
+config and use the defaults.
 
-While OpenRouter is the only provider, `ConfigStore` writes no `provider`: an
-absent tag and `"openrouter"` mean the same to every build.
-
-`CleanupModelCatalog.options(for:)` returns one model list per tag, and each
-provider keeps its own stored model.
+The rule guards a downgrade. Another tag may stand for cleanup on the Mac, and a
+build that ignored it would send the transcript to OpenRouter with the key it holds.
+Keeping the transcript on the Mac outranks keeping settings through a downgrade, so
+a second provider would store its tag under this key, never under a new one that no
+old build reads.
 
 ## Storage
 
