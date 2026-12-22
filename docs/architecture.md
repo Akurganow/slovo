@@ -91,23 +91,18 @@ standalone WhisperKit package). What leaves the Mac is listed in
   is still guarded. The guard rejects a terminal addition only when the final
   decode is the exact normalized live tail text plus an anomalous suffix. Every
   word of that suffix must also start strictly after the recorded audio ends.
-  When a bias-prompted final decode composes to empty, Slovo decodes once more
-  without the prompt and uses the winning attempt. A hold with fewer than two
-  frames of above-threshold voice energy finishes empty without a final decode,
-  so Whisper does not decode a hold with no voice energy. A cue the microphone hears
+  A hold with fewer than two frames of above-threshold voice energy finishes empty
+  without a final decode, so Whisper does not decode a hold with no voice energy. A
+  cue the microphone hears
   can supply that energy, so in a quiet room a press with no speech can insert a
   stray phrase. This is accepted, and Sound Cues off avoids it. The model
   remains resident between dictations, and the recognition language reaches the
   decoder per session rather than the model load, so changing it costs no reload.
   Known constraint: WhisperKit's decode loop caps every 30 s window at 223
   iterations shared between prefill and sampled output, leaving ~219 sampled
-  tokens even with no prompt, while fast Russian speech (~180 wpm at the
-  measured 2.38 tokens/word) demands ~214 — dictation runs near the truncation
-  ceiling by construction, observed live once as a five-fallback decode on an
-  unbiased dictation (2026-08-12). The vocabulary-bias budget derivation in
-  `WhisperKitBiasPromptBuilder` and the on-device vocabulary-bias gate of
-  `docs/release-checklist.md` build on this
-  same arithmetic.
+  tokens, while fast Russian speech (~180 wpm at the measured 2.38 tokens/word)
+  demands ~214 — dictation runs near the truncation ceiling by construction,
+  observed live once as a five-fallback decode (2026-08-12).
 - `WhisperKitTranscriptText.compose` guarantees the token-clean text domain in
   two layers: the compose-site sanitizer is the authoritative guarantor — every
   `finish()` outcome routes through it, stripping ASR special tokens
@@ -147,8 +142,8 @@ retries it on its own with growing pauses until the model loads, so the
 dictation gate opens only on a loaded model. Only the composition still wired may
 open the dictation gate. The personalization database is likewise opened once per
 launch and handed to every composition, so a rebuild opens no second connection to
-it. When it does not open, the app logs one fixed line and dictation runs without
-vocabulary — no vocabulary bias, no vocabulary in the cleanup prompt, no miss recording — until the next launch.
+it. When it does not open, the app logs one fixed line and the cleanup prompt carries
+no vocabulary until the next launch.
 `SlovoCore` owns the seams, value types, state machine, storage, cleanup,
 transcription, and injection behavior.
 
@@ -278,12 +273,6 @@ old build reads.
 Slovo uses SQLite through GRDB for local personalization data:
 
 - `vocabulary` stores spelling anchors and term weights.
-- `term_misses` records which vocabulary term a plain (not translated) cleanup
-  corrected, and when: the folded term and a timestamp, no transcript or
-  cleanup answer. The rows are encrypted with the rest of the store and never
-  sent; rows older than 90 days are ignored and are deleted when the next one is
-  written ([docs/privacy.md](privacy.md), "Data Paths").
-  `GRDBTermMissStore` reads and writes them.
 - `corrections` and `profile` exist for migration stability; no current code
   reads or writes them.
 - `vocabulary.created_at`, `vocabulary.source` and `vocabulary.lang` are written and

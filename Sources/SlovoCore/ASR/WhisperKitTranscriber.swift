@@ -12,7 +12,6 @@ import Foundation
 /// No WhisperKit SDK type crosses this seam: the engine is injected as a
 /// `ModelLoading & SpeechStreamingSessionCreating` value and the resampler as
 /// `AudioConverting`, so the whole session is driven by fakes in tests.
-/// Bias-prompt EFFICACY is verified on-device (docs/release-checklist.md), not here.
 public actor WhisperKitTranscriber: Transcriber {
     private let engine: any ModelLoading & SpeechStreamingSessionCreating & Sendable
     private let converter: any AudioConverting
@@ -33,17 +32,14 @@ public actor WhisperKitTranscriber: Transcriber {
         try await ensureModelLoaded()
     }
 
-    public func begin(biasTerms: [Term], language: Language) async throws {
+    public func begin(language: Language) async throws {
         if let speechSession {
             self.speechSession = nil
             await speechSession.cancel()
         }
 
         do {
-            let speechSession = try engine.makeSpeechStreamingSession(
-                biasTerms: biasTerms,
-                language: language
-            )
+            let speechSession = try engine.makeSpeechStreamingSession(language: language)
             try await speechSession.start()
             self.speechSession = speechSession
         } catch {

@@ -99,15 +99,11 @@ tuned.
 - A native **Settings** window, opened from **Settings…** in the menu bar. It
   opens on the pane you last viewed, never on **About**, and on **General**
   after a launch.
-  - **General**: hotkeys, language, microphone, mute, cues, bias, login, updates.
+  - **General**: hotkeys, language, microphone, mute, cues, login, updates.
   - **Cleanup**: the switch, model, **Writing Style** (**Formal**, **Casual** or
     **Chat**; Casual by default), target, key.
   - **Vocabulary**: your terms.
   - **About**: the quick guide and version, described below.
-- **Vocabulary Bias (Experimental)**, off by default, also passes the
-  top-ranked vocabulary terms that fit a short prompt to the on-device speech
-  recognizer, ranked by each term's weight and its recent cleanup corrections.
-  Your vocabulary reaches cleanup whether it is on or off.
 - An **About** pane in Settings with a built-in quick guide (dictate,
   cleanup, translate, vocabulary) and the running version. **About Slovo**
   in the menu bar opens it.
@@ -394,10 +390,7 @@ translate, insert. To stay simple and unobtrusive, Slovo intentionally does
 not implement:
 
 - **No history.** Slovo keeps no transcript or cleanup answer after the text is
-  inserted — no transcript log to browse, search, or leak. When cleanup corrects
-  one of your vocabulary terms, Slovo records which term and when, encrypted on
-  your Mac and never sent. Records older than 90 days are ignored and are deleted
-  when the next one is written ([docs/privacy.md](docs/privacy.md)).
+  inserted — no transcript log to browse, search, or leak.
 - **No main window.** No overlay, no visible live transcript — only the
   menu-bar icon and the on-demand Settings and Add Vocabulary panels.
 - **No features beyond the loop.** No meeting recording or file

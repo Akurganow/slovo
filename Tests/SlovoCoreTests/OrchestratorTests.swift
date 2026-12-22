@@ -5,12 +5,9 @@ import Synchronization
 @testable import SlovoCore
 import SlovoTestSupport
 
-// Running pipeline + degradation + the FOLDED vocab→biasTerms, single-flight (no
-// second mute/capture).
+// Running pipeline + degradation + single-flight (no second mute/capture).
 //
 // Drives the REAL `Orchestrator` over the existing seam FAKES.
-// The suite asserts the transcriber received the resolved vocab as `biasTerms`.
-// The fold sits in the actor's `.beginCapture` path.
 //
 // SEED-LEAK RULE: synthetic neutral public anchors only.
 @Suite("Orchestrator pipeline")
@@ -28,41 +25,32 @@ struct OrchestratorTests {
         )
     }
 
-    /// One uncapped read feeds both consumers: the orchestrator hands the WHOLE
-    /// vocabulary to ASR bias and to cleanup context alike, and each budgets it
-    /// downstream (bias switch on, so both consumers are observable). The fixture is
-    /// 65 terms so it outgrows every plausible cap; the earlier 3-term version let a
-    /// reintroduced `prefix(50)` pass unnoticed.
-    /// Stated sensitivity: reintroduce `prefix(50)` inside the actor → both arrays hold
+    /// The orchestrator hands the WHOLE vocabulary to the cleanup context, uncapped. The
+    /// fixture is 65 terms so it outgrows every plausible cap; the earlier 3-term version
+    /// let a reintroduced `prefix(50)` pass unnoticed.
+    /// Stated sensitivity: reintroduce `prefix(50)` inside the actor → the context holds
     /// 50 terms instead of 65 → RED; `prefix(25)` and `prefix(10)` redden identically.
-    /// Cap only one consumer → that array alone shortens and the two diverge → RED.
     @Test
-    func fullVocabularyFeedsBothTranscriberBiasAndCleanerContext() async {
+    func fullVocabularyReachesTheCleanerContext() async {
         // Weights descend with the index, so the expected order is the seeded order.
         let vocabulary = (1...65).map { index in
             Term(term: String(format: "term-%03d", index), expansion: nil, weight: 100 - index)
         }
         let expected = vocabulary.map(\.term)
-        let transcriber = FakeTranscriber(outcome: .success("hi"))
         let cleaner = FakeCleaner(outcome: .success("HI"))
-        let injector = FakeInjector(outcome: .success)
-        let biased = AppState(config: Config(usesVocabularyBias: true), isOpenRouterKeyPresent: true).dictationSettings
         let orchestrator = Orchestrator(
             dependencies: Self.deps(
-                transcriber: transcriber,
+                transcriber: FakeTranscriber(outcome: .success("hi")),
                 cleaner: cleaner,
-                injector: injector,
-                vocabulary: vocabulary,
-                settings: FakeSettingsSource(biased)
+                injector: FakeInjector(outcome: .success),
+                vocabulary: vocabulary
             )
         )
 
         await orchestrator.dictate()
 
-        #expect(transcriber.calls.last?.biasTerms.map(\.term) == expected,
-                "ASR biasTerms must carry all 65 terms, uncapped; got \(transcriber.calls.last?.biasTerms.count ?? 0)")
         #expect(cleaner.calls.last?.context.vocabulary.map(\.term) == expected,
-                "cleaner context must carry the same 65 terms; got \(cleaner.calls.last?.context.vocabulary.count ?? 0)")
+                "cleaner context must carry all 65 terms, uncapped; got \(cleaner.calls.last?.context.vocabulary.count ?? 0)")
     }
 
     /// Every cleanup failure ends the same way: the raw transcript is inserted once, one

@@ -483,7 +483,7 @@ private final class ControllableTranscriber: Transcriber {
     /// How many captured chunks reached recognition.
     var fedChunkCount: Int { fedChunks.withLock { $0 } }
 
-    func begin(biasTerms: [Term], language: Language) async throws {
+    func begin(language: Language) async throws {
         timeline?.record(.asrBeginEntered)
         await beginLatch.arrive()
         if beginFails { throw TranscriptionError.backendUnavailable }

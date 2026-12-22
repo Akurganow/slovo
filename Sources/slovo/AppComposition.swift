@@ -78,8 +78,7 @@ enum AppComposition {
             log: log,
             settings: settings,
             statusReporter: statusReporter,
-            inputSourceLanguage: SystemInputSourceLanguageReader(),
-            termMissRecorder: shared.personalization?.missStore
+            inputSourceLanguage: SystemInputSourceLanguageReader()
         )
         dependencies.onCleanupFailure = onCleanupFailure
 
@@ -96,8 +95,8 @@ enum AppComposition {
         )
     }
 
-    /// The vocabulary while the database is not open: no terms, so a dictation
-    /// runs with no vocabulary bias and no vocabulary block.
+    /// The vocabulary while the database is not open: no terms, so the cleanup
+    /// prompt carries no vocabulary block.
     private struct EmptyPersonalizationSource: PersonalizationSource {
         func vocabulary() -> [Term] {
             []

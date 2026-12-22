@@ -5,9 +5,10 @@ import Synchronization
 
 /// Serializes sink invocation. The sink is a plain `(String) -> Void` so tests
 /// can pass an ordinary capturing closure, but callers log from several
-/// executors at once (the detached `TermMissReporter` task alongside the
-/// `actor Orchestrator`), so every call runs under one lock. A reference box
-/// because `Mutex` is non-copyable: copies of the value-type log must share it.
+/// executors at once (a Settings vocabulary edit on the main actor alongside a
+/// dictation on the `actor Orchestrator`), so every call runs under one lock. A
+/// reference box because `Mutex` is non-copyable: copies of the value-type log must
+/// share it.
 private final class SerializedSink: @unchecked Sendable {
     private let lock = Mutex<Void>(())
     private let emitLine: (String) -> Void
@@ -33,12 +34,12 @@ private final class SerializedSink: @unchecked Sendable {
 /// closure to assert exactly what would be emitted.
 ///
 /// - Important: the sink MAY be invoked from any executor — the same log value
-///   is shared across the `actor Orchestrator` and the detached miss-reporting
-///   task. Invocations are serialized by an internal lock, so a capturing test
-///   sink observes one call at a time; ordering between concurrent producers is
-///   not defined, and a test that reads its captured lines must first await the
-///   work that emits them. The lock is NOT recursive: a sink must never log
-///   back into the same `RedactionSafeLog`, which would deadlock.
+///   is shared across the `actor Orchestrator` and the main actor. Invocations are
+///   serialized by an internal lock, so a capturing test sink observes one call at
+///   a time; ordering between concurrent producers is not defined, and a test that
+///   reads its captured lines must first await the work that emits them. The lock is
+///   NOT recursive: a sink must never log back into the same `RedactionSafeLog`,
+///   which would deadlock.
 public struct RedactionSafeLog: Sendable {
     private let sink: SerializedSink
 

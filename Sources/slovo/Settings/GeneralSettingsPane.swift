@@ -69,10 +69,9 @@ struct GeneralSettingsPane: View {
                 Text("Recognition Language")
                 Text("Auto handles mixed speech best.")
             }
-            vocabularyBiasRow
             microphoneRow
             // Shows the stored preference even while disabled: availability never
-            // rewrites it. The hint is the label's second Text, as in vocabularyBiasRow.
+            // rewrites it. The hint is the label's second Text, as in additionalKeyRow.
             Toggle(isOn: store.binding(\.mutesSystemAudioWhileDictating)) {
                 Text("Mute Audio While Dictating")
                 if let hint = store.state.outputMuteAvailability.unavailableHint {
@@ -106,18 +105,6 @@ struct GeneralSettingsPane: View {
             if let line = store.state.inputDeviceChoice.fallbackLine {
                 Text(line)
             }
-        }
-    }
-
-    /// The experimental switch that also biases speech recognition toward the top
-    /// vocabulary terms. Its caption warns about the experiment itself rather than
-    /// explaining the mechanism — the Vocabulary pane is where the terms are
-    /// described. The caption is the label's SECOND Text (the documented
-    /// title-and-subtitle builder), as on `additionalKeyRow`.
-    private var vocabularyBiasRow: some View {
-        Toggle(isOn: store.binding(\.usesVocabularyBias)) {
-            Text("Vocabulary Bias (Experimental)")
-            Text("Experimental features may misbehave — use with care.")
         }
     }
 

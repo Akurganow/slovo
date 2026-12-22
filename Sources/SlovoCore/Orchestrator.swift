@@ -25,9 +25,6 @@ public struct Dependencies: Sendable {
     /// Optional keyboard-language reader. Nil in composition/tests that do not
     /// gather hints, in which case the cleaner receives empty `CleanupHints`.
     public var inputSourceLanguage: (any InputSourceLanguageReading)?
-    /// Optional sink for detected vocabulary misses. Nil in composition/tests
-    /// that do not record usage, in which case dictations record nothing.
-    public var termMissRecorder: (any TermMissRecording)?
 
     @preconcurrency
     public init(
@@ -41,8 +38,7 @@ public struct Dependencies: Sendable {
         log: RedactionSafeLog,
         settings: @escaping @Sendable () async -> DictationSettings,
         statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in },
-        inputSourceLanguage: (any InputSourceLanguageReading)? = nil,
-        termMissRecorder: (any TermMissRecording)? = nil
+        inputSourceLanguage: (any InputSourceLanguageReading)? = nil
     ) {
         self.transcriber = transcriber
         self.cleaner = cleaner
@@ -55,7 +51,6 @@ public struct Dependencies: Sendable {
         self.settings = settings
         self.statusReporter = statusReporter
         self.inputSourceLanguage = inputSourceLanguage
-        self.termMissRecorder = termMissRecorder
     }
 
     public func reportStatus(_ status: StatusMessage) {
@@ -97,11 +92,6 @@ public actor Orchestrator {
     private var pumpTask: Task<FeedHealth, Never>?
     /// The in-flight finish→clean→inject follow-on (see `.endCaptureAndFinalizeTranscript`).
     private var pipelineTask: Task<Void, Never>?
-    /// The in-flight miss-recording task. Deliberately NOT cancelled or
-    /// nilled in `.returnToIdle` (unlike `pumpTask`): idle follows injection
-    /// on the same call stack, and cancelling here would kill the write on
-    /// every dictation. The next dictation simply overwrites the handle.
-    private var termMissTask: Task<Void, Never>?
     /// The committed feed outcome of the current session, used at finish to tell a
     /// total conversion failure apart from legitimate silence.
     private var feedHealth = FeedHealth()
@@ -217,7 +207,6 @@ public actor Orchestrator {
                 context: context,
                 hints: hints
             )
-            recordTermMisses(raw: transcript, cleaned: cleaned)
             await handle(.cleaned(cleaned))
         } catch {
             if let failure = error as? CleanupError {
@@ -228,24 +217,6 @@ public actor Orchestrator {
             deps.reportStatus(.cleanupUnavailableInsertedAsSpoken)
             await handle(.cleaned(transcript))
         }
-    }
-
-    /// Captures the inputs BEFORE `.cleaned` is handled (that event drives
-    /// inject → `.returnToIdle`, which clears `sessionVocabulary` on this same
-    /// call stack) and hands them to the detached reporter. Translate sessions
-    /// are excluded — cross-script folding would manufacture false misses.
-    private func recordTermMisses(raw: String, cleaned: String) {
-        guard sessionMode != .translate, let recorder = deps.termMissRecorder else { return }
-        termMissTask = TermMissReporter.spawn(
-            raw: raw, cleaned: cleaned, vocabulary: sessionVocabulary,
-            recorder: recorder, log: deps.log
-        )
-    }
-
-    /// Observes the miss-recording task's completion. A test seam — production
-    /// never waits on it (see `injectionDoesNotWaitForRecording`).
-    public func awaitTermMissDrain() async {
-        await termMissTask?.value
     }
 
     /// The active keyboard input language, read on the main actor; nil when no
@@ -408,15 +379,9 @@ public actor Orchestrator {
         }
 
         sessionSettings = await deps.settings()
-        let vocabulary = deps.personalization.vocabulary()
-        sessionVocabulary = vocabulary
-        // The switch gates only what reaches the recognizer; cleanup keeps the full
-        // vocabulary. A prompted model can transcribe the vocabulary on a speech-free
-        // hold, text the empty-transcript rule cannot catch (docs/release-checklist.md,
-        // on-device gate).
-        let speechBiasTerms = sessionSettings.usesVocabularyBias ? vocabulary : []
+        sessionVocabulary = deps.personalization.vocabulary()
         do {
-            try await deps.transcriber.begin(biasTerms: speechBiasTerms, language: sessionSettings.recognitionLanguage)
+            try await deps.transcriber.begin(language: sessionSettings.recognitionLanguage)
         } catch let error as TranscriptionError {
             // Release the mic first, then contain the failure.
             await deps.recorder.stop()
