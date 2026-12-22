@@ -11,7 +11,7 @@ enum TermSearch {
             .joined(separator: " ")
     }
 
-    /// `normalize` + lowercase.
+    /// The key a term is compared by: its case variants share one.
     static func fold(_ text: String) -> String {
         normalize(text).lowercased()
     }

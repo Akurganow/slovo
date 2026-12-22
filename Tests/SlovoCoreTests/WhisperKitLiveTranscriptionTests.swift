@@ -224,15 +224,18 @@ struct WhisperKitLiveTranscriptionTests {
         }
     }
 
-    /// Sensitivity: dropping the clip re-decodes confirmed audio; dropping the
-    /// `if wordTimestamps` condition makes every key-up decode compute word alignment;
-    /// dropping the assignment silently disarms the terminal-hallucination guard.
+    /// Sensitivity: starting from fresh options instead of the session's loses its
+    /// language, so the end of a dictation decodes in another one; dropping the clip
+    /// re-decodes confirmed audio; dropping the `if wordTimestamps` condition makes
+    /// every key-up decode compute word alignment; dropping the assignment silently
+    /// disarms the terminal-hallucination guard.
     @Test(arguments: [true, false])
-    func tailOptionsCarryTheBoundaryAndTheWordTimingsAsked(wordTimestamps: Bool) {
+    func tailOptionsAddTheBoundaryAndTheWordTimingsToTheSessionsOwn(wordTimestamps: Bool) {
         let options = WhisperKitLiveSession.tailDecodingOptions(
-            base: DecodingOptions(), fromSeconds: 1.25, wordTimestamps: wordTimestamps
+            base: DecodingOptions(language: "ru"), fromSeconds: 1.25, wordTimestamps: wordTimestamps
         )
 
+        #expect(options.language == "ru")
         #expect(options.clipTimestamps == [1.25])
         #expect(options.wordTimestamps == wordTimestamps)
     }
