@@ -607,22 +607,22 @@
       "voice": "Luciana"
     },
     {
-      "id": "languages-zh-flight-change-01",
+      "id": "languages-zh-weekend-plans-02",
       "category": "languages",
       "language": "zh",
-      "raw": "我想买周五的机票那个不对买周六早上的航班最好靠窗的座位。",
+      "raw": "我明天要去超市 买牛奶和鸡蛋 晚上在家做饭周末再请朋友来吃饭",
       "references": {
         "casual": [
-          "我想买周六早上的航班，最好靠窗的座位。"
+          "我明天要去超市买牛奶和鸡蛋，晚上在家做饭，周末再请朋友来吃饭。"
         ],
         "formal": [
-          "我想买周六早上的航班，最好靠窗的座位。"
+          "我明天要去超市买牛奶和鸡蛋，晚上在家做饭，周末再请朋友来吃饭。"
         ],
         "chat": [
-          "我想买周六早上的航班，最好靠窗的座位"
+          "我明天要去超市买牛奶和鸡蛋，晚上在家做饭，周末再请朋友来吃饭"
         ]
       },
-      "spoken": "我想买周五的机票那个不对买周六早上的航班最好靠窗的座位",
+      "spoken": "我明天要去超市买牛奶和鸡蛋晚上在家做饭周末再请朋友来吃饭",
       "voice": "Tingting"
     },
     {
@@ -648,24 +648,22 @@
       "voice": "Kyoko"
     },
     {
-      "id": "languages-ko-dinner-change-01",
+      "id": "languages-ko-hospital-morning-02",
       "category": "languages",
       "language": "ko",
-      "raw": "금요일에 점심 먹어요 음 아니 토요일에 저녁 먹어요 강남역 근처에서 친구들이랑 같이 먹어요. 그리고 예약도 제가 할게요.",
+      "raw": "내일 아침에 병원에 가야 합니다 회사에는 점심을 먹고 가겠습니다 회의 자료는 오늘 저녁에 미리 보내겠습니다.",
       "references": {
         "casual": [
-          "토요일에 저녁 먹어요. 강남역 근처에서 친구들이랑 같이 먹어요. 그리고 예약도 제가 할게요."
+          "내일 아침에 병원에 가야 합니다. 회사에는 점심을 먹고 가겠습니다. 회의 자료는 오늘 저녁에 미리 보내겠습니다."
         ],
         "formal": [
-          "토요일에 저녁 먹어요. 강남역 근처에서 친구들이랑 같이 먹어요. 그리고 예약도 제가 할게요.",
-          "토요일에 저녁 먹어요. 강남역 근처에서 친구들과 같이 먹어요. 그리고 예약도 제가 할게요.",
-          "토요일에 친구들과 강남역 근처에서 저녁을 먹어요. 그리고 예약도 제가 할게요."
+          "내일 아침에 병원에 가야 합니다. 회사에는 점심을 먹고 가겠습니다. 회의 자료는 오늘 저녁에 미리 보내겠습니다."
         ],
         "chat": [
-          "토요일에 저녁 먹어요. 강남역 근처에서 친구들이랑 같이 먹어요. 그리고 예약도 제가 할게요"
+          "내일 아침에 병원에 가야 합니다. 회사에는 점심을 먹고 가겠습니다. 회의 자료는 오늘 저녁에 미리 보내겠습니다"
         ]
       },
-      "spoken": "금요일에 점심 먹어요 음 아니 토요일에 저녁 먹어요 강남역 근처에서 친구들이랑 같이 먹어요 그리고 예약도 제가 할게요",
+      "spoken": "내일 아침에 병원에 가야 합니다 회사에는 점심을 먹고 가겠습니다 회의 자료는 오늘 저녁에 미리 보내겠습니다",
       "voice": "Yuna"
     },
     {
@@ -745,45 +743,53 @@
       "voice": "Mónica"
     },
     {
-      "id": "mixed-languages-zh-en-release-notes-03",
+      "id": "mixed-languages-zh-en-dashboard-update-04",
       "category": "mixed-languages",
       "language": "zh+en",
-      "raw": "我要打开Dashboard不对 我是說打開Release Notes看一下這次Deploy改了什麼",
+      "raw": "我先打開Release Notes看一下這次Deploy改了什麼然後再更新Dashboard",
       "references": {
         "casual": [
-          "我要打开Release Notes，看一下这次Deploy改了什么。",
-          "我要打開Release Notes，看一下這次Deploy改了什麼。",
-          "我要打开Release Notes看一下这次Deploy改了什麼。"
+          "我先打開Release Notes，看一下這次Deploy改了什麼，然後再更新Dashboard。",
+          "我先打开Release Notes，看一下这次Deploy改了什么，然后再更新Dashboard。",
+          "我先打開 Release Notes，看一下這次 Deploy 改了什麼，然後再更新 Dashboard。",
+          "我先打开 Release Notes，看一下这次 Deploy 改了什么，然后再更新 Dashboard。"
         ],
         "formal": [
-          "我要打开Release Notes，看一下这次Deploy改了什么。",
-          "我要打開Release Notes，看一下這次Deploy改了什麼。"
+          "我先打開Release Notes，看一下這次Deploy改了什麼，然後再更新Dashboard。",
+          "我先打开Release Notes，看一下这次Deploy改了什么，然后再更新Dashboard。",
+          "我先打開 Release Notes，看一下這次 Deploy 改了什麼，然後再更新 Dashboard。",
+          "我先打开 Release Notes，看一下这次 Deploy 改了什么，然后再更新 Dashboard。"
         ],
         "chat": [
-          "我要打开release notes，看一下这次deploy改了什么",
-          "我要打開release notes，看一下這次deploy改了什麼"
+          "我先打開release notes，看一下這次deploy改了什麼，然後再更新dashboard",
+          "我先打开release notes，看一下这次deploy改了什么，然后再更新dashboard",
+          "我先打開 release notes，看一下這次 deploy 改了什麼，然後再更新 dashboard",
+          "我先打开 release notes，看一下这次 deploy 改了什么，然后再更新 dashboard"
         ]
       },
-      "spoken": "我要打开dashboard 不对 我是说打开release notes看一下这次deploy改了什么",
+      "spoken": "我先打开release notes看一下这次deploy改了什么然后再更新dashboard",
       "voice": "Tingting"
     },
     {
-      "id": "mixed-languages-hi-en-settings-03",
+      "id": "mixed-languages-hi-en-dark-mode-04",
       "category": "mixed-languages",
       "language": "hi+en",
-      "raw": "Release Notes खोलो नहीं नहीं मेरा मतलब है Settings खोलो",
+      "raw": "Settings खोल दीजिये और Dark Mode on कर दीजिये फिर App restart कर दीजिये",
       "references": {
         "casual": [
-          "Settings खोलो."
+          "Settings खोल दीजिये और Dark Mode on कर दीजिये. फिर app restart कर दीजिये.",
+          "Settings खोल दीजिए और Dark Mode on कर दीजिए. फिर app restart कर दीजिए."
         ],
         "formal": [
-          "Settings खोलिए."
+          "Settings खोल दीजिये और Dark Mode on कर दीजिये. फिर app restart कर दीजिये.",
+          "Settings खोल दीजिए और Dark Mode on कर दीजिए. फिर app restart कर दीजिए."
         ],
         "chat": [
-          "Settings खोलो"
+          "Settings खोल दीजिये और Dark Mode on कर दीजिये. फिर app restart कर दीजिये",
+          "Settings खोल दीजिए और Dark Mode on कर दीजिए. फिर app restart कर दीजिए"
         ]
       },
-      "spoken": "release notes खोलो नहीं नहीं मेरा मतलब है settings खोलो",
+      "spoken": "settings खोल दीजिए और dark mode on कर दीजिए फिर app restart कर दीजिए",
       "voice": "Lekha"
     },
     {

@@ -34,8 +34,9 @@ is non-empty. A sample that lacks a style key or holds an empty list does not lo
 a key that is no style is ignored. A run reads only the list of its `--style`, `casual`
 by default. In a list, the first reference is the primary reference in that style. The
 others are equally valid forms of it in that style: the
-other script of an English term (`main` for `мейн`, `пиар` for `PR`), or a unit
-written as its symbol (`20 MB` for `20 megabytes`). Where the raw writes an English term in Cyrillic, another reference holds its
+other script of an English term (`main` for `мейн`, `пиар` for `PR`), a unit
+written as its symbol (`20 MB` for `20 megabytes`), a word's other common spelling
+(`दीजिए` for `दीजिये`), or Chinese text with spaces around its Latin words. Where the raw writes an English term in Cyrillic, another reference holds its
 Latin form. Where it writes one in Latin and the recognizer, run on the sample's
 spoken text, rendered it in Cyrillic, another reference holds that rendering. A
 misheard word is not a rendering. Either script is accepted. These rules hold in every
