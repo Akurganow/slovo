@@ -125,8 +125,8 @@ A sample of `languages`, `mixed-languages` or `translation` is made so:
    Lekha for hi, Majed for ar, Samantha for en, Milena for ru. A mixed sample uses
    the voice of its first language.
 3. Transcribe it once through the app's live session path and model, as above, with
-   the decoding the app uses: language `.auto`, no bias terms, audio in 100 ms
-   chunks at real-time pace, then `finish()`.
+   the decoding the app uses: language `.auto`, audio in 100 ms chunks at real-time
+   pace, then `finish()`.
 4. The recognizer's output is the `raw`, verbatim. A raw is never edited. If the
    recognizer garbled a content word that no cleanup could repair, rewrite the
    spoken text and transcribe again, and drop the earlier output.

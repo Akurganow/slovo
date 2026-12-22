@@ -42,8 +42,7 @@ no other word.
 | mixed speech | Speech that switches language within one utterance, in any language the speech model supports | Russian with English only |
 | dictation length | The number of characters of transcript that cleanup processes | A duration of speech |
 | vocabulary | The user's list of terms in Settings → Vocabulary | A language's word list |
-| vocabulary bias | The vocabulary's use in recognition | A vocabulary hint |
-| vocabulary hint | A line of the cleanup prompt that names a vocabulary term the transcript may hold | Vocabulary bias |
+| vocabulary hint | A line of the cleanup prompt that names a vocabulary term the transcript may hold | The language hint |
 | language hint | The keyboard input-source language, sent to cleanup as advice | A vocabulary hint, or the recognition language |
 
 ## Standing owner directives
@@ -177,7 +176,7 @@ Clarifications:
   keeps its device.
 - **Settings during a hold.** A dictation keeps the settings it had when its
   recording began: the Clean Up Dictation toggle, cleanup model,
-  writing style, target language, Mute Audio While Dictating, vocabulary bias and
+  writing style, target language, Mute Audio While Dictating and
   recognition language. A change made during a hold applies from the next
   dictation. A hold that began with cleanup on sends its transcript for cleanup
   even if cleanup is switched off before key-up.

@@ -111,8 +111,8 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - Speech models download into a base under Application Support. The shared speech
   model builds the WhisperKit transcriber, and the engine's load takes its
   configurations from helpers that require that base.
-- A speech session decodes with its own vocabulary terms, the loaded model's
-  tokenizer and the session's own language.
+- A speech session decodes with the loaded model's tokenizer and the session's own
+  language.
 - The live recognition session connects the audio bridge, the loop-exit signal,
   the tail planner, the terminal-hallucination guard and the tail decode. No test
   can build it without a real model engine.

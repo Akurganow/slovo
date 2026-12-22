@@ -204,10 +204,6 @@ xcrun stapler validate .build/dist/Slovo.dmg
   "Keychain" and "Cloud Cleanup": check that the request goes out once the
   hotkey is ready, before any dictation, and only while Clean Up Dictation is
   on.
-- `biasTerms` reach the transcriber path on a real on-device run. The switch ships
-  OFF, so this needs Settings → General → "Vocabulary Bias (Experimental)" turned
-  ON first; otherwise the pass exercises only the unbiased path. Efficacy and
-  safety are decided by the vocabulary-bias gate below, not by this plumbing check.
 - cleanup substitutes NOTHING into a phrase of ordinary words that collide with
   short vocabulary entries (dictate plain-English sentences using words like
   "rooms", "cop", "ads" in their everyday sense). The cleanup prompt lists EVERY
@@ -219,39 +215,3 @@ xcrun stapler validate .build/dist/Slovo.dmg
   [docs/privacy.md](privacy.md) does not list, secrets are never logged, cleanup
   is always attempted through OpenRouter while it is on, and fallback inserts the
   raw transcript only when cleanup is unavailable, refused, or misconfigured.
-
-## Vocabulary bias — on-device gate (experimental toggle)
-
-Efficacy and safety of the bias prompt are decided here, not by unit tests: the
-prompt rides EVERY decode window. The switch ships OFF, so the biased arm exists
-only once Settings → General → "Vocabulary Bias (Experimental)" is turned ON —
-turn it on for the vocabulary-bias gate, and leave it off afterwards unless that gate passed.
-The app retains no raw audio and has no file-replay command, so the two arms are
-two LIVE passes, not two decodes of one recording. Write down a fixed five-item
-phrase set — a >30 s phrase, two medium phrases, a bare-acronym phrase, and a
-silent hold — and dictate that same set twice: once with the toggle ON, once with
-it OFF, speaking each item the same way in both passes. The criteria below are
-per-arm telemetry, so they never require the two arms to agree word for word:
-
-- every phrase comes back non-empty and matches the dictated source, modulo the
-  vocabulary terms themselves.
-- zero temperature fallbacks on both arms.
-- `ru` detected on every window on both arms.
-- the confirmed boundary advances past 30 s on the >30 s phrase on both arms.
-- a SILENT hold with the toggle ON yields an empty transcript and inserts nothing
-  — now via the silence gate, which decides before the tail decode on both arms.
-- a NORMAL-voice dictation at arm's length WITH THE TOGGLE ON still transcribes.
-  This probes the silence gate's boundary rather than fixing a floor on whispers:
-  occasionally trimming genuinely quiet speech is accepted product behavior.
-
-Any failure keeps the toggle off. A recorded-audio replay harness — decoding one
-captured file through both arms — would be the stricter instrument and remains
-the natural next step for this gate.
-
-Supersession note: a 2026-07-02 A/B concluded that WhisperKit + turbo returns
-deterministically EMPTY output for ANY non-nil `promptTokens` (recorded then as
-"turbo prompt bug, #24"). The 2026-08-12 run contradicts the "ANY": a 96-token
-prompt produced size-dependent, NON-empty failures — single mega-segments and
-hallucinated transcript prefixes. This gate discriminates the sampling-headroom
-model — prompt tokens are spent inside the window's 223-iteration budget, so an
-oversized prompt truncates decoding — against that July claim.
