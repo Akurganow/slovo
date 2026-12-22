@@ -36,8 +36,9 @@ standalone WhisperKit package). What leaves the Mac is listed in
   output device has a mute or volume control macOS can set. On a device without
   one, the menu item and the Settings toggle are disabled.
   A failed restore shows in the status line and leaves output muted. Slovo keeps
-  it and tries it again at the next dictation, until a try succeeds. A device that
-  no longer exists needs no restore.
+  it and tries it again at the next dictation, until a try succeeds or a rebuild of
+  the pipeline (**Retry Setup**, a permission grant) drops it. A device that no
+  longer exists needs no restore.
 - `AudioRecorder` captures native microphone buffers and delivers every callback,
   whole and unaltered, from the first frame. Asked to stop at key-up, it waits for the
   first buffer whose sound, by the tap's capture time, ends after that request, and

@@ -5,7 +5,8 @@
 public protocol UpdaterSwitch: AnyObject {
     /// Whether the updater runs its scheduled background checks. The preference
     /// toggles this one property. Off stops those checks only: **Check for Updates…**
-    /// still asks the feed and downloads a found update.
+    /// still asks the feed and downloads a found update (`SPUUpdater.m` and
+    /// `SPUUpdaterSettings.m`, Sparkle 2.10.1).
     var automaticallyChecksForUpdates: Bool { get set }
 }
 

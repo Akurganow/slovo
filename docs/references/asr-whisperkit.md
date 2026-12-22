@@ -278,7 +278,8 @@ the changeable tail. At key-up, Slovo stops the native loop, cancels its task an
 decodes only audio after the last confirmed segment. A recording of one second
 or less opens no decode window in the pinned WhisperKit, so nothing is decoded
 (source code, `TranscribeTask.swift`, the `windowClipTime` bound of the decoder
-loop, `v1.1.1`, commit `1bbc57cb`).
+loop, and `Configurations.swift`, its default of one second, `v1.1.1`, commit
+`1bbc57cb`).
 
 The cancel interrupts the pass in flight at its next model call. WhisperKit
 checks for cancellation before the mel, the encoder and every decoder step, and
@@ -299,8 +300,10 @@ actual recorded duration. Missing or inconsistent timestamps, a credible word,
 a word that touches recorded audio, or any transcript disagreement keeps the
 final decode.
 
-WhisperKit v1.1.1 does not yet populate `noSpeechProb`; upstream tracks that
-work in [issue #27](https://github.com/argmaxinc/argmax-oss-swift/issues/27).
+WhisperKit does not yet populate `noSpeechProb` (source code,
+`TextDecoder.swift`, `let noSpeechProb: Float = 0`, `v1.1.1`, commit
+`1bbc57cb`); upstream tracks that work in
+[issue #27](https://github.com/argmaxinc/argmax-oss-swift/issues/27).
 Its `noSpeechThreshold` therefore cannot yet reject silence inside the decoder.
 Slovo does not fork or replace that mechanism: it only validates an impossible
 terminal suffix after the final decode. When upstream

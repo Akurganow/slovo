@@ -152,11 +152,11 @@ on the Mac.
 2. Open the DMG and drag **Slovo** into **Applications**.
 3. Launch Slovo from Applications. It lives in the menu bar — there is no
    Dock icon.
-4. Slovo asks for no permission by itself. Open the Slovo menu, choose
-   **Request Microphone Access** and **Request Keyboard Control Access**, and
-   grant both. Keyboard control is required for the global `fn` / Globe hotkey
-   and for typing the text. Until both are granted, the menu shows **Slovo Setup
-   Required**, a request row for each missing permission, and **Retry Setup**.
+4. Slovo asks for no permission by itself. Open the Slovo menu, choose each
+   request row it shows, and grant the permission. Keyboard control is required
+   for the global `fn` / Globe hotkey and for typing the text. Until microphone
+   and keyboard control are granted, the menu shows **Slovo Setup Required**, a
+   request row for each missing permission, and **Retry Setup**.
    If the hotkey cannot start, it shows **Slovo Hotkey Setup Required** with
    **Request Input Monitoring Access** and **Retry Setup**.
 5. Cleanup is optional: open the menu-bar item, choose **Add OpenRouter
