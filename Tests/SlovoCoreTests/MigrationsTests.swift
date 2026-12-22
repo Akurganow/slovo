@@ -51,4 +51,33 @@ struct MigrationsTests {
         let applied = try pool.read { db in try PersonalizationMigrations.migrator.appliedMigrations(db) }
         #expect(applied.contains("v1.createSchema"), "the v1 migration must be recorded once")
     }
+
+    /// A database an earlier version left with recorded corrections opens, loses
+    /// that table with its rows, and keeps its vocabulary.
+    /// Stated sensitivity: drop the `v3.dropTermMisses` migration → the table and its
+    /// row stay → RED; drop `vocabulary` with it → the terms query throws → RED.
+    @Test
+    func openingAnOlderDatabaseDropsTermMissesAndKeepsTheVocabulary() throws {
+        let path = TempDatabase.freshPath()
+        defer { TempDatabase.remove(at: path) }
+        var configuration = Configuration()
+        configuration.prepareDatabase { db in try db.usePassphrase(TempDatabase.passphrase()) }
+        let older = try DatabasePool(path: path, configuration: configuration)
+        try PersonalizationMigrations.migrator.migrate(older, upTo: "v2.termMisses")
+        try older.write { db in
+            try db.execute(sql: """
+                INSERT INTO vocabulary (term, category, source) VALUES ('GitHub', 'term', 'manual');
+                INSERT INTO term_misses (term_key) VALUES ('github');
+                """)
+        }
+        try older.close()
+
+        let pool = try PersonalizationDatabase.open(at: path, passphrase: TempDatabase.passphrase)
+        let (hasTermMisses, terms) = try pool.read { db in
+            (try db.tableExists("term_misses"), try String.fetchAll(db, sql: "SELECT term FROM vocabulary"))
+        }
+
+        #expect(!hasTermMisses)
+        #expect(terms == ["GitHub"])
+    }
 }

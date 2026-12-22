@@ -10,8 +10,7 @@ import GRDB
 /// `corrections` and `profile` tables are created for migration stability but are
 /// INERT in v1 — no v1 code reads or writes them.
 ///
-/// v2 adds `term_misses` — per-key ASR-miss events with 90-day retention,
-/// written by `GRDBTermMissStore` and read by the bias ranking.
+/// v2 creates `term_misses` and v3 drops it with its rows: no code reads them.
 public enum PersonalizationMigrations {
     public static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
@@ -58,6 +57,9 @@ public enum PersonalizationMigrations {
             }
             try db.create(indexOn: "term_misses", columns: ["term_key", "created_at"])
             try db.create(indexOn: "term_misses", columns: ["created_at"])
+        }
+        migrator.registerMigration("v3.dropTermMisses") { db in
+            try db.drop(table: "term_misses")
         }
         return migrator
     }
