@@ -33,9 +33,9 @@ final class OutstandingEdgeCount: Sendable {
 /// Serializes push-to-talk hotkey edges through a single ordered channel so a
 /// slow `.down` handler can never be overtaken by the following `.up`.
 ///
-/// The CGEventTap run-loop thread calls `send` for every edge; a single
-/// long-lived consumer drains them and runs the sink for each edge to completion
-/// before dequeuing the next. Without this, each edge ran on its own `Task` and a
+/// The hotkey monitor calls `send` for every edge; a single long-lived consumer
+/// drains them and runs the sink for each edge to completion before dequeuing the
+/// next. Without this, each edge ran on its own `Task` and a
 /// still-running `.down` (mic setup) could be overtaken by `.up`,
 /// leaving audio muted after the key was already released (the stuck-mute race).
 ///
@@ -75,9 +75,9 @@ public final class HotkeyEdgeSequencer: Sendable {
     }
 
     /// Ends the channel with one `.cancel` after the edges already sent, then joins
-    /// the consumer. The cancel ends whatever dictation those edges left open, a
-    /// press whose release the torn-down tap will never send, before this returns.
-    /// The join means a rebuilt monitor cannot leave a second consumer draining edges.
+    /// the consumer. The cancel ends whatever dictation those edges left open, before
+    /// this returns. The join means a rebuilt monitor cannot leave a second consumer
+    /// draining edges.
     public func stop() async {
         continuation.withLock { continuation in
             continuation.yield(edge(.cancel))

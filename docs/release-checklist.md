@@ -101,9 +101,10 @@ xcrun stapler validate .build/dist/Slovo.dmg
   releasing the key ends the recording about 0.1 s later, not after the sound.
 - A press while the speech model is still loading ("Preparing Speech Model") is
   refused: no microphone and no cue, and the loading glyph keeps pulsing.
-- Never revoke a permission while Slovo is running. Revoking keyboard control blocks
-  keyboard input for the whole session (issue #73). Reset permissions before launch
-  instead, with `tccutil`.
+- Switching keyboard control off while Slovo runs leaves typing in other apps
+  working, and the menu shows "Slovo Setup Required" with no alert. After switching it
+  on again and opening the Slovo menu, or clicking "Retry Setup" there, the next
+  dictation inserts text.
 - **First run downloads the model once.** Every step below is read from one stream,
   opened before Slovo launches:
   `log stream --level info --predicate 'subsystem == "com.slovo.app"'`.
@@ -153,7 +154,8 @@ xcrun stapler validate .build/dist/Slovo.dmg
   - The log shows `state=finished ms=… source=download`; the file is back.
   - The first dictation inserts text. The next launch shows `source=cache`.
 - The stuck loading pulse — a gated pipeline replaced by one that needs setup —
-  requires losing a permission while Slovo runs, so it is not checked by hand.
+  requires losing a permission while the speech model loads, so it is not checked by
+  hand.
   `.agents/rules/review-contracts-dictation.md` holds the contract for a reviewer.
 - Changing the recognition language in Settings → General while idle applies to the
   next dictation with no "Preparing Speech Model" pulse and no model reload, and

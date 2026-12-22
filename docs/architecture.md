@@ -29,7 +29,12 @@ standalone WhisperKit package). What leaves the Mac is listed in
   default, one side of ⌘, ⌥, ⇧, or ⌃ for either Control key) through a key tap that
   runs on a thread of its own, so a busy main thread never holds up typing;
   `HotkeyDecisionCore` is the pure, unit-tested policy that turns key events
-  into start / stop (plain or translate) / silent-cancel decisions.
+  into start / stop (plain or translate) / silent-cancel decisions. When macOS
+  disables the tap, the monitor releases an open hold and reports the disable, and
+  the app checks the Accessibility permission. With it the app enables the tap again;
+  without it the app removes the tap and shows the setup menu. The same check runs
+  on the two permission notices of macOS and when Slovo becomes active
+  (`docs/references/macos-fn-hotkey.md`, "slovo gotchas").
 - `SystemAudioController` mutes and restores system output during recording, when
   the "Mute Audio While Dictating" setting is on (the default).
   `CoreAudioOutputMute.outputMuteAvailability()` reports whether the default
@@ -317,7 +322,7 @@ Dictation** switch, cleanup model selection, and the translate-to target
 language; while no OpenRouter key is saved the whole block collapses to a single
 **Add OpenRouter Key…** item that opens a dedicated key-entry window. Then come
 vocabulary quick-add, the **Microphone** submenu, and the Mute Audio While Dictating and Sound Cues switches, then a bottom section
-with **Settings…**, **About**, and quit; first-run setup actions replace the
+with **Settings…**, **About**, and quit; setup actions replace the
 dropdown until permissions are granted. The **Settings…** window covers the
 push-to-talk key, the translate key, recognition language, microphone, Mute Audio While Dictating,
 Sound Cues, launch at
