@@ -332,11 +332,10 @@ nothing.
 Effects are subscribers keyed on slices of the state. `AppStoreEffects.wire` in
 SlovoCore registers them: saving `Config`, the hotkey tap and the cue
 controller. It also registers the recorder's input device, the updater switch
-and the scope fetch. The app target
-adds only what needs AppKit: the menu's build subscriber and its row
-listeners, described below, a listener on cleanup availability that repaints
-the glyph, and a subscriber that gives VoiceOver the menu's
-first row as the status item's value.
+and the scope fetch. The app target adds only what needs AppKit: the menu's
+build subscriber and its row listeners, described below, a listener on cleanup
+availability that repaints the glyph, and a subscriber that gives VoiceOver the
+menu's first row as the status item's value.
 
 An effect that is not a function of state stays reducer output, as in
 `DictationFsm`, or an explicit trigger, as the idle-glyph repaint below.
@@ -362,20 +361,20 @@ settings pane. `AppState.recordSettingsPane` never records About, so
 **Settings…** never opens on it.
 
 The status menu is a projection of that state. `DictationMenu.items` lists every
-row of the dictation dropdown once, and the builder turns each item into one row.
-One build subscriber, keyed on the menu mode plus the values the dropdown shows,
-refills the status item's one menu for the mode, so a menu that is being opened
-shows a mode its own open found, such as a granted permission. Six rows follow live state: the status
-line, the keyboard control request, the fn notice, the update row, the mute item's
-availability and the Microphone submenu. Each has one renderer, which the build and
-the row's listener both call. So a rebuild keeps the status line, and a status
-change never rebuilds the menu. Opening the
+row of the dictation dropdown once, and the builder turns each item into one
+row. One build subscriber, keyed on the menu mode plus the values the dropdown
+shows, refills the status item's one menu for the mode, so a menu that is being
+opened shows a mode its own open found, such as a granted permission. Six rows
+follow live state: the status line, the keyboard control request, the fn notice,
+the update row, the mute item's availability and the Microphone submenu. Each
+has one renderer, which the build and the row's listener both call. So a rebuild
+keeps the status line, and a status change never rebuilds the menu. Opening the
 menu re-reads the fn assignment, the output device's mute availability and the
-input devices, and re-renders the update row. A CoreAudio listener on the default
-output device also writes the availability, so an open Settings window follows a
-device switch. A second listener, on the device list and the default input, writes
-the input devices. The Microphone submenu and an open Settings window then follow
-a plug, an unplug or a default-input change.
+input devices, and re-renders the update row. A CoreAudio listener on the
+default output device also writes the availability, so an open Settings window
+follows a device switch. A second listener, on the device list and the default
+input, writes the input devices. The Microphone submenu and an open Settings
+window then follow a plug, an unplug or a default-input change.
 
 One effect is not a projection of state. The idle glyph repaints on every Sparkle
 callback, changed indication or not, through the coordinator's per-event
