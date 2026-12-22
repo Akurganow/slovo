@@ -183,9 +183,9 @@ on the Mac.
    on you hear End at key-up, since recording did end, and then Error — no
    alert dialog or persistent notice.
 5. If cleanup itself fails (unavailable, refused, misconfigured, a
-   provider/network error, a reply with nothing visible in it, or a request
-   that runs past its time limit, which grows with the length of the text from
-   10 seconds to a minute), the raw transcript is inserted instead
+   provider/network error, a reply that broke off or has nothing visible in it,
+   or a request that runs past its time limit, which grows with the length of
+   the text from 10 seconds to a minute), the raw transcript is inserted instead
    and the menu-bar icon briefly shows the failure glyph `Ⱁ`. Raw mode is not a cleanup
    failure — it inserts silently, with no failure glyph.
 

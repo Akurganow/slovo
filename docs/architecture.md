@@ -231,10 +231,12 @@ records each failure.
 `OpenRouterProvider` is the one adapter. It keeps the key read, the request
 format, its sampling (temperature 0, reasoning off) and the transport lines
 `cleanup.request` and `cleanup.failure`, which carry the HTTP status and the
-request's own time. It maps HTTP status 404 to `.modelUnavailable` and every other
-status of 400 or more to `.refused`. The `kind` of a `cleanup.failure` line is
-the error's `logToken`, except `undecodable` for a 200 reply it could not read,
-so the readable line tells an unreadable reply from a refusal.
+request's own time. It maps HTTP status 404 to `.modelUnavailable`, 429 to
+`.rateLimited`, every other status of 400 or more to `.refused`, and a 200 reply whose
+visible text broke off to `.incomplete`: its `finish_reason` is `error`, `length` or
+`content_filter`, or its choice holds an `error`. The `kind` of a `cleanup.failure`
+line is the error's `logToken`, except `undecodable` for a 200 reply it could read no
+text from, so the readable line tells an unreadable reply from a refusal.
 
 `CleanupPrompt` holds two texts. `systemText` is the instruction block, the same for
 every dictation of one style, mode and translation target. `userText` is the

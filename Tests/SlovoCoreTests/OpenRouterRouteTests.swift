@@ -239,7 +239,7 @@ struct OpenRouterRouteTests {
 
     /// Stated sensitivity: letting a raw DecodingError escape on malformed 2xx
     /// bypasses `FallbackCleaner`'s CleanupError degradation path. Bypassing the
-    /// visible-character predicate in `firstText` (back to `!content.isEmpty`)
+    /// visible-character predicate in `answerChoice` (back to `!content.isEmpty`)
     /// leaves this test GREEN, because the route's own guard still throws; the
     /// route's guard is pinned by `aReplyWithNoVisibleTextThrowsNoText`, and
     /// `firstText` itself by `firstTextTakesTheFirstChoiceWithVisibleText`.
@@ -398,13 +398,14 @@ struct OpenRouterRouteTests {
     /// rethrown as it came.
     /// Stated sensitivity: give `.missingKey` an outcome line -> RED; map `.noText`,
     /// `.refused` or `.modelUnavailable` to another token -> RED; map `.rateLimited`
-    /// to `apiError` -> RED; swallow or replace the error -> RED.
+    /// or `.incomplete` to `apiError` -> RED; swallow or replace the error -> RED.
     @Test(arguments: [
         (CleanupError.missingKey, String?.none),
         (.rateLimited(retryAfter: nil), "cleanup failed: rateLimited"),
         (.modelUnavailable, "cleanup failed: apiError"),
         (.refused, "cleanup failed: apiError"),
         (.noText, "cleanup failed: apiError"),
+        (.incomplete, "cleanup failed: incomplete"),
     ])
     func routeLogsTheFixedTokenOfEachFailure(error: CleanupError, line: String?) async {
         var captured: [String] = []
