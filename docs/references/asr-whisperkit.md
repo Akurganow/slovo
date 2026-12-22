@@ -275,8 +275,11 @@ featureExtractor, segmentSeeker, textDecoder, tokenizer, audioProcessor) plus
 lock-protected `AudioProcessing` bridge so its hardened `AVAudioEngineRecorder`
 remains the only microphone owner. The callback tracks confirmed segments and
 the changeable tail. At key-up, Slovo stops the native loop, cancels its task and
-decodes only audio after the last confirmed segment. A sub-second dictation,
-which the native loop has not processed yet, is finalized from the beginning.
+decodes only audio after the last confirmed segment. A recording of one second
+or less opens no decode window in the pinned WhisperKit, so nothing is decoded
+(source code, `TranscribeTask.swift`, the `windowClipTime` bound of the decoder
+loop, and `Configurations.swift`, its default of one second, `v1.1.1`, commit
+`1bbc57cb`).
 
 The cancel interrupts the pass in flight at its next model call. WhisperKit
 checks for cancellation before the mel, the encoder and every decoder step, and
@@ -286,8 +289,8 @@ commit `1bbc57cb`). An interrupted pass therefore leaves the state of the last
 completed pass, and Slovo takes no text from it. Re-check both facts when the
 pinned version moves.
 
-For a short final pass with a non-empty live result and no confirmed prefix
-(`confirmedEndSeconds == 0`), Slovo enables word timestamps and applies the
+When the audio after the last confirmed segment is shorter than one model window
+and has live text, Slovo enables word timestamps in the final pass and applies the
 anomaly score from OpenAI Whisper's
 [silence-around-hallucinations change](https://github.com/openai/whisper/pull/1838).
 The guard is deliberately stricter than the upstream heuristic: it reuses the
@@ -295,13 +298,15 @@ live text only when the final text is the same normalized prefix plus an
 anomalous terminal suffix, and every suffix word starts strictly beyond the
 actual recorded duration. Missing or inconsistent timestamps, a credible word,
 a word that touches recorded audio, or any transcript disagreement keeps the
-final decode. Long recordings do not run word alignment for this guard.
+final decode.
 
-WhisperKit v1.0.0 does not yet populate `noSpeechProb`; upstream tracks that
-work in [issue #27](https://github.com/argmaxinc/argmax-oss-swift/issues/27).
+WhisperKit does not yet populate `noSpeechProb` (source code,
+`TextDecoder.swift`, `let noSpeechProb: Float = 0`, `v1.1.1`, commit
+`1bbc57cb`); upstream tracks that work in
+[issue #27](https://github.com/argmaxinc/argmax-oss-swift/issues/27).
 Its `noSpeechThreshold` therefore cannot yet reject silence inside the decoder.
-Slovo does not fork or replace that mechanism: the final decode still runs, and
-Slovo only validates an impossible terminal suffix afterward. When upstream
+Slovo does not fork or replace that mechanism: it only validates an impossible
+terminal suffix after the final decode. When upstream
 no-speech detection is implemented, it remains enabled and can prevent the
 suffix before Slovo's guard is needed.
 

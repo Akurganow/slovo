@@ -99,7 +99,9 @@ Slovo is a private, on-device push-to-talk dictation app for macOS. One dictatio
 1. **Key down** — microphone capture AND speech recognition both start immediately.
 2. **While the key is held** — recognition receives audio continuously and
    transcribes live (low latency).
-3. **Key up** — the transcript is already ready, or nearly ready.
+3. **Key up** — recording ends with the audio buffer being filled, up to about
+   0.1 s later, so the end of the last word is kept. The transcript is already
+   ready, or nearly ready.
 4. **Immediately after key up** — cleanup runs (via OpenRouter).
 5. **Cleanup is always attempted while the cleanup setting is on (the default).**
    With cleanup on, the raw transcript is inserted directly only on a genuine
@@ -293,7 +295,8 @@ breakage each regression test catches. The rest of what a test must earn is in
 5. If the change needs a dev build and no local build is available (a role, a
    cloud session), add the `dev-build` label to the pull request. Then comes
    the owner's check.
-6. Mark the pull request ready, and the review bot reviews it.
+6. Mark the pull request ready. The review bot reviews it, unless a bot account
+   opened it.
 7. Merge on the owner's word.
 
 A change to the app after the owner's check repeats the dev build and the

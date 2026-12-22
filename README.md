@@ -64,11 +64,11 @@ tuned.
 - **Sound Cues** for recording readiness, key-up, and failures (on by default),
   switchable in Settings → General or beside Mute Audio While Dictating in the menu-bar dropdown. Cues
   never hold up dictation: the microphone opens without waiting for a cue, and
-  releasing the key stops recording immediately. Nothing is cut from the recording
-  for a cue, so you can speak at the press. In a quiet room, a press with no
+  releasing the key ends the recording without waiting for one. Nothing is cut from
+  the recording for a cue, so you can speak at the press. In a quiet room, a press with no
   speech can insert a stray phrase as text. Turning Sound Cues off
   avoids it. End marks the end of recording rather than a successful
-  transcription: it plays at key-up, together with the glyph change, and never
+  transcription: it plays at key-up, just after the glyph change, and never
   delays cleanup. Error accompanies the red failure glyph. Intentional
   cancellation stays silent. Cue loudness follows the macOS system alert volume,
   and Slovo has no separate volume control.
@@ -132,9 +132,9 @@ tuned.
   15.0 and 26), and as **Device Control and Data Access** on macOS 27.0.1 (a
   run of System Settings on that release; the guide's version 27 still says
   Accessibility). The **Request Keyboard Control Access** row asks macOS for
-  it and, when macOS shows no prompt, opens that list. The same row appears
-  under **Keyboard Control Denied**, the status a dictation leaves when it
-  cannot insert its text because keyboard control is off.
+  it and opens that list as well. The same row appears under **Keyboard Control
+  Denied**, the status a dictation leaves when it cannot insert its text because
+  keyboard control is off.
   Input Monitoring may be requested only as a targeted hotkey recovery step if
   the event tap cannot start.
 - An OpenRouter API key for cleanup (optional — without one, Slovo still
@@ -154,13 +154,13 @@ on the Mac.
 2. Open the DMG and drag **Slovo** into **Applications**.
 3. Launch Slovo from Applications. It lives in the menu bar — there is no
    Dock icon.
-4. Grant **Microphone** and **keyboard control** when prompted. Keyboard
-   control is required for the global `fn` / Globe hotkey and for typing the
-   text. Until both are granted, the menu shows **Slovo Setup Required**, a
-   **Request Microphone Access** or **Request Keyboard Control Access** row for
-   each missing permission, and
-   **Retry Setup**. If the hotkey cannot start, it shows **Slovo Hotkey Setup
-   Required** with **Request Input Monitoring Access** and **Retry Setup**.
+4. Slovo asks for no permission by itself. Open the Slovo menu, choose each
+   request row it shows, and grant the permission. Keyboard control is required
+   for the global `fn` / Globe hotkey and for typing the text. Until microphone
+   and keyboard control are granted, the menu shows **Slovo Setup Required**, a
+   request row for each missing permission, and **Retry Setup**.
+   If the hotkey cannot start, it shows **Slovo Hotkey Setup Required** with
+   **Request Input Monitoring Access** and **Retry Setup**.
 5. Cleanup is optional: open the menu-bar item, choose **Add OpenRouter
    Key…**, and save your OpenRouter API key in the small key window to enable
    it (the key can be managed later in **Settings → Cleanup**). Optionally use
@@ -175,7 +175,8 @@ on the Mac.
 2. Speak. While the key is held, transcription keeps up with your speech,
    so the transcript is already ready (or nearly ready) the moment you
    release.
-3. Release `fn` / Globe. Cleanup runs immediately through OpenRouter, then
+3. Release `fn` / Globe. Slovo records for up to about a tenth of a second more, so
+   the end of your last word is not lost. Cleanup runs immediately through OpenRouter, then
    the cleanup answer is inserted into the focused field. With **Clean Up
    Dictation** off (or no key saved), the raw transcript is inserted instead,
    near-instantly and with no cleanup request.
@@ -184,9 +185,9 @@ on the Mac.
    on you hear End at key-up, since recording did end, and then Error — no
    alert dialog or persistent notice.
 5. If cleanup itself fails (unavailable, refused, misconfigured, a
-   provider/network error, a reply with nothing visible in it, or a request
-   that runs past its time limit, which grows with the length of the text from
-   10 seconds to a minute), the raw transcript is inserted instead
+   provider/network error, a reply that broke off or has nothing visible in it,
+   or a request that runs past its time limit, which grows with the length of
+   the text from 10 seconds to a minute), the raw transcript is inserted instead
    and the menu-bar icon briefly shows the failure glyph `Ⱁ`. Raw mode is not a cleanup
    failure — it inserts silently, with no failure glyph.
 

@@ -64,7 +64,39 @@ struct OpenRouterResponse: Decodable {
             let content: String?
         }
 
+        /// The `finish_reason` values after which the text is not a whole answer: the provider
+        /// failed (`error`), the text hit a limit (`length`), or a filter or a refusal ended it
+        /// (`content_filter`). Slovo sends no `max_tokens`, so `length` is never a limit it set.
+        /// Sources: OpenRouter documentation, no published revision. "API Reference", "Finish
+        /// reason" (https://openrouter.ai/docs/api/reference/overview.md) lists the values.
+        /// "Errors and Debugging" (https://openrouter.ai/docs/api/reference/errors-and-debugging.md)
+        /// gives their meaning, in "Chat Completions" (`error`), "Error code transformations"
+        /// (`length`) and "Content policy" (`content_filter`).
+        enum BreakOff: String, Decodable {
+            case error, length
+            case contentFilter = "content_filter"
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case message, error
+            case finishReason = "finish_reason"
+        }
+
         let message: Message?
+        /// Nil when the reply ended normally. A missing, unknown or malformed reason alone counts as
+        /// a normal end, so it never costs the user the answer.
+        let breakOff: BreakOff?
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            message = try container.decodeIfPresent(Message.self, forKey: .message)
+            // "errors during generation can still appear in the body of a 200 response, at the top
+            // level or on the choice next to partial content" ("Errors and Debugging"). The choice
+            // type ("API Reference", `NonStreamingChoice`) ties `error` to no `finish_reason`, so it
+            // counts by itself. A non-streaming reply with a top-level one has no `choices`, so no text.
+            let hasError = (try? container.decodeNil(forKey: .error)) == false
+            breakOff = (try? container.decodeIfPresent(BreakOff.self, forKey: .finishReason)) ?? (hasError ? .error : nil)
+        }
     }
 
     private struct Usage: Decodable {
@@ -89,13 +121,11 @@ struct OpenRouterResponse: Decodable {
         cost = (try? container.decodeIfPresent(Usage.self, forKey: .usage))?.cost
     }
 
-    // Whitespace-only is no reply. Never trim: the model's text is returned as it is.
-    var firstText: String? {
-        for choice in choices ?? [] {
-            if let content = choice.message?.content, content.hasVisibleCharacter {
-                return content
-            }
-        }
-        return nil
+    /// The choice whose text is the answer. Whitespace-only is no reply.
+    var answerChoice: Choice? {
+        choices?.first { $0.message?.content?.hasVisibleCharacter == true }
     }
+
+    // Never trim: the model's text is returned as it is.
+    var firstText: String? { answerChoice?.message?.content }
 }

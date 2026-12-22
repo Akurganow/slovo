@@ -11,7 +11,8 @@
 [changelog]
 # Must match the top of CHANGELOG.md byte for byte: --prepend strips it there
 # before writing the new section under it, and writes it twice if it does not
-# match. ChangelogHeaderTests fails a pull request that lets the two drift.
+# match. A reviewer checks the match (.agents/rules/review-contracts-build-release.md,
+# "Release automation").
 header = """
 # Changelog
 

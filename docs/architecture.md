@@ -15,7 +15,7 @@ key down -> start microphone + recognition; audio delivers from the first frame
 ready    -> start Start cue (nothing waits on it)
 cue done -> mute output (when enabled); dropped if the hold ended
 key held -> convert each delivered audio chunk -> update live recognition
-key up   -> stop capture -> restore output -> queue End -> finalize -> clean -> inject
+key up   -> take the last buffer -> stop capture -> restore output -> queue End -> finalize -> clean -> inject
 ```
 
 Raw audio stays on the Mac and is transcribed on-device through WhisperKit
@@ -29,22 +29,28 @@ standalone WhisperKit package). What leaves the Mac is listed in
   default, one side of ⌘, ⌥, ⇧, or ⌃ for either Control key) through a key tap that
   runs on a thread of its own, so a busy main thread never holds up typing;
   `HotkeyDecisionCore` is the pure, unit-tested policy that turns key events
-  into start / stop (plain or translate) / silent-cancel decisions.
+  into start / stop (plain or translate) / silent-cancel decisions. When macOS
+  disables the tap, the monitor releases an open hold and reports the disable, and
+  the app checks the Accessibility permission. With it the app enables the tap again;
+  without it the app removes the tap and shows the setup menu. The same check runs
+  on the two permission notices of macOS and when Slovo becomes active
+  (`docs/references/macos-fn-hotkey.md`, "slovo gotchas").
 - `SystemAudioController` mutes and restores system output during recording, when
   the "Mute Audio While Dictating" setting is on (the default).
   `CoreAudioOutputMute.outputMuteAvailability()` reports whether the default
   output device has a mute or volume control macOS can set. On a device without
   one, the menu item and the Settings toggle are disabled.
-  Known limitation: a restore that the audio device rejects (for example, the
-  output device disappeared mid-dictation) is logged with its status, then
-  swallowed, leaving output muted with nothing left to restore from — and cues
-  queued afterwards, including Error, go into that silence. Pre-existing and
-  accepted for now; fixing it means deciding what a failed restore should
-  surface.
+  A failed restore shows in the status line and leaves output muted. Slovo keeps
+  it and tries it again at the next dictation, until a try succeeds or a rebuild of
+  the pipeline (**Retry Setup**, a permission grant) drops it. A device that no
+  longer exists needs no restore.
 - `AudioRecorder` captures native microphone buffers and delivers every callback,
-  whole and unaltered, from the first frame. Each chunk is a detached copy, because
-  it outlives the tap callback. Nothing is withheld for a cue. The recorder tags
-  each chunk with the capture device's preferred stereo pair, read once per
+  whole and unaltered, from the first frame. Asked to stop at key-up, it waits for the
+  first buffer whose sound, by the tap's capture time, ends after that request, and
+  then stops. It waits 150 ms at most, in case the engine has stopped by itself. A
+  cancel stops at once and drops the buffer being filled. Each chunk is a detached
+  copy, because it outlives the tap callback. Nothing is withheld for a cue. The
+  recorder tags each chunk with the capture device's preferred stereo pair, read once per
   capture start. The converter mixes that pair to mono before resampling; a mono
   device passes through unchanged. With a chosen microphone present, the recorder
   assigns it to the fresh engine's input node. A chosen device that is absent falls
@@ -228,10 +234,12 @@ records each failure.
 `OpenRouterProvider` is the one adapter. It keeps the key read, the request
 format, its sampling (temperature 0, reasoning off) and the transport lines
 `cleanup.request` and `cleanup.failure`, which carry the HTTP status and the
-request's own time. It maps HTTP status 404 to `.modelUnavailable` and every other
-status of 400 or more to `.refused`. The `kind` of a `cleanup.failure` line is
-the error's `logToken`, except `undecodable` for a 200 reply it could not read,
-so the readable line tells an unreadable reply from a refusal.
+request's own time. It maps HTTP status 404 to `.modelUnavailable`, 429 to
+`.rateLimited`, every other status of 400 or more to `.refused`, and a 200 reply whose
+visible text broke off to `.incomplete`: its `finish_reason` is `error`, `length` or
+`content_filter`, or its choice holds an `error`. The `kind` of a `cleanup.failure`
+line is the error's `logToken`, except `undecodable` for a 200 reply it could read no
+text from, so the readable line tells an unreadable reply from a refusal.
 
 `CleanupPrompt` holds two texts. `systemText` is the instruction block, the same for
 every dictation of one style, mode and translation target. `userText` is the
@@ -315,7 +323,7 @@ Dictation** switch, cleanup model selection, and the translate-to target
 language; while no OpenRouter key is saved the whole block collapses to a single
 **Add OpenRouter Key…** item that opens a dedicated key-entry window. Then come
 vocabulary quick-add, the **Microphone** submenu, and the Mute Audio While Dictating and Sound Cues switches, then a bottom section
-with **Settings…**, **About**, and quit; first-run setup actions replace the
+with **Settings…**, **About**, and quit; setup actions replace the
 dropdown until permissions are granted. The **Settings…** window covers the
 push-to-talk key, the translate key, recognition language, microphone, Mute Audio While Dictating,
 Sound Cues, launch at
@@ -328,7 +336,7 @@ a launch. All configuration is native windows — there are no modal alerts.
 ## App State
 
 `AppState` is one value: the persisted `Config`, the mirrors the app keeps of
-state stored elsewhere, and seven runtime fields described below. The mirrors are whether an OpenRouter key is in the
+state stored elsewhere, and eight runtime fields described below. The mirrors are whether an OpenRouter key is in the
 Keychain, the key's model scope, and the vocabulary table. Derived values, such
 as cleanup availability, the effective cleanup config and the menu's input, are
 computed properties on `AppState`.
@@ -352,18 +360,14 @@ No subscriber writes to the store while it is being notified.
 Work a subscriber starts may write later through `update`, as the scope fetch
 does when it completes.
 
-This supersedes K11's list of fetch, push and rebuild commands in
-`docs/tasks/openrouter-key-scope-and-catalog.md`. The fetch is the
-`pendingFetch` selector with a subscriber. The menu rebuild is a subscriber, and
-a dictation reads its settings itself instead of receiving a push.
-
-The seven runtime fields are never persisted:
+The eight runtime fields are never persisted:
 
 - the menu mode: dictation, onboarding with its pending permission steps, or
   hotkey recovery
 - the status line: idle, recording, processing, or a status message
 - whether macOS also claims the fn key
 - the update indication folded from Sparkle's callbacks
+- whether the updater can start a check now
 - whether the default output device can be muted
 - the present input devices and the system default input
 - the last settings pane, which **Settings…** opens

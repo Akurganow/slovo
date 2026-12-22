@@ -14,9 +14,13 @@ import os
 /// 2. Read the baseline of the frontmost app. It comes before the hold so no AX
 ///    read sits between the secure-input re-check and ⌘V. Any failure gives no
 ///    baseline.
-/// 3. Snapshot the pasteboard. It only reads and may wait on an app that promised
+/// 3. Find the key for ⌘V in the current layout, on the main actor. It comes after the
+///    baseline, so a layout switched during that read counts, and before the snapshot,
+///    so a copy made while it waits for the main actor is in the snapshot. It stays out
+///    of the hold, because the quit take waits for the lock on the main actor.
+/// 4. Snapshot the pasteboard. It only reads and may wait on an app that promised
 ///    its data, so it runs before the lock.
-/// 4. In one hold of the lock: stop if the slot is closed; clear; fill the slot
+/// 5. In one hold of the lock: stop if the slot is closed; clear; fill the slot
 ///    with the snapshot and the change count; re-check secure input — focus may
 ///    have moved after step 1; write the transcript with conceal markers so
 ///    clipboard managers don't persist it, and keep the change count read after the
@@ -25,7 +29,7 @@ import os
 ///    re-check secure input — focus may have moved to a password field; post ⌘V,
 ///    surfacing accessibility/paste failures rather than swallowing them; store the
 ///    pending task. `insert` returns.
-/// 5. The pending task runs the wait, logs one static mark for how it ended, and
+/// 6. The pending task runs the wait, logs one static mark for how it ended, and
 ///    takes the slot.
 ///
 /// A quit take between two pasteboard calls would otherwise let the later calls run
@@ -118,10 +122,13 @@ public final class ClipboardPasteInjector: Injector, Sendable {
         // 2. The baseline, before anything changes.
         let wait = await observer.observe(inserting: text)
 
-        // 3. The user's clipboard.
+        // 3. The key for ⌘V.
+        let keyCode = await keystroke.currentKeyCode()
+
+        // 4. The user's clipboard.
         let snapshot = pasteboard.snapshot()
 
-        // 4. Clear, write, paste, all in one hold.
+        // 5. Clear, write, paste, all in one hold.
         let item = PasteboardWriteItem(string: text, markerTypes: Self.markerTypes)
         let posted = try guarded.withLock { state -> Bool in
             if case .closed = state.slot { return false }
@@ -133,7 +140,7 @@ public final class ClipboardPasteInjector: Injector, Sendable {
                 state.slot = .held(snapshot: snapshot, owned: pasteboard.changeCount)
                 guard wrote else { throw InjectionError.pasteFailed }
                 guard !secureInput.isSecureInputActive() else { throw InjectionError.secureInputActive }
-                try keystroke.paste()
+                try keystroke.paste(keyCode: keyCode)
             } catch {
                 let held = state.slot
                 state.slot = .idle

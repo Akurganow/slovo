@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // glyph flash, cancelled before a new flash so overlaps don't stack.
     var userActionFailureResetTask: Task<Void, Never>?
     private var hotkeyEdgeSequencer: HotkeyEdgeSequencer?
-    private var isRebuildingPipeline = false
+    var isRebuildingPipeline = false
     // Strong reference is load-bearing: Sparkle holds the updater and user-driver
     // delegates weakly, so the coordinator would deallocate without this.
     var updaterCoordinator: UpdaterCoordinator?
@@ -117,6 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startObservingOutputMuteAvailability()
         startObservingInputDevices()
         startPipeline()
+        startObservingKeyboardAccess()
         startUpdater()
         logger.info("menu bar app ready")
     }
@@ -200,6 +201,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         live.hotkeyMonitor.onTrigger = { phase in
             sequencer.send(phase)
         }
+        live.hotkeyMonitor.onDisable = { [weak self] in
+            Task { @MainActor [weak self] in self?.checkKeyboardAccess() }
+        }
         do {
             try live.hotkeyMonitor.start()
             store.update { $0.applyScope(.pipelineStarted) }
@@ -247,15 +251,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func presentOnboarding(_ steps: [OnboardingStep]) {
+    func presentOnboarding(_ steps: [OnboardingStep]) {
         // Setup surfaces through the menu-bar status and the onboarding menu only —
         // no modal alert. Permissions are requested from that menu, which triggers
         // the system prompts (menu-bar-only UX). The old per-permission "Continue
         // Setup" dialog re-appeared once for each permission because its dedup keyed
         // on the shrinking set of still-pending steps.
-        // This composition is not gated (startPipeline returned above
-        // prepareModelGate), so nothing else would ever stop a pulse inherited from
-        // the composition it replaced: leaving the loading gate repaints idle.
+        // No key tap runs behind this menu, so nothing else would ever stop a loading
+        // pulse, inherited or this composition's own: leaving the loading gate
+        // repaints idle.
         modelGate = .notGated
         store.update { $0.menuMode = .onboarding(steps) }
     }

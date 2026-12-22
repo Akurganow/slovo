@@ -39,13 +39,13 @@ struct FallbackCleanerTests {
     /// user-visible sad-to-fail status. Cleanup is always attempted upstream;
     /// insertion falls back to the raw transcript only when cleanup fails with
     /// `CleanupError` because the provider is unavailable, refused, or misconfigured.
-    /// Stated sensitivity: keep any of the ten cases silent, or skip `statusReporter`
+    /// Stated sensitivity: keep any of the eleven cases silent, or skip `statusReporter`
     /// altogether -> RED.
     @Test
     func expectedCleanupErrorsFallBackWithSadToFailStatus() async throws {
         let cases: [CleanupError] = [
             .missingKey, .timedOut, .offline, .tls, .transport, .badResponse,
-            .rateLimited(retryAfter: 1.0), .modelUnavailable, .refused, .noText,
+            .rateLimited(retryAfter: 1.0), .modelUnavailable, .refused, .noText, .incomplete,
         ]
         for failure in cases {
             var reported: [StatusMessage] = []

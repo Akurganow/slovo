@@ -5,6 +5,36 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.43.5] - 2026-12-22
+
+### Fixed
+
+- Keep the keyboard working when Accessibility is switched off for Slovo (#312)
+
+## [0.43.4] - 2026-12-22
+
+### Fixed
+
+- Insert the dictated text on Dvorak and Turkish F keyboards (#309)
+
+## [0.43.3] - 2026-12-22
+
+### Fixed
+
+- Insert the spoken text when the cleanup answer broke off (#307)
+
+## [0.43.2] - 2026-12-22
+
+### Fixed
+
+- Keep the last tenth of a second of a dictation (#308)
+
+## [0.43.1] - 2026-12-21
+
+### Fixed
+
+- Finish a manual update check when automatic updates are off (#305)
+
 ## [0.43.0] - 2026-12-19
 
 ### Added
