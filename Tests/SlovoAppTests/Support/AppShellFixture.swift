@@ -99,8 +99,21 @@ final class AppShellFixture {
             $0.isFnKeySystemAssigned = isFnKeySystemAssigned
             $0.statusLine = offersKeyboardControlRequest ? .message(.accessibilityDenied) : .idle
         }
-        let menu = app.makeMenu(store.state.dictationMenuInput, state: store.state)
-        return BuiltMenu(menu: menu, statusItem: app.statusTextItem ?? NSMenuItem())
+        app.statusMenu.items = app.makeDictationRows(store.state.dictationMenuInput, state: store.state)
+        return BuiltMenu(menu: app.statusMenu, statusItem: app.statusTextItem ?? NSMenuItem())
+    }
+}
+
+/// A status item outside the system menu bar: its button and menu are plain objects,
+/// so a test reads what the app shows without a menu bar.
+final class FakeStatusItem: NSStatusItem {
+    private let fakeButton = MainActor.assumeIsolated { NSStatusBarButton() }
+    private var fakeMenu: NSMenu?
+
+    override var button: NSStatusBarButton? { fakeButton }
+    override var menu: NSMenu? {
+        get { fakeMenu }
+        set { fakeMenu = newValue }
     }
 }
 

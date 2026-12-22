@@ -45,7 +45,8 @@ Every reviewer of a change that touches the listed paths reads the change agains
   same renderers. One renderer writes the status row's title.
 - The menu in use follows the app mode in the state. Onboarding, hotkey recovery,
   a refresh and Retry Setup each write the mode, so a setting changed during
-  onboarding rebuilds the setup menu.
+  onboarding rebuilds the setup menu. The status item keeps one menu object, and
+  each build refills it, so a menu being opened shows the mode its open found.
 - Changing Mute Audio While Dictating applies to the next dictation without rebuilding
   the pipeline. The toggle only flips the stored setting, and the menu builder
   takes its flag from its input.

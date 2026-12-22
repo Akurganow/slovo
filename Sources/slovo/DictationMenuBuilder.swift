@@ -1,7 +1,7 @@
 import AppKit
 import SlovoCore
 
-/// Renders the pure `DictationMenu` model into an `NSMenu`. Menu construction lives
+/// Renders the pure `DictationMenu` model into menu rows. Row construction lives
 /// here rather than in `AppDelegate` so the dropdown is assembled in one place and
 /// its order/hint are driven by the unit-tested model.
 @MainActor
@@ -9,21 +9,11 @@ struct DictationMenuBuilder {
     /// The delegate that owns the menu's selectors and the reused model submenu.
     unowned let target: AppDelegate
 
-    func make(_ input: DictationMenuInput) -> NSMenu {
-        let menu = NSMenu()
-        // Explicit enable/disable control: auto-enablement would re-enable the
-        // translate submenu and the no-key toggle that this builder disables.
-        menu.autoenablesItems = false
-        // The status dropdown is its own menu delegate: the hybrid update row needs
-        // the willHighlight swap and the menuNeedsUpdate re-sync.
-        menu.delegate = target
+    func makeRows(_ input: DictationMenuInput) -> [NSMenuItem] {
         // A build without the fn row must not leave the fn listener a row that is in
         // no menu.
         target.fnConflictMenuItem = nil
-        for item in DictationMenu.items(input) {
-            menu.addItem(render(item, input: input))
-        }
-        return menu
+        return DictationMenu.items(input).map { render($0, input: input) }
     }
 
     /// The row of one item. A row that follows live state is stored on the delegate,

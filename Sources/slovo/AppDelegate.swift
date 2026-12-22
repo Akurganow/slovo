@@ -25,6 +25,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let shared: AppComposition.Shared
     var personalization: GRDBPersonalizationSource? { shared.personalization }
     var statusItem: NSStatusItem?
+    /// The status item's one menu. A build refills it, so a menu that is being opened
+    /// shows the new mode at once.
+    private(set) lazy var statusMenu: NSMenu = {
+        let menu = NSMenu()
+        // Explicit enable/disable control: auto-enablement would re-enable the
+        // submenus and rows a build disables.
+        menu.autoenablesItems = false
+        // The hybrid update row needs the willHighlight swap, and each open the
+        // menuNeedsUpdate re-sync.
+        menu.delegate = self
+        return menu
+    }()
     var statusTextItem: NSMenuItem?
     var composition: AppComposition.Live?
     var settingsWindowController: SettingsWindowController?
@@ -249,7 +261,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         store.update { $0.menuMode = .onboarding(steps) }
     }
 
-    func makeOnboardingMenu(for steps: [OnboardingStep]) -> NSMenu {
+    func makeOnboardingRows(for steps: [OnboardingStep]) -> [NSMenuItem] {
         var requests: [NSMenuItem] = []
         if steps.contains(.requestMicrophone) {
             requests.append(actionItem("Request Microphone Access", #selector(openMicrophoneSettings)))
@@ -257,17 +269,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if steps.contains(.requestAccessibility) {
             requests.append(actionItem(Self.keyboardControlRequestTitle, #selector(openAccessibilitySettings)))
         }
-        let menu = makeSetupMenu(title: "Slovo Setup Required", requests: requests)
-        menu.delegate = self
-        return menu
+        return makeSetupRows(title: "Slovo Setup Required", requests: requests)
     }
 
     private func presentHotkeyRecovery() {
         store.update { $0.menuMode = .hotkeyRecovery }
     }
 
-    func makeHotkeyRecoveryMenu() -> NSMenu {
-        makeSetupMenu(
+    func makeHotkeyRecoveryRows() -> [NSMenuItem] {
+        makeSetupRows(
             title: "Slovo Hotkey Setup Required",
             requests: [actionItem("Request Input Monitoring Access", #selector(openInputMonitoringSettings))]
         )
@@ -275,18 +285,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// The layout onboarding and hotkey recovery share: a disabled title, the
     /// permission requests, then Retry Setup and Quit.
-    private func makeSetupMenu(title: String, requests: [NSMenuItem]) -> NSMenu {
-        let menu = NSMenu()
+    private func makeSetupRows(title: String, requests: [NSMenuItem]) -> [NSMenuItem] {
         let titleItem = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         titleItem.isEnabled = false
-        menu.addItem(titleItem)
-        for request in requests {
-            menu.addItem(request)
-        }
-        menu.addItem(.separator())
-        menu.addItem(actionItem("Retry Setup", #selector(retrySetup)))
-        menu.addItem(NSMenuItem(title: "Quit Slovo", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
-        return menu
+        return [titleItem] + requests + [
+            .separator(),
+            actionItem("Retry Setup", #selector(retrySetup)),
+            NSMenuItem(title: "Quit Slovo", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"),
+        ]
     }
 
     /// Re-reads three system facts into state in one update: the live macOS fn
@@ -306,8 +312,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             $0.inputDevices = CoreAudioInputDevices().inputDevices()
         }
         renderUpdateRow(store.state.updateRow)
-        // The dictation dropdown shares this delegate; only the onboarding menu
-        // wants the pending-permission refresh.
+        // Only the onboarding rows want the pending-permission refresh. A mode change it
+        // finds refills this menu before it shows.
         guard store.state.menuMode.isOnboarding else { return }
         refreshOnboardingMenuIfNeeded()
     }

@@ -361,7 +361,8 @@ settings pane. `AppState.recordSettingsPane` never records About, so
 The status menu is a projection of that state. `DictationMenu.items` lists every
 row of the dictation dropdown once, and the builder turns each item into one row.
 One build subscriber, keyed on the menu mode plus the values the dropdown shows,
-builds and installs the menu for the mode. Six rows follow live state: the status
+refills the status item's one menu for the mode, so a menu that is being opened
+shows a mode its own open found, such as a granted permission. Six rows follow live state: the status
 line, the keyboard control request, the fn notice, the update row, the mute item's
 availability and the Microphone submenu. Each has one renderer, which the build and
 the row's listener both call. So a rebuild keeps the status line, and a status

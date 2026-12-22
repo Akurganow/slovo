@@ -3,10 +3,10 @@ import SlovoCore
 
 extension AppDelegate {
     /// Wires every effect of the store, once per launch. Called after `statusItem`
-    /// exists: earlier, the build subscriber's first build would write into a nil
-    /// status item. It runs before `startPipeline()`, whose menu-mode write the
-    /// build subscriber then draws.
+    /// exists, which gets its menu here. It runs before `startPipeline()`, whose
+    /// menu-mode write the build subscriber then draws.
     func startStoreEffects() {
+        statusItem?.menu = statusMenu
         let keyProvider = openRouterKeyProvider
         let scopeFetchConfiguration = URLSessionConfiguration.ephemeral
         // No URL cache: fetches under different keys must never share a cached response.
@@ -34,11 +34,11 @@ extension AppDelegate {
             guard let self else { return }
             switch structure.mode {
             case .dictation:
-                statusItem?.menu = makeMenu(structure.input, state: store.state)
+                statusMenu.items = makeDictationRows(structure.input, state: store.state)
             case .onboarding(let steps):
-                statusItem?.menu = makeOnboardingMenu(for: steps)
+                statusMenu.items = makeOnboardingRows(for: steps)
             case .hotkeyRecovery:
-                statusItem?.menu = makeHotkeyRecoveryMenu()
+                statusMenu.items = makeHotkeyRecoveryRows()
             }
         }
         store.listen(\.statusLineText) { [weak self] text in
@@ -61,17 +61,17 @@ extension AppDelegate {
         }
     }
 
-    /// Builds the dictation menu and writes its live rows with the renderers their
-    /// listeners call.
-    func makeMenu(_ input: DictationMenuInput, state: AppState) -> NSMenu {
-        let menu = DictationMenuBuilder(target: self).make(input)
+    /// Builds the dictation menu's rows and writes the live ones with the renderers
+    /// their listeners call.
+    func makeDictationRows(_ input: DictationMenuInput, state: AppState) -> [NSMenuItem] {
+        let rows = DictationMenuBuilder(target: self).makeRows(input)
         renderStatusLine(state.statusLineText)
         renderKeyboardControlRequest(isOffered: state.statusLine.offersKeyboardControlRequest)
         renderFnConflict(isFnKeySystemAssigned: state.isFnKeySystemAssigned)
         renderUpdateRow(state.updateRow)
         renderMuteAvailability(state.outputMuteAvailability)
         renderMicrophoneMenu(state.inputDeviceChoice)
-        return menu
+        return rows
     }
 
     private func renderStatusLine(_ text: String) {
