@@ -47,11 +47,7 @@ public enum PersonalizationMigrations {
         migrator.registerMigration("v2.termMisses") { db in
             try db.create(table: "term_misses") { t in
                 t.autoIncrementedPrimaryKey("id")
-                // The folded vocabulary surface (NFC + lowercase + whitespace
-                // runs collapsed, which subsumes trimming), not a
-                // row id: case-variant vocabulary rows share one statistic, and
-                // orphans left by deleted terms age out via retention instead
-                // of a cascade.
+                // A vocabulary term in folded form, not a row id.
                 t.column("term_key", .text).notNull()
                 t.column("created_at", .text).notNull().defaults(sql: "(datetime('now'))")
             }

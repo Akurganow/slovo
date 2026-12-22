@@ -189,6 +189,13 @@ xcrun stapler validate .build/dist/Slovo.dmg
   and the log line shows `plan=silent`, nothing is inserted. A failure DURING
   recording plays Start then Error alone, since no recording ended. A later
   cleanup or insertion failure plays Start, End, then Error in FIFO order.
+- About a minute of continuous speech comes back whole, and its
+  `asr.tailFinalization` log line shows `confirmedEndSeconds` past 30. A phrase just
+  over 30 s can show less, because its last segment stays unconfirmed until key-up.
+- A sentence spoken in a normal voice at arm's length from the microphone inserts
+  text, and the same log line shows `plan=decode`. The silence gate decides before
+  the final decode, so `plan=silent` here means it took the voice for silence. Speech
+  too quiet to pass the gate ends as an empty result, which is accepted.
 - Secure-input fields fail closed without writing transcript text to the
   clipboard.
 - Offline, refused, unavailable, or misconfigured cleanup, a reply that broke off
