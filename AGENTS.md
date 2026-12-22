@@ -128,12 +128,12 @@ Clarifications:
   moment it was made, so a press made an instant before the previous dictation
   finished is refused too. A cancelled hold leaves the same brief wind-down.
   The next press dictates normally.
-- **A press made before the speech model is loaded, or before macOS has given
-  Slovo its list of audio components, is refused too.** The first microphone
-  start of a process waits for that list without a timeout (a stack sample on
-  macOS 27.0.1). The press opens no microphone, mutes nothing and plays no cue,
-  and it leaves the menu bar on the pulsing loading glyph with the status line
-  "Preparing Speech Model".
+- **A press made before the speech model is loaded, or before macOS has answered
+  the request for its list of audio components, is refused too.** The first
+  microphone start of a process waits for that list without a timeout (a stack
+  sample on macOS 27.0.1). The press opens no microphone, mutes nothing and plays
+  no cue, and it leaves the menu bar on the pulsing loading glyph with the status
+  line "Preparing Speech Model".
   After a failed load Slovo retries on its own, with growing pauses, and
   shows no separate failure state.
 - **Translate hold.** Translation is driven by a configurable **translate key**

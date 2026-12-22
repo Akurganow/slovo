@@ -81,12 +81,12 @@ Every reviewer of a change that touches the listed paths reads the change agains
   `RestingGlyph.derive`. A failure flash, or a notice that ended the dictation,
   owns the glyph; otherwise the glyph shows the hold's phase. The key-down,
   key-up and translate-latch arms set the live dictation and repaint through it.
-- The dictation gate opens only when the model load finished successfully and
-  macOS has given the process its list of audio components, and only for the
+- The dictation gate opens only when the model load finished successfully and the
+  request for macOS's list of audio components has returned, and only for the
   composition that is still current. The composition exposes both as one task the
-  dictation gate awaits. The first `AVAudioEngine.inputNode` of a process waits for
-  that list without a timeout (a stack sample on macOS 27.0.1), so the request for
-  it runs on its own queue, never on the main actor or the cooperative pool.
+  dictation gate awaits. That request waits without a timeout (`AGENTS.md`,
+  "Product intent — how the app must work"), so it runs on its own queue, never on
+  the main actor or the cooperative pool.
 - Showing the setup menu clears the loading pulse, whether inherited or the
   composition's own. No key tap runs behind that menu, so nothing else would clear
   it.

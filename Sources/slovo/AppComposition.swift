@@ -55,8 +55,8 @@ enum AppComposition {
         let vocabulary: any PersonalizationSource = shared.personalization ?? EmptyPersonalizationSource()
         // Every composition preloads the ONE speech model it was handed, so this
         // rebuild joins a load already in flight or retries a failed one, and the
-        // app can gate dictation on its own warm-up either way. The gate also waits
-        // for the audio component list, without which no microphone opens.
+        // app can gate dictation on its own warm-up either way. The dictation gate
+        // also waits for the request for the audio component list.
         let modelWarmUp = shared.speechModel.startWarmUp(alongside: AVAudioEngineRecorder.requestAudioComponentList)
         let transcriber = shared.speechModel.transcriber
         let cleaner = CleanupRoute(

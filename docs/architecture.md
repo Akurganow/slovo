@@ -141,8 +141,8 @@ load. Each composition's warm-up joins the load in flight and, when a load fails
 retries it on its own with growing pauses until the model loads. Beside the load it
 asks macOS for the list of audio components, which the first
 `AVAudioEngine.inputNode` of a process waits for without a timeout (a stack sample on
-macOS 27.0.1). The dictation gate opens only once the model is loaded and the list is
-there. Only the composition still wired may open the dictation gate. The
+macOS 27.0.1). The dictation gate opens only once the model is loaded and that request
+has returned. Only the composition still wired may open the dictation gate. The
 personalization database is likewise opened once per launch and handed to every
 composition, so a rebuild opens no second connection to it. When it does not open,
 the app logs one fixed line and the cleanup prompt carries no vocabulary until the

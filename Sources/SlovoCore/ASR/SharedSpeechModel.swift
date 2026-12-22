@@ -53,6 +53,7 @@ public struct SharedSpeechModel: Sendable {
     /// retried after a pause that doubles from one second up to a minute. Cancelling
     /// the task makes the pause throw, so the task fails, once `preparation` has
     /// returned, and never reports a model it did not load.
+    @preconcurrency // required by the strict SwiftLint rule incompatible_concurrency_annotation
     public func startWarmUp(alongside preparation: @escaping @Sendable () async -> Void) -> Task<Void, any Error> {
         Task { [transcriber, sleep] in
             async let prepared: Void = preparation()
