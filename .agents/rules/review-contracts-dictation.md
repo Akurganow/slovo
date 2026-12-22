@@ -56,11 +56,12 @@ Every reviewer of a change that touches the listed paths reads the change agains
 
 ## Hotkey and dictation path
 
-- First run asks macOS for each missing permission (microphone, Accessibility,
-  Input Monitoring) through the system prompt. It opens the System Settings pane
-  only when no prompt is available or the request is not granted. A granted
-  request retries the setup.
-- A hotkey tap that fails to start shows the hotkey recovery menu.
+- First run asks macOS for nothing by itself. The setup menu has a request row for
+  the microphone and for Accessibility, each only while it is missing. Choosing a
+  row asks macOS, and opens the System Settings pane when the request is not
+  granted at once. A granted request retries the setup.
+- A hotkey tap that fails to start shows the hotkey recovery menu. Its request row
+  is the only place that asks for Input Monitoring.
 - Every key edge reaches the dictation orchestrator through one ordered
   sequencer. No edge runs on its own task, so a quick press and release cannot
   swap places.
