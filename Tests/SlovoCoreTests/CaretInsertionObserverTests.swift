@@ -40,6 +40,7 @@ struct CaretInsertionObserverTests {
     /// Stated sensitivity: drop the element comparison → another field is accepted → RED.
     /// Stated sensitivity: compare with `baseline.location + baseline.length + n` → the replaced-selection row is rejected → RED.
     /// Stated sensitivity: count `Character`s instead of UTF-16 units → the emoji text never lands → RED.
+    /// Stated sensitivity: add the length with a trapping `+` → the largest-number row ends the process → RED.
     @Test
     func caretRightAfterTheInsertedTextIsTheOnlyLanding() async {
         let inserted = Self.length
@@ -51,6 +52,7 @@ struct CaretInsertionObserverTests {
             ("caret past the text", Self.baseline, Self.reading(at: 10 + inserted + 1), false),
             ("selection starts after the text", Self.baseline, Self.reading(at: 10 + inserted, length: 1), false),
             ("another element", Self.baseline, Self.reading(ElementIdentity("field-B"), at: 10 + inserted), false),
+            ("baseline at the largest number", Self.reading(at: .max), Self.landed, false),
         ]
         for (name, baseline, current, expected) in rows {
             #expect(current.followsInsertion(of: inserted, since: baseline) == expected, "\(name)")

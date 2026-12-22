@@ -100,9 +100,10 @@ public struct CaretReading: Sendable {
     /// began. A paste that replaced a selection lands there too. No character count is
     /// compared: an empty field with a placeholder reports one character, so a count
     /// missed the first paste, and typing grows a count too. A mismatch is never
-    /// widened, it falls back to the pause.
+    /// widened, it falls back to the pause. The app may report any location, `Int.max`
+    /// included. The sum then wraps to a negative number, where no caret sits.
     public func followsInsertion(of insertedLength: Int, since baseline: CaretReading) -> Bool {
-        element == baseline.element && length == 0 && location == baseline.location + insertedLength
+        element == baseline.element && length == 0 && location == baseline.location &+ insertedLength
     }
 }
 
