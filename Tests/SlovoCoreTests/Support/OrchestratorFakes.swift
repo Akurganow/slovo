@@ -30,8 +30,7 @@ extension Dependencies {
         log: RedactionSafeLog,
         settings: @escaping @Sendable () async -> DictationSettings = FakeSettingsSource().provider,
         statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in },
-        inputSourceLanguage: (any InputSourceLanguageReading)? = nil,
-        termMissRecorder: (any TermMissRecording)? = nil
+        inputSourceLanguage: (any InputSourceLanguageReading)? = nil
     ) -> Self {
         Self(
             transcriber: transcriber,
@@ -44,8 +43,7 @@ extension Dependencies {
             log: log,
             settings: settings,
             statusReporter: statusReporter,
-            inputSourceLanguage: inputSourceLanguage,
-            termMissRecorder: termMissRecorder
+            inputSourceLanguage: inputSourceLanguage
         )
     }
 }

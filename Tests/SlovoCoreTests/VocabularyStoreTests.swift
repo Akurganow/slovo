@@ -43,17 +43,14 @@ struct VocabularyStoreTests {
     }
 
     /// `vocabulary()` returns EVERY stored term in descending weight order — the read
-    /// is uncapped, and its consumers (the cleanup prompt, the ASR bias head) budget
-    /// it themselves. Five distinct-weight anchors pin the ordering; 60 weight-0
-    /// fillers sit below them so the fixture outgrows every plausible cap. With
-    /// `term_misses` readable, `BiasRanker.rank` re-sorts the whole read, so the
-    /// order asserted here is the ranker's; the SQL ORDER BY is pinned on the
-    /// degraded path, in `VocabularyRankingTests.brokenEventsTableDegradesToWeightOrder`.
+    /// is uncapped, because the cleanup prompt lists the whole vocabulary. Five
+    /// distinct-weight anchors pin the ordering; 60 weight-0 fillers sit below them so
+    /// the fixture outgrows every plausible cap.
     /// Stated sensitivity: reintroduce `.limit(50)` → 50 rows instead of 65, and the
     /// tail is filler-45 rather than filler-60 → RED; `.limit(10)` and `.limit(25)`
     /// redden the same two expectations. A 5-row fixture (the version this replaced)
-    /// let every one of those caps pass. Flip the ranker's score comparator to
-    /// ascending → the anchor head stops being [w9, w7, w5, w3, w1] → RED.
+    /// let every one of those caps pass. Drop `Column("weight").desc` from the ORDER BY
+    /// → the fillers lead in term order → RED.
     @Test
     func vocabularyReturnsEveryTermByWeightInOrder() throws {
         let (pool, teardown) = try TempDatabase.openPersonalizationPool()
@@ -82,18 +79,15 @@ struct VocabularyStoreTests {
                 "the lowest-weight tail must survive the read; got \(String(describing: terms.last))")
     }
 
-    /// Equal weights are the common case once several terms share a weight, and the
-    /// head of this list is what fits the ASR bias budget — so the tie order must be
-    /// the term, in byte order. Rows are inserted in reverse-alphabetical order, so
-    /// insertion order and term order disagree. This pins THIS side's own ordering
-    /// only: the in-memory cleanup sort is a separate decision under its own
-    /// comparator, and the two are deliberately not compared. `Bravo` makes the tie
-    /// case-sensitive — the pair `Bravo`/`bravo` differs only in a byte. With
-    /// `term_misses` readable, `BiasRanker.rank` sorts the result, so this pins the
-    /// ranker's term tie-break; the tie-break cases in `BiasRankerTests` use
-    /// lower-case terms only.
-    /// Stated sensitivity: make the ranker's term tie-break case-insensitive
-    /// (compare `lowercased()` scalars) → `alpha` sorts before `Bravo` → RED.
+    /// Equal weights are the common case, since every term a user adds gets one weight,
+    /// so the tie order is the term, in byte order. Rows are inserted in
+    /// reverse-alphabetical order, so insertion order and term order disagree. This pins
+    /// THIS side's own ordering only: the in-memory cleanup sort is a separate decision
+    /// under its own comparator, and the two are deliberately not compared. `Bravo`
+    /// makes the tie case-sensitive — the pair `Bravo`/`bravo` differs only in a byte.
+    /// Stated sensitivity: drop `Column("term").asc` from the ORDER BY → the migrator's
+    /// ascending `(weight, term)` index returns the tie group reversed → RED; order it
+    /// `collating(.nocase)` → `alpha` sorts before `Bravo` → RED.
     @Test
     func equalWeightsAreOrderedByTerm() throws {
         let (pool, teardown) = try TempDatabase.openPersonalizationPool()
@@ -111,5 +105,28 @@ struct VocabularyStoreTests {
         let terms = GRDBPersonalizationSource(database: pool).vocabulary().map(\.term)
         #expect(terms == ["zulu", "Bravo", "alpha", "bravo", "charlie", "delta"],
                 "weight still leads; equal weights must break on the term ascending; got \(terms)")
+    }
+
+    /// A failed vocabulary read returns no terms and says so in the log, with a
+    /// line an empty table never writes. The captured lines are compared whole,
+    /// so a line that carried the error or a row value would fail too.
+    /// Stated sensitivity: revert the read to `(try? database.read { … }) ?? []`
+    /// → the log shows `vocabulary fetched` and `len=0`, as for an empty table,
+    /// and no `vocabulary read failed` → RED.
+    @Test
+    func failedVocabularyReadLogsTheFailure() throws {
+        let (pool, teardown) = try TempDatabase.openPersonalizationPool()
+        defer { teardown() }
+        try GRDBPersonalizationSource(database: pool).addVocabulary([
+            VocabularyRecord(term: "alpha", category: "term", weight: 1),
+        ])
+        try pool.write { db in try db.execute(sql: "DROP TABLE vocabulary") }
+        var events: [String] = []
+        let log = RedactionSafeLog(subsystem: "test", category: "storage") { events.append($0) }
+
+        let terms = GRDBPersonalizationSource(database: pool, log: log).vocabulary()
+
+        #expect(terms.isEmpty)
+        #expect(events == ["vocabulary read failed"])
     }
 }

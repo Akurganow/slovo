@@ -78,8 +78,7 @@ enum AppComposition {
             log: log,
             settings: settings,
             statusReporter: statusReporter,
-            inputSourceLanguage: SystemInputSourceLanguageReader(),
-            termMissRecorder: shared.personalization?.missStore
+            inputSourceLanguage: SystemInputSourceLanguageReader()
         )
         dependencies.onCleanupFailure = onCleanupFailure
 
