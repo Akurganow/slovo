@@ -309,7 +309,7 @@ when idle) plus an always-visible update row — **Check for Updates…** when i
 **Update Ready — v… / Restart** line (**Install…** in place of **Restart** when
 macOS needs an administrator), or **Update Check Failed** (a grey line
 that reads **Check for Updates…** under highlight) after a failed check,
-download or **Install…** until the next check starts. The row renders the pure
+download or installation until the next check starts. The row renders the pure
 `UpdateIndication` state folded from the silent Sparkle pipeline, with the check action following
 the updater's own `canCheckForUpdates` answer in the app state. Below it sits the cleanup block: the **Clean Up
 Dictation** switch, cleanup model selection, and the translate-to target

@@ -114,7 +114,7 @@ tuned.
 - Silent automatic updates with an always-visible menu-bar update row:
   **Check for Updates…** runs a manual silent check, **Checking…** shows while
   any check runs, **Update Check Failed** shows after a failed check,
-  download or **Install…** until the next check starts, **Downloading v…** shows
+  download or installation until the next check starts, **Downloading v…** shows
   while an update downloads, and a downloaded update switches the status bar glyph to `Ⱀ` and
   offers **Update Ready — v…** / **Restart**. When macOS needs an administrator to
   replace the app, the row offers **Install…** instead, which opens the updater's

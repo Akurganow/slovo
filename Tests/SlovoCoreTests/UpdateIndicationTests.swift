@@ -5,7 +5,8 @@ import SlovoCore
 // The pure updater-event → indication-state reducer (`UpdateIndication.applying(_:)`),
 // pinned as a transition table of lossless no-ops (house idiom: DictationFsm). The
 // row is always visible now: `idle` ("Check for Updates…") and `checking`
-// ("Checking…") are live states, and a staged download/ready update never regresses.
+// ("Checking…") are live states, and a check never regresses a download or a staged
+// update.
 @Suite("Update indication reducer")
 struct UpdateIndicationTests {
     // MARK: check started (scheduled OR manual)
@@ -101,7 +102,7 @@ struct UpdateIndicationTests {
     }
 
     /// A fresh cycle supersedes a ready update: a NEW download starting from ready shows
-    /// downloading with the NEW version — the one event that moves the state off ready.
+    /// downloading with the NEW version.
     /// Stated sensitivity: freeze `ready` against all events or keep the old version →
     /// ≠ `.downloading(version: "0.15.0")` → RED.
     @Test
@@ -162,8 +163,7 @@ struct UpdateIndicationTests {
         #expect(UpdateIndication.downloading(version: "0.14.0").applying(.aborted) == .idle)
     }
 
-    /// A failed immediate install must NEVER regress a downloaded update: ready survives
-    /// `aborted`, keeping the Restart row for another try.
+    /// A stop without a failure never drops a staged update: ready survives `aborted`.
     /// Stated sensitivity: map `aborted` uniformly to `.idle` → the ready row vanishes → RED.
     @Test
     func abortedFromReadyKeepsReady() {
@@ -220,9 +220,9 @@ struct UpdateIndicationTests {
         #expect(waiting.applying(.checkStarted) == waiting)
     }
 
-    // MARK: failed check or download
+    // MARK: failed check, download or installation
 
-    /// A failed check or download shows the failure from every state but a staged update.
+    /// A failed check or download shows the failure.
     /// Stated sensitivity: map `failed` like `aborted` (idle) → the failure is never
     /// shown → RED.
     @Test
@@ -232,12 +232,13 @@ struct UpdateIndicationTests {
         #expect(UpdateIndication.downloading(version: "0.14.0").applying(.failed) == .checkFailed)
     }
 
-    /// A failed immediate install from `ready` keeps the Restart row for another try.
-    /// Stated sensitivity: `failed` from `ready` gives `.checkFailed` → the Restart row
-    /// vanishes → RED.
+    /// A staged update whose installer failed offers a new check, because Restart can no
+    /// longer install it.
+    /// Stated sensitivity: `failed` keeps `.ready` → the row offers a Restart that does
+    /// nothing → RED.
     @Test
-    func failedFromReadyKeepsReady() {
-        #expect(UpdateIndication.ready(version: "0.14.0").applying(.failed) == .ready(version: "0.14.0"))
+    func failedFromReadyShowsCheckFailed() {
+        #expect(UpdateIndication.ready(version: "0.14.0").applying(.failed) == .checkFailed)
     }
 
     /// The failed row stays until the next check starts, then the cycle goes on as usual.
