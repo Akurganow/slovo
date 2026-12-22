@@ -3,8 +3,9 @@
 Status: **implemented; kept as the design record.** `docs/architecture.md`, "App
 State", supersedes K11's command list: the reducer returns state only, and the
 fetch is the `pendingFetch` selector with a subscriber. `setCleanupModel`,
-`pushEffectiveCleanupConfig`, `installStatusMenu` and `CleanupAvailabilityModel`
-are not in the tree. The current occasions of the key-scope request are in
+`pushEffectiveCleanupConfig`, `installStatusMenu`, `CleanupAvailabilityModel`,
+`FallbackCleaner` and `PipelineFactory` are not in the tree; the orchestrator calls
+K8's `onCleanupFailure`. The current occasions of the key-scope request are in
 `docs/privacy.md`, "Cloud Cleanup". Part B (the market refresh of the catalog
 itself) landed as a separate, benchmark-driven change — see §8.
 

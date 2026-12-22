@@ -6,8 +6,8 @@ import SlovoTestSupport
 
 // A dictation reads its settings once, right after its microphone opens, and keeps
 // them until it ends; the next dictation reads again. Driven through the real
-// `PipelineFactory` + `Orchestrator` over the seam fakes, with a scripted settings
-// source standing in for the store.
+// `Orchestrator` over the seam fakes, with a scripted settings source standing in
+// for the store.
 @Suite("Orchestrator settings read")
 struct OrchestratorSettingsTests {
 
@@ -31,7 +31,7 @@ struct OrchestratorSettingsTests {
         let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
 
         init(source: FakeSettingsSource) {
-            orchestrator = PipelineFactory.makeOrchestrator(
+            orchestrator = Orchestrator(
                 dependencies: .fakes(
                     transcriber: FakeTranscriber(outcome: .success("raw")),
                     cleaner: cleaner,
@@ -133,7 +133,7 @@ struct OrchestratorSettingsTests {
         let recorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true))
         let injector = FakeInjector(outcome: .success)
         let value = Self.settings()
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: FakeTranscriber(outcome: .success("raw")),
                 cleaner: FakeCleaner(outcome: .success("CLEANED")),

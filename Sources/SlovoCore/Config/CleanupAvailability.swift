@@ -8,9 +8,9 @@ public enum CleanupAvailability: Equatable, Sendable {
     case offNoKey
 
     /// `preference` is the stored `Config.cleanupEnabled`; `providerReady` is
-    /// whether the chosen provider can run now (for OpenRouter, the Keychain
-    /// fact). An unready provider wins: without one, cleanup cannot run
-    /// regardless of preference, and the preference itself is never rewritten.
+    /// whether the Keychain holds an OpenRouter key. A missing key wins: without
+    /// one, cleanup cannot run regardless of preference, and the preference itself
+    /// is never rewritten.
     static func derive(preference: Bool, providerReady: Bool) -> CleanupAvailability {
         guard providerReady else { return .offNoKey }
         return preference ? .on : .offByChoice

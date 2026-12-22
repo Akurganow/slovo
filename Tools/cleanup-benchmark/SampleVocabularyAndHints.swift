@@ -14,11 +14,10 @@ public struct CleanupBenchmarkVocabularyEntry: Decodable, Equatable, Sendable {
 
 extension CleanupBenchmarkSample {
     /// What the app's personalization source hands the prompt for a vocabulary a user added: a
-    /// quick-added row carries the weight of `VocabularyQuickAdd` and the stored language `en`
-    /// (the `VocabularyRecord` default), which `GRDBPersonalizationSource.language` maps to `.en`.
+    /// quick-added row carries the weight of `VocabularyQuickAdd`.
     var personalization: PersonalizationContext {
         PersonalizationContext(vocabulary: vocabulary.map {
-            Term(term: $0.term, expansion: $0.expansion, lang: .en, weight: VocabularyQuickAdd.weight)
+            Term(term: $0.term, expansion: $0.expansion, weight: VocabularyQuickAdd.weight)
         })
     }
 }

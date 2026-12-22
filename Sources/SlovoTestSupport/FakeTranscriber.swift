@@ -2,7 +2,7 @@ import SlovoCore
 import Synchronization
 
 /// A programmable streaming `Transcriber` fake for tests: `begin` records its
-/// biasTerms and language, `feed` counts chunks, and `finish` returns or throws exactly the
+/// language, `feed` counts chunks, and `finish` returns or throws exactly the
 /// outcome it was constructed with. An optional `feedFailure` plan makes chosen
 /// chunks throw, so a test can exercise the pump's per-chunk error tolerance and
 /// total-failure detection.
@@ -16,19 +16,13 @@ public final class FakeTranscriber: Transcriber {
         case failure(TranscriptionError)
     }
 
-    /// One recorded `begin` invocation.
-    public struct Call: Sendable {
-        public let biasTerms: [Term]
-        public let language: Language
-    }
-
     /// Per-feed failure control: given the 1-based chunk index, returns the error
     /// to throw for that chunk, or `nil` to accept it. The default (no plan)
     /// accepts every chunk, so existing tests are unaffected.
     public typealias FeedFailurePlan = @Sendable (Int) -> TranscriptionError?
 
     private struct Recorded {
-        var beginCalls: [Call] = []
+        var languages: [Language] = []
         var feedCount = 0
         var finishCount = 0
         var cancelCount = 0
@@ -43,9 +37,9 @@ public final class FakeTranscriber: Transcriber {
         self.feedFailure = feedFailure
     }
 
-    /// Every `begin` call, in invocation order (each carrying its `biasTerms` and `language`).
-    public var calls: [Call] {
-        recorded.withLock { $0.beginCalls }
+    /// The language of every `begin` call, in invocation order.
+    public var languages: [Language] {
+        recorded.withLock { $0.languages }
     }
 
     /// How many times `finish` (the transcribe-and-return path) was invoked.
@@ -58,8 +52,8 @@ public final class FakeTranscriber: Transcriber {
         recorded.withLock { $0.cancelCount }
     }
 
-    public func begin(biasTerms: [Term], language: Language) async throws {
-        recorded.withLock { $0.beginCalls.append(Call(biasTerms: biasTerms, language: language)) }
+    public func begin(language: Language) async throws {
+        recorded.withLock { $0.languages.append(language) }
     }
 
     public func feed(_ chunk: AudioChunk) async throws {

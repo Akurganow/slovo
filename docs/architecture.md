@@ -91,23 +91,18 @@ standalone WhisperKit package). What leaves the Mac is listed in
   is still guarded. The guard rejects a terminal addition only when the final
   decode is the exact normalized live tail text plus an anomalous suffix. Every
   word of that suffix must also start strictly after the recorded audio ends.
-  When a bias-prompted final decode composes to empty, Slovo decodes once more
-  without the prompt and uses the winning attempt. A hold with fewer than two
-  frames of above-threshold voice energy finishes empty without a final decode,
-  so Whisper does not decode a hold with no voice energy. A cue the microphone hears
+  A hold with fewer than two frames of above-threshold voice energy finishes empty
+  without a final decode, so Whisper does not decode a hold with no voice energy. A
+  cue the microphone hears
   can supply that energy, so in a quiet room a press with no speech can insert a
   stray phrase. This is accepted, and Sound Cues off avoids it. The model
   remains resident between dictations, and the recognition language reaches the
   decoder per session rather than the model load, so changing it costs no reload.
   Known constraint: WhisperKit's decode loop caps every 30 s window at 223
   iterations shared between prefill and sampled output, leaving ~219 sampled
-  tokens even with no prompt, while fast Russian speech (~180 wpm at the
-  measured 2.38 tokens/word) demands ~214 — dictation runs near the truncation
-  ceiling by construction, observed live once as a five-fallback decode on an
-  unbiased dictation (2026-08-12). The vocabulary-bias budget derivation in
-  `WhisperKitBiasPromptBuilder` and the on-device vocabulary-bias gate of
-  `docs/release-checklist.md` build on this
-  same arithmetic.
+  tokens, while fast Russian speech (~180 wpm at the measured 2.38 tokens/word)
+  demands ~214 — dictation runs near the truncation ceiling by construction,
+  observed live once as a five-fallback decode (2026-08-12).
 - `WhisperKitTranscriptText.compose` guarantees the token-clean text domain in
   two layers: the compose-site sanitizer is the authoritative guarantor — every
   `finish()` outcome routes through it, stripping ASR special tokens
@@ -117,10 +112,9 @@ standalone WhisperKit package). What leaves the Mac is listed in
   token.
 - `Cleaner` rewrites the transcript into final prose. `CleanupRoute` is the one
   the app and the cleanup benchmark build: it reaches a model through the
-  `CleanupProvider` port ("Cleanup Mechanism"). `FallbackCleaner` wraps it in
-  the pipeline and, on a `CleanupError`, reports the failure and returns the
-  raw transcript. The orchestrator inserts the raw transcript for an error that is not
-  a `CleanupError`.
+  `CleanupProvider` port ("Cleanup Mechanism"). When it throws, the orchestrator
+  reports the failure and inserts the raw transcript. It hands a `CleanupError` to the
+  observer the app wires, and logs any other error as unexpected.
 - `Injector` inserts the final text into the focused field with an atomic paste.
 - `CleanupAvailability` is the app layer's single source of truth for whether
   cleanup is effectively on and, when off, why (toggled off vs. no OpenRouter
@@ -148,8 +142,8 @@ retries it on its own with growing pauses until the model loads, so the
 dictation gate opens only on a loaded model. Only the composition still wired may
 open the dictation gate. The personalization database is likewise opened once per
 launch and handed to every composition, so a rebuild opens no second connection to
-it. When it does not open, the app logs one fixed line and dictation runs without
-vocabulary — no vocabulary bias, no vocabulary in the cleanup prompt, no miss recording — until the next launch.
+it. When it does not open, the app logs one fixed line and the cleanup prompt carries
+no vocabulary until the next launch.
 `SlovoCore` owns the seams, value types, state machine, storage, cleanup,
 transcription, and injection behavior.
 
@@ -219,17 +213,14 @@ over its own transport, and returns a `CleanupReply` (the text and, when the
 provider names one, the cost in US dollars) or throws a `CleanupError`. Any other
 error is a defect and reaches the orchestrator's unexpected-error path.
 
-`CleanupRoute` sits above the port. It picks the adapter the dictation's
-`CleanupConfig.provider` names from `CleanupProviders`, which builds every
-adapter once per composition. It builds the prompt, trims whitespace and line
+`CleanupRoute` sits above the port. It builds the prompt, trims whitespace and line
 breaks at the edges of the reply (the one edit Slovo makes to the model's text;
-its words and marks stay), rejects a reply with no visible character as `.noText`
-for every adapter, and writes the outcome lines:
+its words and marks stay), rejects a reply with no visible character as `.noText`,
+and writes the outcome lines:
 `cleanup ok`, `len=N` and `cleanup failed: <token>`, and no outcome line for
 `.missingKey`. The token is `CleanupError.logToken`, one switch with no
-`default`, so a new case is a compile error there and in `FallbackCleaner`. The
-route does not fall back to the raw transcript: the benchmark calls it directly and
-records each failure.
+`default`, so a new case is a compile error there. The route does not fall back to
+the raw transcript: the benchmark calls it directly and records each failure.
 
 `OpenRouterProvider` is the one adapter. It keeps the key read, the request
 format, its sampling (temperature 0, reasoning off) and the transport lines
@@ -265,36 +256,27 @@ dictation for at most that long.
 
 ### The provider tag
 
-`CleanupProviderID` is the stored provider tag under `cleanup.provider`. Builds
-from v0.37.5 (`05720c1`) read that key. They switch the Clean Up Dictation toggle off for a tag they do
-not know and keep every other setting. Builds before v0.37.5 refuse the whole
-config and use the defaults. A new key that no old build reads would keep the
-settings through a downgrade. But every old build would then run OpenRouter
-cleanup with the key it holds, against the user's choice, and the transcript
-would leave the Mac. Keeping the transcript on the Mac outranks keeping settings
-through a downgrade, so the tag stays `cleanup.provider`.
+`cleanup.provider` is a stored tag that this build reads and never writes. An absent
+tag and `"openrouter"` mean OpenRouter to every build. Builds from v0.37.5
+(`05720c1`), this one included, switch the Clean Up Dictation toggle off for any
+other tag and keep every other setting. Builds before v0.37.5 refuse the whole
+config and use the defaults.
 
-While OpenRouter is the only provider, `ConfigStore` writes no `provider`: an
-absent tag and `"openrouter"` mean the same to every build.
-
-`CleanupModelCatalog.options(for:)` returns one model list per tag, and each
-provider keeps its own stored model.
+The rule guards a downgrade. Another tag may stand for cleanup on the Mac, and a
+build that ignored it would send the transcript to OpenRouter with the key it holds.
+Keeping the transcript on the Mac outranks keeping settings through a downgrade, so
+a second provider would store its tag under this key, never under a new one that no
+old build reads.
 
 ## Storage
 
 Slovo uses SQLite through GRDB for local personalization data:
 
 - `vocabulary` stores spelling anchors and term weights.
-- `term_misses` records which vocabulary term a plain (not translated) cleanup
-  corrected, and when: the folded term and a timestamp, no transcript or
-  cleanup answer. The rows are encrypted with the rest of the store and never
-  sent; rows older than 90 days are ignored and are deleted when the next one is
-  written ([docs/privacy.md](privacy.md), "Data Paths").
-  `GRDBTermMissStore` reads and writes them.
 - `corrections` and `profile` exist for migration stability; no current code
   reads or writes them.
-- `vocabulary.created_at` and `vocabulary.source` are written and never used.
-  They stay: removing a column takes a new migration on every user's database
+- `vocabulary.created_at`, `vocabulary.source` and `vocabulary.lang` are written and
+  never used. They stay: removing a column takes a new migration on every user's database
   and buys no behavior.
 
 The store is encrypted at rest with SQLCipher — GRDB comes from Zetetic's

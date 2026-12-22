@@ -25,13 +25,13 @@ rule:
                 regex: '[A-Za-z_][A-Za-z0-9_]*\.count$'
           # The allow-listed metric expressions, matched exactly. They are
           # millisecond durations, a fixed failure token and an HTTP status, a
-          # `StatusMessage` case name, a decode-plan case name, a 0/1 retry
-          # flag and a bundled cue's file name, never payload text.
+          # `StatusMessage` case name, a decode-plan case name and a bundled
+          # cue's file name, never payload text.
           - follows:
               regex: ^,$
               follows:
                 kind: interpolated_expression
-                regex: '^(biasRetried \? 1 : 0|cue\.resourceName|decodeMs|drainMs|elapsedMs|failureKind|failureMs|failureStatus|loadMs|planCase|requestMs|status\.logToken)$'
+                regex: '^(cue\.resourceName|decodeMs|drainMs|elapsedMs|failureKind|failureMs|failureStatus|loadMs|planCase|requestMs|status\.logToken)$'
           # `confirmedEndSeconds`, a stream position in seconds, with its format.
           - follows:
               regex: ^,$

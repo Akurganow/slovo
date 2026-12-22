@@ -4,8 +4,7 @@ import Foundation
 ///
 /// User-added terms get category `term`, source `manual`, and weight 3 — above
 /// bulk-imported rows (1–2), below identity anchors (4–5). Weight orders the
-/// vocabulary block of the cleanup prompt, which lists every term; more sharply, it decides which terms
-/// survive into the ASR bias prompt's 24-token head.
+/// vocabulary block of the cleanup prompt, which lists every term.
 public enum VocabularyQuickAdd {
     public static let category = "term"
     public static let source = "manual"

@@ -1,7 +1,7 @@
 import SlovoCore
 
-/// A `Cleaner` that always throws the given error — used to prove a
-/// non-`CleanupError` propagates through `FallbackCleaner` rather than degrading.
+/// A `Cleaner` that always throws the given error. `FakeCleaner` throws only a
+/// `CleanupError`, so this one stands for an error the pipeline does not expect.
 public struct ThrowingCleaner: Cleaner {
     private let error: Error
 

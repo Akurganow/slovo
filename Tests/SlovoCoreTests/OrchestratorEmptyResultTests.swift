@@ -5,8 +5,8 @@ import Synchronization
 import SlovoTestSupport
 
 // Silence is intercepted before cleanup and injection in EITHER mode — no OpenRouter
-// round trip, no ⌘V cycle. Driven through the real PipelineFactory + Orchestrator over
-// the seam fakes, so the interception is proven end-to-end, not just in the transition.
+// round trip, no ⌘V cycle. Driven through the real Orchestrator over the seam fakes,
+// so the interception is proven end-to-end, not just in the transition.
 @Suite("Empty-result interception")
 struct OrchestratorEmptyResultTests {
     /// Clean mode: the cleaner can invent text for empty input, so a call here is the
@@ -21,7 +21,7 @@ struct OrchestratorEmptyResultTests {
         let cleaner = FakeCleaner(outcome: .success("HALLUCINATED"))
         let injector = FakeInjector(outcome: .success)
         let cues = FakeDictationCueController()
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.deps(
                 transcriber: FakeTranscriber(outcome: .success("")),
                 cleaner: cleaner,
@@ -49,7 +49,7 @@ struct OrchestratorEmptyResultTests {
     func silenceInRawModeNeverInjects() async {
         let reported = Mutex<[StatusMessage]>([])
         let injector = FakeInjector(outcome: .success)
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.deps(
                 transcriber: FakeTranscriber(outcome: .success("")),
                 cleaner: FakeCleaner(outcome: .success("UNUSED")),

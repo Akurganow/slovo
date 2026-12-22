@@ -27,7 +27,7 @@ struct OrchestratorCancelTests {
         let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
         let recorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true))
         let cues = FakeDictationCueController()
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,

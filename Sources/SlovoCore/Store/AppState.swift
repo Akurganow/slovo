@@ -79,19 +79,13 @@ public extension AppState {
     }
 
     var cleanupAvailability: CleanupAvailability {
-        CleanupAvailability.derive(preference: config.cleanupEnabled, providerReady: isCleanupProviderReady)
-    }
-
-    private var isCleanupProviderReady: Bool {
-        switch config.cleanupProvider {
-        case .openRouter: isOpenRouterKeyPresent
-        }
+        CleanupAvailability.derive(preference: config.cleanupEnabled, providerReady: isOpenRouterKeyPresent)
     }
 
     var cleanupModelSelection: CleanupModelSelection.Result {
         CleanupModelSelection.derive(
-            preference: config.cleanupModel,
-            catalog: CleanupModelCatalog.options(for: config.cleanupProvider),
+            preference: config.openRouterModel,
+            catalog: CleanupModelCatalog.options,
             scope: cleanupScope.scope
         )
     }

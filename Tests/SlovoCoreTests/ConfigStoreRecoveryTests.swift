@@ -7,10 +7,10 @@ import SlovoTestSupport
 // Load = `Config.defaults` overlaid by every stored field this build can read. A
 // field that is missing takes its default silently; a field that is present but
 // unreadable takes its default and is reported by key path, and no other field is
-// touched. Every test loads the witness blob (each field non-default, so a field
-// that falls back to its default is visible) with one change and compares the
-// whole `Config` and the whole recovered set. The tests assert the recovered set
-// whose count the log line prints; they do not read the log.
+// touched. Every test of a load reads the witness blob (each field non-default, so
+// a field that falls back to its default is visible) with one change and compares
+// the whole `Config` and the whole recovered set. The tests assert the recovered
+// set whose count the log line prints; they do not read the log.
 @Suite("ConfigStore recovery")
 struct ConfigStoreRecoveryTests {
     typealias Edit = ConfigFixtures.WitnessEdit
@@ -81,7 +81,6 @@ struct ConfigStoreRecoveryTests {
         row("asr.model", #""""#) { $0.asrModel = Config.defaultAsrModel },
         row("asr.model", #"" ""#) { $0.asrModel = Config.defaultAsrModel },
         row("asr.model", "5") { $0.asrModel = Config.defaultAsrModel },
-        row("asr.vocabularyBias", #""on""#) { $0.usesVocabularyBias = false },
         row("cleanup.enabled", #""no""#) { $0.cleanupEnabled = false },
         row("cleanup.openRouterModel", #""""#) { $0.openRouterModel = Config.defaultOpenRouterModel },
         row("cleanup.openRouterModel", #""  ""#) { $0.openRouterModel = Config.defaultOpenRouterModel },
@@ -96,10 +95,7 @@ struct ConfigStoreRecoveryTests {
         row("translationTargetLanguage", #""auto""#) { $0.translationTargetLanguage = .en },
         row("translationTargetLanguage", #""xx""#) { $0.translationTargetLanguage = .en },
         row("translationTargetLanguage", "2") { $0.translationTargetLanguage = .en },
-        row("asr", "[]") {
-            $0.asrModel = Config.defaultAsrModel
-            $0.usesVocabularyBias = false
-        },
+        row("asr", "[]") { $0.asrModel = Config.defaultAsrModel },
         row("cleanup", #""x""#) {
             $0.cleanupEnabled = false
             $0.writingStyle = .casual
@@ -130,20 +126,14 @@ struct ConfigStoreRecoveryTests {
         absent("cleanup.writingStyle") { $0.writingStyle = .casual },
         absent("asr.backend") { _ in },
         absent("asr.model") { $0.asrModel = Config.defaultAsrModel },
-        absent("asr") {
-            $0.asrModel = Config.defaultAsrModel
-            $0.usesVocabularyBias = false
-        },
+        absent("asr") { $0.asrModel = Config.defaultAsrModel },
         absent("cleanup") {
             $0.cleanupEnabled = true
             $0.writingStyle = .casual
             $0.openRouterModel = Config.defaultOpenRouterModel
         },
         null("language") { $0.language = .auto },
-        null("asr") {
-            $0.asrModel = Config.defaultAsrModel
-            $0.usesVocabularyBias = false
-        },
+        null("asr") { $0.asrModel = Config.defaultAsrModel },
         null("cleanup.enabled") { $0.cleanupEnabled = true },
         null("cleanup") {
             $0.cleanupEnabled = true
@@ -172,10 +162,9 @@ struct ConfigStoreRecoveryTests {
     }
 
     /// A backend this build does not know resets the backend and its model together
-    /// (a model id means something only to its backend) and nothing else; the
-    /// vocabulary-bias switch keeps its stored value.
-    /// Stated sensitivity: keep the stored model beside the reset backend, or reset
-    /// the bias too → `Config` differs → RED; report `asr.model` as well → RED.
+    /// (a model id means something only to its backend) and nothing else.
+    /// Stated sensitivity: keep the stored model beside the reset backend → `Config`
+    /// differs → RED; report `asr.model` as well → RED.
     @Test(arguments: ["fluidaudio", "experimentalBackend", "whisperKit"])
     func unknownBackendResetsBackendAndModel(backend: String) throws {
         try expect(Row(
@@ -245,14 +234,14 @@ struct ConfigStoreRecoveryTests {
     }
 
     /// A stored blob that still carries a retired key (the keep-warm seconds, the
-    /// spell-and-grammar switch), whatever it holds, loads every other field as stored
-    /// and reports nothing.
+    /// spell-and-grammar switch, the vocabulary-bias switch), whatever it holds, loads
+    /// every other field as stored and reports nothing.
     /// Stated sensitivity: read a retired key again, with a range or type check that
     /// records it → the `-1`, `3601` and `"45"` rows (keep-warm) or the `"1"` row
-    /// (switch) are reported as recovered → RED; decode with a container that rejects a
+    /// (a switch) are reported as recovered → RED; decode with a container that rejects a
     /// key it does not know → the blob resets to defaults → RED.
     @Test(
-        arguments: ["keepWarmSeconds", "cleanup.useSpellCheckHints"],
+        arguments: ["keepWarmSeconds", "cleanup.useSpellCheckHints", "asr.vocabularyBias"],
         ["45", "-1", "3601", #""45""#, "true", "false", #""1""#]
     )
     func retiredKeyIsIgnoredWhateverItHolds(path: String, json: String) throws {
@@ -272,5 +261,16 @@ struct ConfigStoreRecoveryTests {
 
         #expect(loaded.config == ConfigFixtures.witnessConfig)
         #expect(loaded.recoveredKeys.isEmpty)
+    }
+
+    /// The saved blob names the automatic-update setting even at its default, so a
+    /// stored state is a value rather than an absence.
+    /// Stated sensitivity: drop the field from `StoredConfig`, or encode it only
+    /// when it differs from its default → the saved default-valued blob has no such
+    /// key → RED.
+    @Test
+    func savedConfigCarriesTheUpdateKeyOnTheWire() throws {
+        let object = try ConfigFixtures.savedObject(.defaults)
+        #expect(object["automaticallyInstallsUpdates"] as? Bool == true)
     }
 }

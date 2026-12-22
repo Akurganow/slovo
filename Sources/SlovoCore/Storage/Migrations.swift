@@ -10,8 +10,7 @@ import GRDB
 /// `corrections` and `profile` tables are created for migration stability but are
 /// INERT in v1 — no v1 code reads or writes them.
 ///
-/// v2 adds `term_misses` — per-key ASR-miss events with 90-day retention,
-/// written by `GRDBTermMissStore` and read by the bias ranking.
+/// v2 creates `term_misses` and v3 drops it with its rows: no code reads them.
 public enum PersonalizationMigrations {
     public static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
@@ -48,16 +47,15 @@ public enum PersonalizationMigrations {
         migrator.registerMigration("v2.termMisses") { db in
             try db.create(table: "term_misses") { t in
                 t.autoIncrementedPrimaryKey("id")
-                // The folded vocabulary surface (NFC + lowercase + whitespace
-                // runs collapsed, which subsumes trimming), not a
-                // row id: case-variant vocabulary rows share one statistic, and
-                // orphans left by deleted terms age out via retention instead
-                // of a cascade.
+                // A vocabulary term in folded form, not a row id.
                 t.column("term_key", .text).notNull()
                 t.column("created_at", .text).notNull().defaults(sql: "(datetime('now'))")
             }
             try db.create(indexOn: "term_misses", columns: ["term_key", "created_at"])
             try db.create(indexOn: "term_misses", columns: ["created_at"])
+        }
+        migrator.registerMigration("v3.dropTermMisses") { db in
+            try db.drop(table: "term_misses")
         }
         return migrator
     }

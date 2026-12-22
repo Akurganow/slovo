@@ -10,8 +10,8 @@ extension Dependencies {
     /// Two public anchor terms, the vocabulary the pipeline suites dictate with.
     static var anchorVocabulary: [Term] {
         [
-            Term(term: "ExampleCorp", expansion: nil, lang: .en, weight: 9),
-            Term(term: "GitHub", expansion: nil, lang: .en, weight: 7),
+            Term(term: "ExampleCorp", expansion: nil, weight: 9),
+            Term(term: "GitHub", expansion: nil, weight: 7),
         ]
     }
 
@@ -30,8 +30,7 @@ extension Dependencies {
         log: RedactionSafeLog,
         settings: @escaping @Sendable () async -> DictationSettings = FakeSettingsSource().provider,
         statusReporter: @escaping @Sendable (StatusMessage) -> Void = { _ in },
-        inputSourceLanguage: (any InputSourceLanguageReading)? = nil,
-        termMissRecorder: (any TermMissRecording)? = nil
+        inputSourceLanguage: (any InputSourceLanguageReading)? = nil
     ) -> Self {
         Self(
             transcriber: transcriber,
@@ -44,8 +43,7 @@ extension Dependencies {
             log: log,
             settings: settings,
             statusReporter: statusReporter,
-            inputSourceLanguage: inputSourceLanguage,
-            termMissRecorder: termMissRecorder
+            inputSourceLanguage: inputSourceLanguage
         )
     }
 }

@@ -89,7 +89,6 @@ enum ConfigFixtures {
             "asr": [
                 "backend": "whisperkit",
                 "model": "witness-asr-model",
-                "vocabularyBias": true,
                 "futureAsrKey": 1,
             ] as [String: Any],
             "cleanup": [
@@ -114,7 +113,6 @@ enum ConfigFixtures {
         translateTrigger: .leftShift,
         translateKeyIsAdditional: false,
         asrModel: "witness-asr-model",
-        usesVocabularyBias: true,
         openRouterModel: "custom/witness-model",
         cleanupEnabled: false,
         writingStyle: .formal,

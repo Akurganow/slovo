@@ -16,7 +16,7 @@ enum TranscriberFixtures {
     /// A transcriber over `engine` with an open session that has been fed one chunk.
     static func transcriberFedOneChunk(engine: FakeSpeechEngine) async throws -> WhisperKitTranscriber {
         let transcriber = makeTranscriber(engine: engine)
-        try await transcriber.begin(biasTerms: [], language: .auto)
+        try await transcriber.begin(language: .auto)
         try await transcriber.feed(chunk())
         return transcriber
     }

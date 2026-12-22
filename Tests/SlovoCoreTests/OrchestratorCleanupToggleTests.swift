@@ -28,7 +28,7 @@ struct OrchestratorCleanupToggleTests {
         let cleaner = FakeCleaner(outcome: .success("TRANSLATED"))
         let injector = FakeInjector(outcome: .success)
         let rawMode = AppState(config: Config(cleanupEnabled: false), isOpenRouterKeyPresent: true).dictationSettings
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.deps(
                 transcriber: FakeTranscriber(outcome: .success("сырой текст")),
                 cleaner: cleaner,

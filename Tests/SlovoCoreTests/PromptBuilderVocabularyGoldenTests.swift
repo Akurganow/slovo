@@ -15,7 +15,7 @@ struct PromptBuilderVocabularyGoldenTests {
             raw: "hello",
             config: CleanupConfig(writingStyle: .casual),
             context: PersonalizationContext(vocabulary: [
-                Term(term: "RCV", expansion: "RingCentral Video", lang: .en, weight: 9),
+                Term(term: "RCV", expansion: "RingCentral Video", weight: 9),
             ]),
             hints: hints
         )

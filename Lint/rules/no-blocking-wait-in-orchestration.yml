@@ -24,7 +24,6 @@ ignores:
   - Sources/SlovoCore/About/**
   - Sources/SlovoCore/Audio/**
   - Sources/SlovoCore/Cleaner/**
-  - Sources/SlovoCore/Composition/**
   - Sources/SlovoCore/Config/**
   - Sources/SlovoCore/Contracts/**
   - Sources/SlovoCore/Hints/**

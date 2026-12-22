@@ -9,21 +9,13 @@ public struct CleanupModelOption: Equatable, Sendable {
     }
 }
 
-/// The model options the app UI offers, one list per provider.
+/// The model options the app UI offers.
 public enum CleanupModelCatalog {
-    public static func options(for provider: CleanupProviderID) -> [CleanupModelOption] {
-        switch provider {
-        case .openRouter: openRouterOptions
-        }
-    }
-
     public static func displayName(for model: String) -> String {
-        CleanupProviderID.allCases
-            .lazy.flatMap { options(for: $0) }
-            .first { $0.id == model }?.displayName ?? model
+        options.first { $0.id == model }?.displayName ?? model
     }
 
-    private static let openRouterOptions: [CleanupModelOption] = [
+    public static let options: [CleanupModelOption] = [
         CleanupModelOption(
             id: Config.defaultOpenRouterModel,
             displayName: "GPT-6 Luna"
