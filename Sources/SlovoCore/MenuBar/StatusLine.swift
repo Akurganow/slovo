@@ -3,7 +3,7 @@
 public enum StatusLine: Equatable, Sendable {
     /// The hold-to-talk hint, which doubles as the idle status.
     case idle
-    /// The speech model loads, and presses are refused.
+    /// The gate is `ModelGate.loading`, and presses are refused.
     case preparingSpeechModel
     case recording
     case processing

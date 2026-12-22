@@ -34,7 +34,7 @@ public enum MenuBarGlyph {
     /// status and therefore never enters the Error-cue path.
     public static let failureGlyph: Character = "\u{2C11}"
 
-    /// Zhivete Ⰶ (U+2C06), the pulsing glyph while the speech model loads.
+    /// Zhivete Ⰶ (U+2C06), the pulsing glyph while the gate is `ModelGate.loading`.
     public static let loadingGlyph: Character = "\u{2C06}"
 
     /// Nash Ⱀ (U+2C10), the idle glyph shown while an update awaits the user's

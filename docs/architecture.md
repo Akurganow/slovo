@@ -138,12 +138,15 @@ The app target owns OS-specific adapters and production composition. The speech
 model is built once per process and injected into every composition, so a rebuild —
 a granted permission, Retry Setup, the hotkey retry — starts no second concurrent
 load. Each composition's warm-up joins the load in flight and, when a load fails,
-retries it on its own with growing pauses until the model loads, so the
-dictation gate opens only on a loaded model. Only the composition still wired may
-open the dictation gate. The personalization database is likewise opened once per
-launch and handed to every composition, so a rebuild opens no second connection to
-it. When it does not open, the app logs one fixed line and the cleanup prompt carries
-no vocabulary until the next launch.
+retries it on its own with growing pauses until the model loads. Beside the load it
+asks macOS for the list of audio components, which the first
+`AVAudioEngine.inputNode` of a process waits for without a timeout (a stack sample on
+macOS 27.0.1). The dictation gate opens only once the model is loaded and that request
+has returned. Only the composition still wired may open the dictation gate. The
+personalization database is likewise opened once per launch and handed to every
+composition, so a rebuild opens no second connection to it. When it does not open,
+the app logs one fixed line and the cleanup prompt carries no vocabulary until the
+next launch.
 `SlovoCore` owns the seams, value types, state machine, storage, cleanup,
 transcription, and injection behavior.
 

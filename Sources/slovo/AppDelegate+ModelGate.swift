@@ -1,11 +1,12 @@
 import SlovoCore
 
-// Dictation is gated until the ASR model is resident: a key-down before the model
-// loads would open the microphone for a session that cannot start, so it is refused
-// without a trace. Each write to `modelGate` repaints the resting glyph, which pulses
-// the Glagolitic Zhivete glyph while the gate is loading. The warm-up task succeeds
-// only once the model has loaded (it retries a failed load itself) and fails when
-// cancelled, so the gate opens only on a loaded model.
+// Dictation is gated until the ASR model is resident and macOS has answered the
+// request for its audio component list: a key-down before that would open the
+// microphone for a session that cannot start, so it is refused without a trace. Each
+// write to `modelGate` repaints the resting glyph, which pulses the Glagolitic Zhivete
+// glyph while the gate is loading. The warm-up task succeeds only once the model has
+// loaded (it retries a failed load itself) and fails when cancelled, so the gate opens
+// only on a loaded model.
 extension AppDelegate {
     func prepareModelGate(for live: AppComposition.Live) {
         modelGate = .loading
