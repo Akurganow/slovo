@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.44.0] - 2026-12-22
+
+### Added
+
+- Remove the experimental vocabulary bias (#318)
+
 ## [0.43.9] - 2026-12-22
 
 ### Fixed
