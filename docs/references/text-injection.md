@@ -341,13 +341,24 @@ some other application" to set it (same file and commit, `index.md:48`).
   check for it.
 - **The host-only option is per write and cannot be read back.** The general pasteboard
   "automatically participates with the Universal Clipboard feature" (`NSPasteboard` page).
-  slovo prepares its own write with `prepareForNewContents(with: .currentHostOnly)`, which
-  makes the dictated text "available only on the current device" (`currentHostOnly` page;
-  both are Apple documentation, no revision published). The option persists "until
+  slovo prepares its own write, except for iPhone Mirroring (next item), with
+  `prepareForNewContents(with: .currentHostOnly)`, which makes the dictated text "available
+  only on the current device" (`currentHostOnly` page; both are Apple documentation, no
+  revision published). The option persists "until
   prepareForNewContentsWithOptions: or clearContents is called" (source code, AppKit
   `NSPasteboard.h` line 172, macOS 27.3 SDK), so the restored clipboard is not host-only.
   The header declares no call that reads the option, so a copy that another app had made
-  host-only comes back without it.
+  host-only comes back without it. One write of each kind to the general pasteboard on
+  macOS 27.0.1, read in the log of the subsystem `com.apple.useractivity`: an ordinary
+  write and the restore each logged
+  `Sending event: com.apple.UserActivity.UniversalClipboard.Sent`, and a host-only write
+  logged nothing about the pasteboard.
+- **iPhone Mirroring gets the text without the host-only option.** Apple's iPhone
+  Mirroring page lists Universal Clipboard among the ways to copy items between the two
+  devices (documentation, https://support.apple.com/en-us/120421, published December 14,
+  2026), so the option could stop the paste. slovo leaves it out when the frontmost app is
+  `com.apple.ScreenContinuity` (`CFBundleIdentifier` of iPhone Mirroring, macOS 27.0.1). A
+  dictation into that window was not run.
 - **`NSPasteboardItem` is invalidated by `clearContents()`.** Deep-copy the saved items
   (copy each type's `Data`) before clearing; do not hold references to the live items.
 - **Multi-type / multi-item clipboards lose fidelity.** A perfect restore is only
