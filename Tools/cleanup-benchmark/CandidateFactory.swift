@@ -12,14 +12,12 @@ public enum CleanupBenchmarkCandidateFactory {
                 key: try key("OPENROUTER_API_KEY", in: environment)
             )
             let cleaner = CleanupRoute(
-                providers: CleanupProviders(openRouterKeys: keyProvider),
+                openRouterKeys: keyProvider,
                 promptBuilder: PromptBuilder()
             )
             return CleanupBenchmarkCandidate(
                 provider: spec.provider.rawValue, model: spec.model, lane: spec.lane, width: spec.width
             ) { raw, config, context, hints in
-                var config = config
-                config.provider = .openRouter
                 let cleaned = try await cleaner.cleanReportingCost(raw, config: config, context: context, hints: hints)
                 return CleanupBenchmarkCleaned(text: cleaned.text, costUSD: cleaned.costUSD)
             }

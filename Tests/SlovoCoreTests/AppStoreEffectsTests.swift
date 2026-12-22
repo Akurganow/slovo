@@ -10,7 +10,7 @@ import SlovoTestSupport
 @Suite("App store effects")
 @MainActor
 struct AppStoreEffectsTests {
-    private static let vocabulary = [Term(term: "ExampleCorp", expansion: nil, lang: .en, weight: 9)]
+    private static let vocabulary = [Term(term: "ExampleCorp", expansion: nil, weight: 9)]
 
     private static func makeStore() -> AppStore {
         AppStore(state: AppState(config: Config(), isOpenRouterKeyPresent: true))
@@ -58,7 +58,7 @@ struct AppStoreEffectsTests {
         let transcriber = FakeTranscriber(outcome: .success("raw words"))
         let cleaner = FakeCleaner(outcome: .success("CLEANED"))
         let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,

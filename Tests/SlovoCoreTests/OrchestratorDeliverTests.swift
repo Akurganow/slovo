@@ -16,7 +16,7 @@ struct OrchestratorDeliverTests {
         let orchestrator: Orchestrator
 
         init() {
-            orchestrator = PipelineFactory.makeOrchestrator(
+            orchestrator = Orchestrator(
                 dependencies: .fakes(
                     transcriber: transcriber,
                     cleaner: cleaner,

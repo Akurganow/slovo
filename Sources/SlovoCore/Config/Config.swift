@@ -36,12 +36,6 @@ public enum HotkeyTrigger: String, CaseIterable, Equatable, Sendable {
     }
 }
 
-/// Where cleanup runs. The raw value is the stored tag, which every build since
-/// v0.37.5 reads under `cleanup.provider`.
-public enum CleanupProviderID: String, CaseIterable, Sendable {
-    case openRouter = "openrouter"
-}
-
 /// User-editable app configuration persisted as JSON.
 public struct Config: Equatable, Sendable {
     public static let defaultTrigger: HotkeyTrigger = .fn
@@ -68,9 +62,6 @@ public struct Config: Equatable, Sendable {
     /// window, so it trades sampling headroom for spelling fidelity. Off, the
     /// vocabulary still reaches cleanup in full.
     public var usesVocabularyBias: Bool
-    /// Where cleanup runs. Not saved while OpenRouter is the only provider: absent
-    /// and `"openrouter"` mean the same to every build.
-    public var cleanupProvider: CleanupProviderID
     public var openRouterModel: String
     /// Whether the cleanup step runs at all — the user's stored PREFERENCE.
     /// The per-session EFFECTIVE value also requires an OpenRouter key; see
@@ -91,25 +82,19 @@ public struct Config: Equatable, Sendable {
     /// translate mode. Config never yields `translate = true`.
     public var translationTargetLanguage: Language
     /// Whether Slovo automatically installs updates (hourly background check,
-    /// silent download, install-on-quit), default on. Off makes zero
-    /// update-related network requests.
+    /// silent download, install-on-quit), default on. Off stops the scheduled checks
+    /// only: **Check for Updates…** still asks the feed and downloads a found update
+    /// (`UpdaterSwitch`).
     public var automaticallyInstallsUpdates: Bool
 
     public var cleanupConfig: CleanupConfig {
         CleanupConfig(
-            provider: cleanupProvider,
-            model: cleanupModel,
+            model: openRouterModel,
             writingStyle: writingStyle,
             translationTargetLanguage: translationTargetLanguage,
             // Preference only — the key fact joins in the app layer.
             runsCleaner: cleanupEnabled
         )
-    }
-
-    public var cleanupModel: String {
-        switch cleanupProvider {
-        case .openRouter: openRouterModel
-        }
     }
 
     /// The Hotkey layer's view of the configured keys. The two are already known to
@@ -129,7 +114,6 @@ public struct Config: Equatable, Sendable {
         translateKeyIsAdditional: Bool = true,
         asrModel: String = Config.defaultAsrModel,
         usesVocabularyBias: Bool = false,
-        cleanupProvider: CleanupProviderID = .openRouter,
         openRouterModel: String = Config.defaultOpenRouterModel,
         cleanupEnabled: Bool = true,
         writingStyle: WritingStyle = .casual,
@@ -145,7 +129,6 @@ public struct Config: Equatable, Sendable {
         self.translateKeyIsAdditional = translateKeyIsAdditional
         self.asrModel = asrModel
         self.usesVocabularyBias = usesVocabularyBias
-        self.cleanupProvider = cleanupProvider
         self.openRouterModel = openRouterModel
         self.cleanupEnabled = cleanupEnabled
         self.writingStyle = writingStyle

@@ -28,5 +28,4 @@ rule:
 files:
   - Package.swift
   - Sources/SlovoCore/ASR/**/*.swift
-  - Sources/SlovoCore/Composition/**/*.swift
   - Sources/slovo/**/*.swift

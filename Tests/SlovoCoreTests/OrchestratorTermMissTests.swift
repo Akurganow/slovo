@@ -47,7 +47,7 @@ struct OrchestratorTermMissTests {
         let injector = FakeInjector(outcome: .success)
         let events = CapturedEvents()
         return Harness(
-            orchestrator: PipelineFactory.makeOrchestrator(
+            orchestrator: Orchestrator(
                 dependencies: dependencies(
                     cleaner: cleaner,
                     injector: injector,
@@ -73,7 +73,7 @@ struct OrchestratorTermMissTests {
             transcriber: FakeTranscriber(outcome: .success(rawTranscript)),
             cleaner: cleaner,
             injector: injector,
-            vocabulary: [Term(term: "GitHub", expansion: nil, lang: .en, weight: 1)],
+            vocabulary: [Term(term: "GitHub", expansion: nil, weight: 1)],
             log: log,
             settings: FakeSettingsSource(
                 AppState(config: Config(cleanupEnabled: runsCleaner), isOpenRouterKeyPresent: true).dictationSettings
@@ -140,12 +140,8 @@ struct OrchestratorTermMissTests {
         #expect(!Self.detectionRan(harness.events))
     }
 
-    /// An unexpected cleaner error (`catch` branch) inserts the raw transcript and
-    /// spawns no detection, because no cleanup answer exists to compare. The failure
-    /// must REACH the actor's catch: `FallbackCleaner` returns the raw transcript for every
-    /// `CleanupError` (a success with `cleaned == raw`), so only a non-`CleanupError`
-    /// propagates — the same `ThrowingCleaner` shape
-    /// `OrchestratorTests.unexpectedCleanerFailureInsertsTheSpokenText` uses.
+    /// A cleaner error (`catch` branch) inserts the raw transcript and spawns no
+    /// detection, because no cleanup answer exists to compare.
     /// Stated sensitivity: spawn detection in the catch branch with the raw
     /// transcript as cleaned → the detection line appears → RED.
     @Test
@@ -174,7 +170,7 @@ struct OrchestratorTermMissTests {
     func injectionDoesNotWaitForRecording() async {
         let recorder = BlockingTermMissRecorder()
         let injector = FakeInjector(outcome: .success)
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.dependencies(
                 cleaner: FakeCleaner(outcome: .success(Self.cleanedTranscript)),
                 injector: injector,

@@ -152,8 +152,7 @@ Every reviewer of a change that touches the listed paths reads the change agains
 
 - One Sound Cues preference in the store drives the General pane, the menu toggle
   and the cue controller before the next dictation starts. Only the composition
-  owns the controller's initial value. The orchestrator and the pipeline factory
-  hold no cue preference.
+  owns the controller's initial value. The orchestrator holds no cue preference.
 - The cue controller creates a system sound id, plays it as an alert sound with a
   completion, and disposes it.
 - A failed mute is reported at once and the hold records on. A failed restore is

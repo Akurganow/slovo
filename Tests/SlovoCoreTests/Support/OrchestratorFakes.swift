@@ -10,8 +10,8 @@ extension Dependencies {
     /// Two public anchor terms, the vocabulary the pipeline suites dictate with.
     static var anchorVocabulary: [Term] {
         [
-            Term(term: "ExampleCorp", expansion: nil, lang: .en, weight: 9),
-            Term(term: "GitHub", expansion: nil, lang: .en, weight: 7),
+            Term(term: "ExampleCorp", expansion: nil, weight: 9),
+            Term(term: "GitHub", expansion: nil, weight: 7),
         ]
     }
 

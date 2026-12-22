@@ -269,7 +269,7 @@ struct OrchestratorSoundCueTests {
     ) async -> (cues: FakeDictationCueController, audio: FakeSystemAudioController, recorder: FakeAudioRecorder, state: DictationState) {
         let cues = FakeDictationCueController()
         let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: transcriber,
                 audio: audio,

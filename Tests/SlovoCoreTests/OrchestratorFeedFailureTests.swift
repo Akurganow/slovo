@@ -6,8 +6,8 @@ import SlovoTestSupport
 
 // Total audio-conversion/feed failure must surface the menu-bar
 // `.transcriptionFailed` status (NO alerts), while per-chunk tolerance and
-// legitimate silence stay untouched. Driven through the REAL
-// `PipelineFactory.makeOrchestrator` + `Orchestrator` over the seam FAKES.
+// legitimate silence stay untouched. Driven through the REAL `Orchestrator` over
+// the seam FAKES.
 //
 // Split out of OrchestratorTests to keep both files under the strict
 // SwiftLint file_length gate; it dictates with that suite's anchor vocabulary.
@@ -35,7 +35,7 @@ struct OrchestratorFeedFailureTests {
         let logged = Mutex<[String]>([])
         let injector = FakeInjector(outcome: .success)
         let cues = FakeDictationCueController()
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: FakeTranscriber(
                     outcome: .success(""),
@@ -77,7 +77,7 @@ struct OrchestratorFeedFailureTests {
     func partialFeedFailureWithSomeSuccessTranscribesNormally() async {
         let reported = Mutex<[StatusMessage]>([])
         let injector = FakeInjector(outcome: .success)
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: FakeTranscriber(
                     outcome: .success("hi"),
@@ -110,7 +110,7 @@ struct OrchestratorFeedFailureTests {
     func emptyDecodeWithSuccessfulFeedsStaysSilentNotFailed() async {
         let reported = Mutex<[StatusMessage]>([])
         let injector = FakeInjector(outcome: .success)
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: FakeTranscriber(outcome: .success("")),
                 cleaner: FakeCleaner(outcome: .success("HI")),

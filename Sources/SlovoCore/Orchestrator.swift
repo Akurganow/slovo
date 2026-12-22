@@ -19,8 +19,8 @@ public struct Dependencies: Sendable {
     /// Read once per dictation, as the first step after the microphone opens.
     public var settings: @Sendable () async -> DictationSettings
     public var statusReporter: @Sendable (StatusMessage) -> Void
-    /// Cleanup-failure observer (spec K8): assigned at composition, invoked by
-    /// FallbackCleaner beside its degrade path. Optional and nil by default.
+    /// Cleanup-failure observer: assigned at composition, called once for each
+    /// `CleanupError`. Optional and nil by default.
     public var onCleanupFailure: (@Sendable (CleanupError) -> Void)?
     /// Optional keyboard-language reader. Nil in composition/tests that do not
     /// gather hints, in which case the cleaner receives empty `CleanupHints`.
@@ -194,8 +194,8 @@ public actor Orchestrator {
     }
 
     /// The clean → inject follow-on for a ready transcript: gathers the on-device
-    /// hints, runs the cleaner, and feeds the cleanup answer back through the FSM. A
-    /// cleaner error `FallbackCleaner` does not catch feeds the raw transcript instead.
+    /// hints, runs the cleaner, and feeds the cleanup answer back through the FSM. Any
+    /// cleaner error feeds the raw transcript instead, with one notice.
     /// Its own method so the effect switch stays cohesive.
     private func cleanAndContinue(transcript: String) async {
         // Deliberate pass-through, not a cleanup: raw mode forwards the raw
@@ -220,8 +220,11 @@ public actor Orchestrator {
             recordTermMisses(raw: transcript, cleaned: cleaned)
             await handle(.cleaned(cleaned))
         } catch {
-            // An error `FallbackCleaner` does not catch still keeps the raw transcript.
-            Self.diagnosticLog.error("cleanup.failure kind=unexpected")
+            if let failure = error as? CleanupError {
+                deps.onCleanupFailure?(failure)
+            } else {
+                Self.diagnosticLog.error("cleanup.failure kind=unexpected")
+            }
             deps.reportStatus(.cleanupUnavailableInsertedAsSpoken)
             await handle(.cleaned(transcript))
         }

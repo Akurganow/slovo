@@ -7,10 +7,10 @@ import SlovoTestSupport
 // Load = `Config.defaults` overlaid by every stored field this build can read. A
 // field that is missing takes its default silently; a field that is present but
 // unreadable takes its default and is reported by key path, and no other field is
-// touched. Every test loads the witness blob (each field non-default, so a field
-// that falls back to its default is visible) with one change and compares the
-// whole `Config` and the whole recovered set. The tests assert the recovered set
-// whose count the log line prints; they do not read the log.
+// touched. Every test of a load reads the witness blob (each field non-default, so
+// a field that falls back to its default is visible) with one change and compares
+// the whole `Config` and the whole recovered set. The tests assert the recovered
+// set whose count the log line prints; they do not read the log.
 @Suite("ConfigStore recovery")
 struct ConfigStoreRecoveryTests {
     typealias Edit = ConfigFixtures.WitnessEdit
@@ -272,5 +272,16 @@ struct ConfigStoreRecoveryTests {
 
         #expect(loaded.config == ConfigFixtures.witnessConfig)
         #expect(loaded.recoveredKeys.isEmpty)
+    }
+
+    /// The saved blob names the automatic-update setting even at its default, so a
+    /// stored state is a value rather than an absence.
+    /// Stated sensitivity: drop the field from `StoredConfig`, or encode it only
+    /// when it differs from its default → the saved default-valued blob has no such
+    /// key → RED.
+    @Test
+    func savedConfigCarriesTheUpdateKeyOnTheWire() throws {
+        let object = try ConfigFixtures.savedObject(.defaults)
+        #expect(object["automaticallyInstallsUpdates"] as? Bool == true)
     }
 }

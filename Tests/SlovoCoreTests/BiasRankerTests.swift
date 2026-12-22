@@ -9,7 +9,7 @@ import Testing
 struct BiasRankerTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private func term(_ surface: String, weight: Int) -> Term {
-        Term(term: surface, expansion: nil, lang: .en, weight: weight)
+        Term(term: surface, expansion: nil, weight: weight)
     }
 
     /// Decay pinning: a fresh miss adds 2.0, a 14-day-old one 1.0, a

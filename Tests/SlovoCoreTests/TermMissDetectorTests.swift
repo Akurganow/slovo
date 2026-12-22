@@ -9,7 +9,7 @@ import Testing
 @Suite("Term miss detector: detection")
 struct TermMissDetectorDetectionTests {
     private func term(_ surface: String, weight: Int = 1) -> Term {
-        Term(term: surface, expansion: nil, lang: .en, weight: weight)
+        Term(term: surface, expansion: nil, weight: weight)
     }
 
     /// The golden path: ASR mangled «гитхаб», the cleaner wrote "GitHub" —
@@ -39,8 +39,7 @@ struct TermMissDetectorDetectionTests {
         #expect(detection == TermMissDetection(missKeys: [], unmatchedTermCount: 0, shortTermSkippedCount: 0))
     }
 
-    /// Pass-through (cleaned == raw, the FallbackCleaner shape) yields zero
-    /// events by construction.
+    /// Pass-through (cleaned == raw) yields zero events by construction.
     /// Stated sensitivity: relax rule 2 to "in cleaned" without the not-in-raw
     /// guard → misses appear → RED.
     @Test

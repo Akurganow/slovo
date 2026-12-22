@@ -16,7 +16,7 @@ struct OrchestratorOutputMuteFailureTests {
         statusReporter: @escaping @Sendable (StatusMessage) -> Void
     ) -> Orchestrator {
         let state = AppState(config: Config(mutesSystemAudioWhileDictating: true), isOpenRouterKeyPresent: true)
-        return PipelineFactory.makeOrchestrator(
+        return Orchestrator(
             dependencies: .fakes(
                 cleaner: FakeCleaner(outcome: .success("HI")),
                 injector: injector,

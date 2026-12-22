@@ -25,7 +25,7 @@ struct OrchestratorCleanupHintsTests {
     @Test
     func inputLocaleReadAtKeyUpReachesTheCleaner() async {
         let cleaner = FakeCleaner(outcome: .success("HI"))
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.deps(
                 cleaner: cleaner,
                 inputSource: FakeInputSourceLanguageReader(language: "ru")

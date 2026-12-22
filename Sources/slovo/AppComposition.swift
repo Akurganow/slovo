@@ -59,7 +59,7 @@ enum AppComposition {
         let modelWarmUp = shared.speechModel.startWarmUp()
         let transcriber = shared.speechModel.transcriber
         let cleaner = CleanupRoute(
-            providers: CleanupProviders(openRouterKeys: openRouterKeyProvider),
+            openRouterKeys: openRouterKeyProvider,
             promptBuilder: PromptBuilder(examples: .bundled),
             log: log
         )
@@ -84,7 +84,7 @@ enum AppComposition {
         dependencies.onCleanupFailure = onCleanupFailure
 
         return Live(
-            orchestrator: PipelineFactory.makeOrchestrator(dependencies: dependencies),
+            orchestrator: Orchestrator(dependencies: dependencies),
             hotkeyMonitor: CGEventTapHotkeyMonitor(configuration: config.hotkeyConfiguration),
             onboardingSteps: FirstRunFlow.pendingSteps(
                 permissions: permissionPreflighter.preflight()
