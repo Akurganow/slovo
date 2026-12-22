@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import os
 import Sparkle
 import SlovoCore
@@ -12,12 +12,12 @@ extension SPUUpdater: @MainActor UpdaterSwitch {}
 
 /// Owns Slovo's silent Sparkle pipeline: one directly-constructed `SPUUpdater` and
 /// its updater/user-driver delegates. It folds Sparkle's callbacks into
-/// `AppState.updateIndication` and `AppState.canCheckForUpdates`. The silent path never touches the stock user
-/// driver, so no Sparkle window can appear; the only self-relaunch is the user's
-/// Restart click.
+/// `AppState.updateIndication` and `AppState.canCheckForUpdates`. A Sparkle window
+/// appears only after the user's Install… click, and the app relaunches only on the
+/// user's click: Restart in the menu, or Install and Relaunch in Sparkle's window.
 ///
-/// Sparkle's delegate protocols are `@MainActor` (NS_SWIFT_UI_ACTOR), so the
-/// callbacks land on the main actor and need no isolation hop.
+/// `SPUUpdaterDelegate` is `@MainActor` (NS_SWIFT_UI_ACTOR), so its callbacks land on
+/// the main actor and need no isolation hop.
 @MainActor
 final class UpdaterCoordinator: NSObject {
     private static let log = Logger(subsystem: "com.slovo.app", category: "update")
@@ -26,7 +26,7 @@ final class UpdaterCoordinator: NSObject {
     /// toggle and startup both drive it through `UpdaterActivation.apply`. Built
     /// lazily so it can wire `self` as both delegates without an unsafe unwrap.
     lazy var updater: SPUUpdater = {
-        let driver = SPUStandardUserDriver(hostBundle: .main, delegate: self)
+        let driver = UserDriver(hostBundle: .main, delegate: self)
         return SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: self)
     }()
 
@@ -36,7 +36,7 @@ final class UpdaterCoordinator: NSObject {
 
     /// Set only around a user-initiated install, so an abort during it is told apart
     /// from a background download failure: the former keeps the ready row and flashes
-    /// the red glyph, the latter resets to hidden.
+    /// the red glyph, the latter shows the failed row.
     private var isRestartInFlight = false
 
     /// Keeps the `canCheckForUpdates` observation alive; dropping it ends the observation.
@@ -101,6 +101,15 @@ final class UpdaterCoordinator: NSObject {
         immediateInstallationBlock()
     }
 
+    /// Brings Sparkle's window for the waiting update to the front. Sparkle built the
+    /// window when it handed the update over, and `SPUUpdater.checkForUpdates()` only
+    /// shows it while the update waits (`SPUUpdater.m`, Sparkle 2.10.1). With no
+    /// session running, that call starts a check in Sparkle's own window, so only the
+    /// `needsInstaller` row leads here.
+    func openInstaller() {
+        updater.checkForUpdates()
+    }
+
     /// The manual "Check for Updates…" action. Uses `checkForUpdatesInBackground()`,
     /// NOT `checkForUpdates()`: the latter drives the standard user driver's progress
     /// window and "you're up to date" alert, which the silent, menu-bar-only pipeline
@@ -111,8 +120,7 @@ final class UpdaterCoordinator: NSObject {
     /// cannot start; the optimistic `.checkStarted` gives immediate feedback, and the
     /// `mayPerformUpdateCheck` gate reaches the same state for scheduled checks too.
     /// (Sparkle warns direct calls can interfere with its scheduler — acceptable for a
-    /// user-initiated check; the guaranteed `didFinishUpdateCycle` terminal un-sticks
-    /// `checking` regardless.)
+    /// user-initiated check.)
     func checkForUpdates() {
         guard updater.canCheckForUpdates else { return }
         reduce(.checkStarted)
@@ -196,9 +204,10 @@ extension UpdaterCoordinator: SPUUpdaterDelegate {
         reduce(.notFound)
     }
 
-    /// Sparkle's GUARANTEED terminal, fired at the end of every check cycle regardless
-    /// of outcome — the backstop that keeps "Checking…" from sticking even when a check
-    /// found an update it did not download, or ended in a way no other callback reports.
+    /// The end of a check cycle, whatever its outcome. Sparkle skips it when it starts
+    /// the next check at once, as after a silent download that needs an administrator
+    /// (`SPUUpdater.m`, Sparkle 2.10.1). While an update waits (`ready`,
+    /// `needsInstaller`), the cycle has not ended.
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
         reduce(.checkFinished)
     }
@@ -210,24 +219,45 @@ extension UpdaterCoordinator: SPUUpdaterDelegate {
     }
 }
 
-extension UpdaterCoordinator: SPUStandardUserDriverDelegate {
-    /// Opt into gentle reminders so a downloaded-but-uninstalled update never
-    /// escalates to a modal; our own menu-bar "Update Ready" line is the reminder.
-    /// `nonisolated` because this protocol (unlike `SPUUpdaterDelegate`) is not
-    /// main-actor-annotated and the answer is a constant.
-    nonisolated var supportsGentleScheduledUpdateReminders: Bool {
+/// Main-actor-isolated by hand: this protocol, unlike `SPUUpdaterDelegate`, is not
+/// annotated, and Sparkle calls it on the main thread (`SPUStandardUserDriver.m`,
+/// Sparkle 2.10.1).
+extension UpdaterCoordinator: @MainActor SPUStandardUserDriverDelegate {
+    /// Tells Sparkle that the app has its own reminder, the menu row, which silences
+    /// its warning about a background app without one.
+    var supportsGentleScheduledUpdateReminders: Bool {
         true
     }
 
-    /// Return false: the delegate owns showing scheduled updates, and by
-    /// deliberately not implementing `standardUserDriverWillHandleShowingUpdate`,
-    /// nothing is shown — the menu-bar "Update Ready" line is the only reminder.
-    /// Returning true would let the stock Sparkle alert appear on the fallback
-    /// path (a translocated or non-writable /Applications copy).
-    nonisolated func standardUserDriverShouldHandleShowingScheduledUpdate(
+    /// Return false: Sparkle asks this for an update it does not install silently, such
+    /// as in a copy the user cannot write, and returning true would let its window
+    /// appear by itself. Sparkle keeps the window it built and calls the next method.
+    func standardUserDriverShouldHandleShowingScheduledUpdate(
         _ update: SUAppcastItem,
         andInImmediateFocus immediateFocus: Bool
     ) -> Bool {
         false
+    }
+
+    /// Showing the update is ours after the answer above: the menu row offers it, and
+    /// the user's click opens the window through `openInstaller()`.
+    func standardUserDriverWillHandleShowingUpdate(
+        _ handleShowingUpdate: Bool,
+        forUpdate update: SUAppcastItem,
+        state: SPUUserUpdateState
+    ) {
+        reduce(.installerNeeded(version: update.displayVersionString))
+    }
+}
+
+/// Sparkle's own user driver, which also brings the app to the front once the window
+/// offers Install and Relaunch. Another app can be active by then, for example after
+/// macOS's administrator prompt, and Sparkle only requests attention
+/// (`SPUStandardUserDriver.m`, Sparkle 2.10.1). The silent path never reaches this step
+/// (`SPUAutomaticUpdateDriver.m`).
+private final class UserDriver: SPUStandardUserDriver {
+    override func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        super.showReady(toInstallAndRelaunch: reply)
+        NSApp.activate(ignoringOtherApps: true)
     }
 }

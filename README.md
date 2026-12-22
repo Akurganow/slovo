@@ -93,7 +93,7 @@ tuned.
   continues without vocabulary.
 - Menu-bar status glyphs (Glagolitic letters) for idle, recording, and
   processing states — resting idle shows `Ⱄ` normally, swapping to `Ⱀ`
-  when a downloaded update awaits restart; the recording glyph names the mode:
+  when a downloaded update awaits your click; the recording glyph names the mode:
   `Ⱍ` clean, `Ⰳ` raw, `Ⱂ` translate — plus a monochrome app icon that follows
   the system theme.
 - A native **Settings** window, opened from **Settings…** in the menu bar. It
@@ -109,11 +109,13 @@ tuned.
   in the menu bar opens it.
 - Silent automatic updates with an always-visible menu-bar update row:
   **Check for Updates…** runs a manual silent check, **Checking…** shows while
-  any check runs, **Update Check Failed** shows after a failed check or
-  download until the next check starts, **Downloading v…** shows while an update
-  downloads, and a downloaded update switches the status bar glyph to `Ⱀ` and
-  offers **Update Ready — v…** / **Restart**. The **Automatically Install Updates** switch
-  (Settings → General, on by default) turns scheduled checking off.
+  any check runs, **Update Check Failed** shows after a failed check,
+  download or **Install…** until the next check starts, **Downloading v…** shows
+  while an update downloads, and a downloaded update switches the status bar glyph to `Ⱀ` and
+  offers **Update Ready — v…** / **Restart**. When macOS needs an administrator to
+  replace the app, the row offers **Install…** instead, which opens the updater's
+  own window; that window never appears by itself. The **Automatically Install
+  Updates** switch (Settings → General, on by default) turns scheduled checking off.
 - Strict Swift build, test, concurrency, lint, ast-grep rule and duplicate-code checks.
 
 ## Requirements

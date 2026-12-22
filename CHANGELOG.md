@@ -5,6 +5,24 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.43.6] - 2026-12-22
+
+### Fixed
+
+- Let an update that needs an administrator be installed from the menu (#306)
+
+## [0.43.5] - 2026-12-22
+
+### Fixed
+
+- Keep the keyboard working when Accessibility is switched off for Slovo (#312)
+
+## [0.43.4] - 2026-12-22
+
+### Fixed
+
+- Insert the dictated text on Dvorak and Turkish F keyboards (#309)
+
 ## [0.43.3] - 2026-12-22
 
 ### Fixed

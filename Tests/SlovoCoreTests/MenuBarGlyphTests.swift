@@ -19,15 +19,19 @@ struct MenuBarGlyphTests {
         #expect(MenuBarGlyph.forState(.processing) == "\u{2C04}")
     }
 
-    /// The update-ready Nash Ⱀ (U+2C10) replaces the Slovo Ⱄ idle glyph while a
-    /// downloaded update awaits Restart — and only there; it must be distinct
-    /// from every other glyph in the family.
-    /// Stated sensitivity: wrong codepoint (e.g. reuse Ⱄ or Onu), ignoring the
-    /// flag (always Ⱄ or always Ⱀ) → RED.
+    /// The update-ready Nash Ⱀ (U+2C10) replaces the Slovo Ⱄ idle glyph while an
+    /// update awaits the user's Restart or Install… — and only there; it must be
+    /// distinct from every other glyph in the family.
+    /// Stated sensitivity: wrong codepoint (e.g. reuse Ⱄ or Onu), or the wrong
+    /// glyph for any one state → RED.
     @Test
     func idleGlyphProjectsUpdateReadiness() {
-        #expect(MenuBarGlyph.idleGlyph(isUpdateReady: true) == "\u{2C10}")
-        #expect(MenuBarGlyph.idleGlyph(isUpdateReady: false) == "\u{2C14}")
+        for indication in [UpdateIndication.ready(version: "1.2.3"), .needsInstaller(version: "1.2.3")] {
+            #expect(MenuBarGlyph.idleGlyph(for: indication) == "\u{2C10}", "\(indication)")
+        }
+        for indication in [UpdateIndication.idle, .checking, .downloading(version: "1.2.3"), .checkFailed] {
+            #expect(MenuBarGlyph.idleGlyph(for: indication) == "\u{2C14}", "\(indication)")
+        }
 
         let family: Set<Character> = [
             MenuBarGlyph.forState(.idle),

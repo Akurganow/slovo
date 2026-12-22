@@ -91,8 +91,8 @@ struct UpdateIndicationTests {
         #expect(UpdateIndication.ready(version: "0.14.0").applying(.downloaded(version: "0.15.0")) == .ready(version: "0.15.0"))
     }
 
-    /// Launch-resume: an ALREADY-downloaded update reported with no `downloadStarted`
-    /// seen this run — idle jumps straight to ready.
+    /// An update reported as downloaded with no `downloadStarted` seen before it: idle
+    /// jumps straight to ready.
     /// Stated sensitivity: gate the ready mapping on a prior `.downloading` (or keep the
     /// identity mapping) → stays `.idle` → RED.
     @Test
@@ -128,12 +128,10 @@ struct UpdateIndicationTests {
         #expect(UpdateIndication.ready(version: "0.14.0").applying(.notFound) == .ready(version: "0.14.0"))
     }
 
-    /// The GUARANTEED terminal: Sparkle's `didFinishUpdateCycle` fires at the end of
-    /// EVERY check, so a Checking… state can never stick — even on the
-    /// found-but-download-didn't-start path where `notFound` never fires.
+    /// The end of a check cycle returns "Checking…" to idle, whichever callbacks came
+    /// before it.
     /// Stated sensitivity: drop the `checkFinished → .idle` arm (identity keeps
-    /// `.checking`) → Checking… sticks forever after such a check → RED (the stuck-state
-    /// mutant).
+    /// `.checking`) → "Checking…" sticks after a check that reported nothing else → RED.
     @Test
     func checkFinishedFromCheckingReturnsToIdle() {
         #expect(UpdateIndication.checking.applying(.checkFinished) == .idle)
@@ -181,6 +179,45 @@ struct UpdateIndicationTests {
         #expect(UpdateIndication.idle.applying(.notFound) == .idle)
         #expect(UpdateIndication.idle.applying(.checkFinished) == .idle)
         #expect(UpdateIndication.idle.applying(.found) == .idle)
+    }
+
+    // MARK: an update only Sparkle's window can install
+
+    /// Sparkle hands over the showing of an update: the row names it, whatever it
+    /// showed before, with the EVENT's version.
+    /// Stated sensitivity: map `installerNeeded` to identity → the row sticks on
+    /// "Downloading v…" for good → RED.
+    @Test
+    func installerNeededShowsTheWaitingUpdateFromEveryState() {
+        let states: [UpdateIndication] = [
+            .idle, .checking, .downloading(version: "0.14.0"), .ready(version: "0.14.0"),
+            .needsInstaller(version: "0.14.0"), .checkFailed,
+        ]
+        for state in states {
+            #expect(state.applying(.installerNeeded(version: "0.15.0")) == .needsInstaller(version: "0.15.0"), "\(state)")
+        }
+    }
+
+    /// The user closes Sparkle's window, which ends the session: the row offers a
+    /// check again.
+    /// Stated sensitivity: keep `.needsInstaller` on a terminal event, as `.ready` is
+    /// kept → the row offers an installer Sparkle no longer holds → RED.
+    @Test
+    func endedSessionReturnsNeedsInstallerToIdle() {
+        #expect(UpdateIndication.needsInstaller(version: "0.14.0").applying(.checkFinished) == .idle)
+        #expect(UpdateIndication.needsInstaller(version: "0.14.0").applying(.aborted) == .idle)
+        #expect(UpdateIndication.needsInstaller(version: "0.14.0").applying(.notFound) == .idle)
+    }
+
+    /// The installation goes on, fails, or a check starts beside the waiting update.
+    /// Stated sensitivity: keep `.needsInstaller` on `failed` or `downloaded`, or map
+    /// `checkStarted` to `.checking` → RED.
+    @Test
+    func needsInstallerFollowsTheRestOfTheCycle() {
+        let waiting = UpdateIndication.needsInstaller(version: "0.14.0")
+        #expect(waiting.applying(.failed) == .checkFailed)
+        #expect(waiting.applying(.downloaded(version: "0.15.0")) == .ready(version: "0.15.0"))
+        #expect(waiting.applying(.checkStarted) == waiting)
     }
 
     // MARK: failed check or download

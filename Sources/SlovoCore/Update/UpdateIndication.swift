@@ -2,8 +2,9 @@
 /// owned by `SlovoCore` so the whole check → download → ready lifecycle is
 /// unit-testable without the Sparkle updater. The row is never hidden: `idle` shows
 /// an actionable "Check for Updates…" line, `checking` a transient "Checking…",
-/// the download/ready states the silent-update progress, and `checkFailed` the
-/// failure of the last check or download.
+/// the download/ready states the silent-update progress, `needsInstaller` an update
+/// that waits for Sparkle's own window, and `checkFailed` the failure of the last
+/// check, download or installation from that window.
 public enum UpdateIndication: Equatable, Sendable {
     /// No check in flight and no update staged: the row offers a manual check.
     case idle
@@ -15,7 +16,11 @@ public enum UpdateIndication: Equatable, Sendable {
     /// A downloaded update is validated and ready to install; the argument is
     /// that version.
     case ready(version: String)
-    /// The last check or download failed; the row says so until the next check starts.
+    /// An update waits that only Sparkle's own window can install, such as one for
+    /// which macOS needs an administrator; the argument is that version.
+    case needsInstaller(version: String)
+    /// The last check, download or installation from Sparkle's window failed; the row
+    /// says so until the next check starts.
     case checkFailed
 
     /// The next indication state after an updater event, keeping the whole
@@ -25,8 +30,10 @@ public enum UpdateIndication: Equatable, Sendable {
     /// Total over every (state, event) pair (house idiom: `DictationFsm`).
     /// `downloadStarted` and `downloaded` carry the EVENT's version, never the
     /// current state's, so the indication always names what the updater reported.
-    /// A downloaded/ready update NEVER regresses to a check or idle row — only a
-    /// fresh `downloadStarted` moves it on.
+    /// A `ready` update NEVER regresses to a check or idle row — only a fresh
+    /// `downloadStarted` or an `installerNeeded` moves it on. `needsInstaller` lasts
+    /// as long as Sparkle's session: its end returns the row to idle, or to
+    /// `checkFailed` after an error.
     public func applying(_ event: UpdaterEvent) -> UpdateIndication {
         switch event {
         case .checkStarted:
@@ -34,7 +41,7 @@ public enum UpdateIndication: Equatable, Sendable {
             // a staged update (a background re-check must not hide the Restart row) nor
             // an in-flight download.
             switch self {
-            case .ready, .downloading:
+            case .ready, .downloading, .needsInstaller:
                 return self
             case .idle, .checking, .checkFailed:
                 return .checking
@@ -47,30 +54,31 @@ public enum UpdateIndication: Equatable, Sendable {
         case .downloadStarted(let version):
             return .downloading(version: version)
         case .downloaded(let version):
-            // The event names what was downloaded, so a validated update is ready even
-            // straight from idle/checking: a launch-resume of an already-fetched update
-            // this run never saw start downloading.
+            // The event names what was downloaded, so a validated update is ready from
+            // any state.
             return .ready(version: version)
+        case .installerNeeded(let version):
+            return .needsInstaller(version: version)
         case .notFound:
             // A check found no update: back to the idle "Check for Updates…" row, but
             // never regress a staged update, an in-flight download or a failure.
             switch self {
             case .ready, .downloading, .checkFailed:
                 return self
-            case .idle, .checking:
+            case .idle, .checking, .needsInstaller:
                 return .idle
             }
         case .checkFinished:
-            // Sparkle's GUARANTEED terminal (didFinishUpdateCycle): a Checking… state
-            // can never stick — the end of ANY check cycle drops it to idle. This is the
-            // stuck-state backstop even on the found-but-download-didn't-start path where
-            // notFound never fires. Downloading/ready are mid/post-download states the
+            // The cycle is over: no check runs, and Sparkle no longer holds an update
+            // for its window. Downloading/ready are mid/post-download states the
             // finished CHECK must not disturb, and it must not erase a recorded failure;
             // idle stays idle.
-            if case .checking = self {
+            switch self {
+            case .checking, .needsInstaller:
                 return .idle
+            case .idle, .downloading, .ready, .checkFailed:
+                return self
             }
-            return self
         case .aborted:
             // A downloaded update never regresses — a failed immediate install from
             // `ready` keeps the Restart row for another try. A stop without a failure
@@ -78,7 +86,7 @@ public enum UpdateIndication: Equatable, Sendable {
             switch self {
             case .ready, .checkFailed:
                 return self
-            case .idle, .checking, .downloading:
+            case .idle, .checking, .downloading, .needsInstaller:
                 return .idle
             }
         case .failed:
@@ -107,15 +115,17 @@ public enum UpdaterEvent: Sendable {
     /// A newer version finished downloading and validating; the argument is that
     /// version.
     case downloaded(version: String)
+    /// Sparkle holds an update it cannot install silently and leaves showing it to
+    /// the app; the argument is that version.
+    case installerNeeded(version: String)
     /// A check finished finding no newer version (Sparkle's `updaterDidNotFindUpdate`).
     case notFound
-    /// A check cycle finished — Sparkle's GUARANTEED terminal `didFinishUpdateCycle`,
-    /// fired at the end of every check regardless of outcome. The backstop that keeps
-    /// `checking` from sticking.
+    /// A check cycle finished, whatever its outcome (Sparkle's `didFinishUpdateCycle`).
+    /// `UpdaterCoordinator` says when Sparkle skips it.
     case checkFinished
     /// The check or the download stopped without a failure, such as Sparkle's no-update
     /// abort or a cancelled download.
     case aborted
-    /// A check or a download failed.
+    /// A check, a download or an installation failed.
     case failed
 }
