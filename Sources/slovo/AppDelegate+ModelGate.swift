@@ -9,7 +9,7 @@ import SlovoCore
 extension AppDelegate {
     func prepareModelGate(for live: AppComposition.Live) {
         modelGate = .loading
-        store.update { $0.statusLine = .message(.preparingSpeechModel) }
+        store.update { $0.statusLine = .preparingSpeechModel }
         Task { @MainActor [weak self] in
             guard (try? await live.modelWarmUp.value) != nil, let self else { return }
             // Only the composition now wired may open its gate. Compositions share

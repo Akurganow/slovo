@@ -5,6 +5,30 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.44.0] - 2026-12-22
+
+### Added
+
+- Remove the experimental vocabulary bias (#318)
+
+## [0.43.9] - 2026-12-22
+
+### Fixed
+
+- Offer a new check when a downloaded update fails to install (#317)
+
+## [0.43.8] - 2026-12-22
+
+### Fixed
+
+- Keep dictated text off the clipboard of your other devices (#314)
+
+## [0.43.7] - 2026-12-22
+
+### Fixed
+
+- Handle a failed cleanup in one place and drop unused cleanup settings code (#315)
+
 ## [0.43.6] - 2026-12-22
 
 ### Fixed

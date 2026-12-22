@@ -12,7 +12,6 @@ struct StatusLineTests {
     @Test
     func messagesKeepTheirTitles() {
         let titles: [(StatusMessage, String)] = [
-            (.preparingSpeechModel, "Preparing Speech Model"),
             (.cleanupUnavailableInsertedAsSpoken, "Inserted as Spoken"),
             (.accessibilityDenied, "Keyboard Control Denied"),
             (.transcriptionFailed, "Transcription Failed"),
@@ -55,11 +54,13 @@ struct StatusLineTests {
         #expect(!StatusLine.processing.isPersistentNotice)
     }
 
-    /// The two progress words the row shows while a dictation runs. With
-    /// `messagesKeepTheirTitles` it pins every non-idle line exactly.
-    /// Stated sensitivity: add a "Status: " prefix, or change either word → RED.
+    /// The progress words the row shows while the speech model loads and while a
+    /// dictation runs. With `messagesKeepTheirTitles` it pins every non-idle line
+    /// exactly.
+    /// Stated sensitivity: add a "Status: " prefix, or change any of them → RED.
     @Test
     func progressWordsKeepTheirCopy() {
+        #expect(StatusLine.preparingSpeechModel.text(idleTrigger: .fn) == "Preparing Speech Model")
         #expect(StatusLine.recording.text(idleTrigger: .fn) == "Recording")
         #expect(StatusLine.processing.text(idleTrigger: .fn) == "Processing")
     }

@@ -80,7 +80,7 @@ struct OrchestratorTranslateTests {
     }
 
     /// A failing cleaner in TRANSLATE mode must degrade exactly like plain mode: the
-    /// RAW transcript is inserted and the existing sad-to-fail status is surfaced —
+    /// RAW transcript is inserted and the existing "Inserted as Spoken" notice is surfaced —
     /// no new status, no swallowed failure, no empty insertion.
     /// Stated sensitivity: if the translate path swallowed the cleanup failure or
     /// inserted nothing → the raw-injection assert reddens; if it emitted a different
@@ -103,6 +103,6 @@ struct OrchestratorTranslateTests {
         #expect(injector.calls.last == "hi",
                 "a failing cleaner in translate mode must still degrade to the RAW transcript; got \(String(describing: injector.calls.last))")
         #expect(reported.withLock { $0 }.contains(.cleanupUnavailableInsertedAsSpoken),
-                "the existing sad-to-fail status must surface in translate mode; got \(reported.withLock { $0 })")
+                "the existing Inserted as Spoken notice must surface in translate mode; got \(reported.withLock { $0 })")
     }
 }

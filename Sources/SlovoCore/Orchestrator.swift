@@ -54,10 +54,8 @@ public struct Dependencies: Sendable {
     }
 
     public func reportStatus(_ status: StatusMessage) {
-        if status.isFailureNotice {
-            cueController.enqueue(.error)
-            Self.diagnosticLog.info("cue.error reason=\(status.logToken, privacy: .public)")
-        }
+        cueController.enqueue(.error)
+        Self.diagnosticLog.info("cue.error reason=\(status.logToken, privacy: .public)")
         statusReporter(status)
         log.event("status.\(status)")
     }

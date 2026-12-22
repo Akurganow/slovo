@@ -1,7 +1,7 @@
 import AppKit
 
 public extension MenuBarGlyph {
-    /// Renders `glyph` as a menu-bar status image tinted for `tint`.
+    /// Renders `glyph` as a menu-bar status image in its tint (`tint(for:)`).
     ///
     /// The error tint is a NON-template red image: `NSStatusBarButton` paints
     /// template images in the system menu-bar color and ignores `contentTintColor`,
@@ -10,11 +10,11 @@ public extension MenuBarGlyph {
     ///
     /// Returns `nil` when the Glagolitic font is unavailable, so the caller can
     /// fall back to a system symbol.
-    static func image(for glyph: Character, tint: MenuBarGlyphTint) -> NSImage? {
+    static func image(for glyph: Character) -> NSImage? {
         guard let font = NSFont(name: "NotoSansGlagolitic-Regular", size: 16) else {
             return nil
         }
-        let style = renderingStyle(for: tint)
+        let style = renderingStyle(for: tint(for: glyph))
         let text = NSAttributedString(
             string: String(glyph),
             attributes: [

@@ -18,19 +18,6 @@ struct DictationFailureSoundCueTests {
         .outputRestoreFailed,
     ]
 
-    /// Sensitivity: excluding any dictation failure suppresses its red glyph and
-    /// Error cue; classifying model preparation produces a false alarm → RED.
-    @Test
-    func everyDictationFailureButNotModelPreparationIsClassified() {
-        for status in Self.failureStatuses {
-            #expect(status.isFailureNotice, "\(status) must drive the shared failure presentation")
-            #expect(MenuBarGlyph.forStatus(status) == MenuBarGlyph.failureGlyph,
-                    "\(status) must use the shared red failure glyph")
-            #expect(MenuBarGlyph.tint(forStatus: status) == .error, "\(status) must paint the failure glyph red")
-        }
-        #expect(!StatusMessage.preparingSpeechModel.isFailureNotice)
-    }
-
     /// Sensitivity: wiring Error outside the shared status funnel either misses
     /// cleanup fallback or duplicates a cue; changing the forwarded status breaks
     /// the same-event assertion.
@@ -49,16 +36,6 @@ struct DictationFailureSoundCueTests {
             #expect(reported.withLock { $0 } == [status], "the glyph/status surface must receive the same event")
             #expect(cues.playedCues == [.error], "\(status) must enqueue exactly one Error cue")
         }
-    }
-
-    /// Sensitivity: treating preparation as failure enqueues Error; a controller
-    /// call outside the status classification also makes this red.
-    @Test
-    func modelPreparationDoesNotQueueError() {
-        let cues = FakeDictationCueController()
-        cues.beginSession()
-        Self.dependencies(cues: cues).reportStatus(.preparingSpeechModel)
-        #expect(cues.playedCues.isEmpty)
     }
 
     private static func dependencies(

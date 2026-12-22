@@ -126,6 +126,17 @@ public extension AppState {
     var statusLineText: String {
         statusLine.text(idleTrigger: config.trigger)
     }
+
+    /// The first row of the menu in use, which is also the status item's value for
+    /// VoiceOver: the status line, or a setup menu's title. The hold hint would be
+    /// false behind a setup menu, since no key is listened to there.
+    var menuTitle: String {
+        switch menuMode {
+        case .dictation: statusLineText
+        case .onboarding: "Slovo Setup Required"
+        case .hotkeyRecovery: "Slovo Hotkey Setup Required"
+        }
+    }
 }
 
 /// The values the dictation menu is built from. The menu rebuilds
@@ -161,9 +172,9 @@ public enum SettingsPaneID: String, CaseIterable, Sendable {
     case general, cleanup, vocabulary, about
 }
 
-/// What a menu build depends on. The status, fn and update rows, the mute item's
-/// availability and the Microphone submenu are not in it: their listeners update
-/// them in place, so a change to one never rebuilds the menu.
+/// What a menu build depends on. The status, keyboard control request, fn and update
+/// rows, the mute item's availability and the Microphone submenu are not in it: their
+/// listeners update them in place, so a change to one never rebuilds the menu.
 public struct MenuStructure: Equatable, Sendable {
     public let mode: MenuMode
     public let input: DictationMenuInput

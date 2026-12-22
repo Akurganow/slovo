@@ -1,23 +1,25 @@
-/// One top-level entry in the status-menu dropdown, AppKit-free so the item order
-/// and the dynamic status line are unit-testable. The app target renders each case
-/// into an `NSMenuItem`.
+/// One row of the status-menu dropdown, AppKit-free so the row order is
+/// unit-testable. The app target renders each case into one `NSMenuItem`.
 public enum DictationMenuItem: Equatable, Sendable {
-    /// The disabled live status line. When idle it carries the push-to-talk hint
-    /// ("Hold <key> to talk") — the hint IS the idle status, so a separate "Idle"
-    /// row would add nothing; non-idle states retitle the same row at runtime
-    /// (e.g. "Recording").
-    case status(String)
-    /// A disabled informational line warning that macOS also claims the fn key, so
-    /// the user can see why an fn hold misbehaves; the argument is the remedy text.
-    case fnConflictNotice(String)
+    /// The disabled live status line (`StatusLine`). When idle it carries the
+    /// push-to-talk hint ("Hold <key> to talk") — the hint IS the idle status, so a
+    /// separate "Idle" row would add nothing.
+    case status
     /// The request for keyboard control: asks macOS for the permission, or opens its
-    /// list in System Settings. Placed under the status line while that line says the
+    /// list in System Settings. Shown only while the status line above it says the
     /// permission is denied.
     case keyboardControlRequest
+    /// A disabled informational line warning that macOS also claims the fn key, so
+    /// the user can see why an fn hold misbehaves. In the menu only while fn holds a
+    /// key role, since no other key can collide; shown only while macOS claims the key.
+    case fnConflictNotice
     /// The disabled second idle line, naming what the translate key does. It is its
     /// own case rather than more text on `status`: that row is retitled at runtime
-    /// ("Recording"), which would wipe a shared line.
+    /// ("Recording"), which would wipe a shared line. In the menu only while cleanup is
+    /// on, since no hold can translate without it.
     case translateHint(String)
+    /// The updater's row (`UpdateRow`).
+    case update
     case separator
     /// The Cleanup Model submenu; `selectedModelId` is the currently selected model
     /// id so the builder can check the right catalog row. `enabled` is false whenever
@@ -61,80 +63,37 @@ public enum DictationMenuItem: Equatable, Sendable {
     case about
 }
 
-/// The cleanup values that shape one menu build. Grouping them keeps the model's
-/// boundary data-driven as new independent audio switches are added.
-public struct DictationMenuCleanupConfiguration: Equatable, Sendable {
-    public let selectedModelId: String
-    public let translationLanguage: String
-    public let availability: CleanupAvailability
-
-    public init(
-        selectedModelId: String,
-        translationLanguage: String,
-        availability: CleanupAvailability
-    ) {
-        self.selectedModelId = selectedModelId
-        self.translationLanguage = translationLanguage
-        self.availability = availability
-    }
-}
-
-/// The header rows that follow live state rather than configuration: the status
-/// line the user is looking at, whether macOS also claims the fn key, and whether
-/// the line offers the keyboard control request. One value keeps `items` at five
-/// parameters.
-public struct DictationMenuRows: Equatable, Sendable {
-    public let statusLine: String
-    public let isFnKeySystemAssigned: Bool
-    public let offersKeyboardControlRequest: Bool
-
-    public init(statusLine: String, isFnKeySystemAssigned: Bool, offersKeyboardControlRequest: Bool) {
-        self.statusLine = statusLine
-        self.isFnKeySystemAssigned = isFnKeySystemAssigned
-        self.offersKeyboardControlRequest = offersKeyboardControlRequest
-    }
-}
-
 /// Builds the ordered dropdown model from the current configuration.
 public enum DictationMenu {
-    /// The dropdown's top-level items in display order, grouped by role so each part
-    /// reads where it is expected: the header (the status line, then the keyboard
-    /// control request and the fn conflict notice when each applies), then the untitled cleanup block (see
+    /// The dropdown's rows in display order, one item per row, grouped by role so each
+    /// part reads where it is expected: the header, then the untitled cleanup block (see
     /// `cleanupBlock`), the vocabulary block (Add Vocabulary, the Microphone submenu,
-    /// then the availability-independent Mute and Sound Cues switches), and the bottom section
-    /// holding Settings, then About, then Quit — each group fenced by a separator.
-    /// The status row is seeded with `rows.statusLine`, the line the app shows now,
-    /// so a rebuild keeps it.
-    public static func items(
-        hotkeys: HotkeyConfiguration,
-        cleanup: DictationMenuCleanupConfiguration,
-        mutesSystemAudioWhileDictating: Bool,
-        playsDictationSoundCues: Bool,
-        rows: DictationMenuRows
-    ) -> [DictationMenuItem] {
-        let notices = keyboardControlRequest(offered: rows.offersKeyboardControlRequest)
-            + fnConflictNotice(hotkeys: hotkeys, isFnKeySystemAssigned: rows.isFnKeySystemAssigned)
-        let header: [DictationMenuItem] = [.status(rows.statusLine)] + notices + [
-            .translateHint(translateHintLine(hotkeys: hotkeys)),
-        ]
-        let rest: [DictationMenuItem] = [
-            .separator,
-        ] + cleanupBlock(
-            selectedModelId: cleanup.selectedModelId,
-            translationLanguage: cleanup.translationLanguage,
-            availability: cleanup.availability
-        ) + [
+    /// then the availability-independent Mute and Sound Cues switches), and the bottom
+    /// section holding Settings, then About, then Quit — each group fenced by a
+    /// separator. What a row that follows live state shows is its renderer's, in the
+    /// app shell.
+    public static func items(_ input: DictationMenuInput) -> [DictationMenuItem] {
+        header(input) + [.separator] + cleanupBlock(input) + [
             .separator,
             .addVocabulary,
             .microphone,
-            .muteWhileDictating(isOn: mutesSystemAudioWhileDictating),
-            .soundCues(isOn: playsDictationSoundCues),
+            .muteWhileDictating(isOn: input.mutesSystemAudioWhileDictating),
+            .soundCues(isOn: input.playsDictationSoundCues),
             .separator,
             .settings,
             .about,
             .quit,
         ]
-        return header + rest
+    }
+
+    /// The request and the fn notice sit under the status line they explain, and the
+    /// update row comes last, so the two key hints stay adjacent.
+    private static func header(_ input: DictationMenuInput) -> [DictationMenuItem] {
+        let hotkeys = input.hotkeyConfiguration
+        return [.status, .keyboardControlRequest]
+            + (hotkeys.usesFnKey ? [.fnConflictNotice] : [])
+            + (input.cleanupAvailability.isOn ? [.translateHint(translateHintLine(hotkeys: hotkeys))] : [])
+            + [.update]
     }
 
     /// The idle status line — the push-to-talk hint doubling as the "ready" word.
@@ -156,28 +115,9 @@ public enum DictationMenu {
     }
 
     /// Names the collision and the one setting that resolves it, so the user can act
-    /// without hunting through System Settings. Public because the renderer builds
-    /// the notice row up front and re-shows it as the system setting changes, so it
-    /// needs the text even on a build where the notice starts out absent.
+    /// without hunting through System Settings.
     public static let fnConflictRemedy =
         "fn also triggers a macOS action — set “Press 🌐 key to” to “Do Nothing” in System Settings ▸ Keyboard"
-
-    private static func keyboardControlRequest(offered: Bool) -> [DictationMenuItem] {
-        offered ? [.keyboardControlRequest] : []
-    }
-
-    /// The header's conflict warning, present only when an fn hold — in either role —
-    /// meets a macOS assignment of the same key, the case where the hold fires the
-    /// system action instead of dictating. With fn bound to neither key that
-    /// assignment is harmless, so the menu never warns about a conflict the user does
-    /// not have.
-    private static func fnConflictNotice(
-        hotkeys: HotkeyConfiguration,
-        isFnKeySystemAssigned: Bool
-    ) -> [DictationMenuItem] {
-        guard hotkeys.usesFnKey, isFnKeySystemAssigned else { return [] }
-        return [.fnConflictNotice(fnConflictRemedy)]
-    }
 
     /// The untitled, separator-delimited cleanup block. With a key present it holds
     /// the three cleanup controls in top-down order — the on/off switch, the model
@@ -187,19 +127,16 @@ public enum DictationMenu {
     /// cleanup is on). With no key there is nothing to configure, so the whole block
     /// collapses to the single add-key affordance — the switch, model, and translate
     /// items are omitted, not shown disabled.
-    private static func cleanupBlock(
-        selectedModelId: String,
-        translationLanguage: String,
-        availability: CleanupAvailability
-    ) -> [DictationMenuItem] {
-        switch availability {
+    private static func cleanupBlock(_ input: DictationMenuInput) -> [DictationMenuItem] {
+        let isOn = input.cleanupAvailability.isOn
+        switch input.cleanupAvailability {
         case .offNoKey:
             return [.addOpenRouterKey]
         case .on, .offByChoice:
             return [
-                .cleanupToggle(isOn: availability.isOn),
-                .cleanupModel(selectedModelId: selectedModelId, enabled: availability.isOn),
-                .translationLanguage(selected: translationLanguage, enabled: availability.isOn),
+                .cleanupToggle(isOn: isOn),
+                .cleanupModel(selectedModelId: input.cleanupModelSelection.effective, enabled: isOn),
+                .translationLanguage(selected: input.translationTargetLanguage.rawValue, enabled: isOn),
             ]
         }
     }
