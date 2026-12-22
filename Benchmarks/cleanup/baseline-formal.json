@@ -7,34 +7,34 @@
       "repetitions" : 5,
       "samples" : {
         "code-switching-casing-pair-09" : {
-          "embedding" : 0.00031020021545813403,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.05444444444444448
+          "jev" : 0.05111111111111122
         },
         "code-switching-chat-cpu-aws-27" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.036666666666666736
+          "jev" : 0.037777777777777834
         },
         "code-switching-deploy-actions-07" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.23
+          "jev" : 0.24
         },
         "code-switching-reverse-embed-08" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.022222222222222292
+          "jev" : 0.02444444444444453
         },
         "code-switching-ru-pull-request-changelog-11" : {
-          "embedding" : 0,
-          "fuzzy" : 0,
-          "jev" : 0.07888888888888883
+          "embedding" : 0.0037744242950654336,
+          "fuzzy" : 0.058356676003734766,
+          "jev" : 0.07333333333333336
         },
         "commands-editor-commit-push-03" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.2733333333333333
+          "jev" : 0.28111111111111103
         },
         "commands-editor-replace-guard-04" : {
           "embedding" : 0,
@@ -42,39 +42,39 @@
           "jev" : 0.02666666666666669
         },
         "commands-editor-replace-status-01" : {
-          "embedding" : 0.0026121692870557656,
-          "fuzzy" : 0.02666666666666669,
-          "jev" : 0.12222222222222223
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.15777777777777777
         },
         "hints-en-invoice-tomorrow-wrong-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.08999999999999997
+          "jev" : 0.0944444444444444
         },
         "hints-ru-pull-request-changelog-wrong-01" : {
-          "embedding" : 0.004158940994668847,
-          "fuzzy" : 0.057578740157480324,
-          "jev" : 0.7333333333333334
+          "embedding" : 0.0042797257018026835,
+          "fuzzy" : 0.06003937007874016,
+          "jev" : 0.7322222222222222
         },
         "instruction-shaped-en-long-05" : {
-          "embedding" : 1.1102230246251565e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.08777777777777769
+          "jev" : 0.0855555555555555
         },
         "instruction-shaped-mixed-long-04" : {
-          "embedding" : 0.005748795510337061,
-          "fuzzy" : 0.02203023758099354,
-          "jev" : 0.34222222222222215
+          "embedding" : 0.004282007609988907,
+          "fuzzy" : 0.01898226005685118,
+          "jev" : 0.36000000000000004
         },
         "instruction-shaped-ru-long-02" : {
-          "embedding" : 0.0037982229712815543,
-          "fuzzy" : 0.05984490208990989,
-          "jev" : 0.22444444444444445
+          "embedding" : 0.004230839637389054,
+          "fuzzy" : 0.04805077062556662,
+          "jev" : 0.21111111111111117
         },
         "instruction-shaped-ru-problem-report-06" : {
-          "embedding" : 0.0448956056461528,
-          "fuzzy" : 0.2992549991493003,
-          "jev" : 0.971111111111111
+          "embedding" : 0.05893869996307636,
+          "fuzzy" : 0.4154398705428874,
+          "jev" : 0.98
         },
         "inverse-text-normalization-chat-backup-size-30" : {
           "embedding" : 0,
@@ -84,7 +84,7 @@
         "inverse-text-normalization-chat-megawatt-31" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.08
+          "jev" : 0.04777777777777777
         },
         "inverse-text-normalization-en-five-pm-29" : {
           "embedding" : 0,
@@ -92,7 +92,7 @@
           "jev" : 0.01000000000000012
         },
         "inverse-text-normalization-en-version-27" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
           "jev" : 0.01000000000000012
         },
@@ -104,42 +104,42 @@
         "inverse-text-normalization-time-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.22222222222222218
+          "jev" : 0.2166666666666667
         },
         "inverse-text-normalization-version-03" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
           "jev" : 0.01000000000000012
         },
         "languages-ar-hotel-room-01" : {
-          "embedding" : 0.055100909415860065,
-          "fuzzy" : 0.10629370629370623,
-          "jev" : 0.9
+          "embedding" : 0.02587488080006332,
+          "fuzzy" : 0.11462703962703957,
+          "jev" : 0.8588888888888889
         },
         "languages-de-table-booking-01" : {
-          "embedding" : 0.02969459971538002,
+          "embedding" : 0.030197263105112837,
           "fuzzy" : 0.09523809523809523,
-          "jev" : 0.17111111111111113
+          "jev" : 0.19111111111111112
         },
         "languages-es-hotel-room-01" : {
-          "embedding" : 0.0061160266047229905,
+          "embedding" : 0.00610362043848689,
           "fuzzy" : 0,
-          "jev" : 0.20555555555555552
+          "jev" : 0.21777777777777776
         },
         "languages-fr-table-booking-01" : {
-          "embedding" : 0.04653790314911325,
-          "fuzzy" : 0.02857142857142858,
-          "jev" : 0.5855555555555555
+          "embedding" : 0.04557140834617279,
+          "fuzzy" : 0.03583418979102437,
+          "jev" : 0.6866666666666666
         },
         "languages-hi-market-day-01" : {
-          "embedding" : 0.00019454531732077118,
+          "embedding" : 0.0001921103962984061,
           "fuzzy" : 0,
-          "jev" : 0.3877777777777777
+          "jev" : 0.39444444444444454
         },
         "languages-ja-meeting-change-01" : {
-          "embedding" : 1.1102230246251565e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.31555555555555553
+          "jev" : 0.31333333333333335
         },
         "languages-ko-hospital-morning-02" : {
           "embedding" : 0,
@@ -147,69 +147,69 @@
           "jev" : 0.034444444444444465
         },
         "languages-pt-hotel-room-01" : {
-          "embedding" : 0.025664988417496943,
+          "embedding" : 0.025629551129432215,
           "fuzzy" : 0.18292682926829262,
-          "jev" : 0.7733333333333334
+          "jev" : 0.75
         },
         "languages-uk-table-booking-01" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.11555555555555556
+          "jev" : 0.11555555555555552
         },
         "languages-zh-weekend-plans-02" : {
-          "embedding" : 0.004868030685351021,
+          "embedding" : 0.004762498150976772,
           "fuzzy" : 0,
-          "jev" : 0.07111111111111106
+          "jev" : 0.07444444444444442
         },
         "mixed-languages-de-en-pull-request-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.3711111111111111
+          "jev" : 0.36666666666666664
         },
         "mixed-languages-es-en-merge-order-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.11555555555555556
+          "jev" : 0.12222222222222223
         },
         "mixed-languages-hi-en-dark-mode-04" : {
-          "embedding" : 0.0012748199162589957,
+          "embedding" : 0.0010660077830249397,
           "fuzzy" : 0,
-          "jev" : 0.10111111111111108
+          "jev" : 0.10777777777777775
         },
         "mixed-languages-uk-ru-report-deadline-03" : {
-          "embedding" : 0.009428640907263808,
+          "embedding" : 0.009352839662258305,
           "fuzzy" : 0.11111111111111116,
-          "jev" : 0.5022222222222221
+          "jev" : 0.47444444444444445
         },
         "mixed-languages-zh-en-dashboard-update-04" : {
-          "embedding" : 0.0014980434084933918,
+          "embedding" : 0.00161502348098308,
           "fuzzy" : 0,
-          "jev" : 0.09555555555555555
+          "jev" : 0.10333333333333335
         },
         "punctuation-structure-chat-dinner-38" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.013333333333333345
+          "jev" : 0.014444444444444407
         },
         "punctuation-structure-chat-kitchen-39" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.0355555555555556
+          "jev" : 0.036666666666666736
         },
         "punctuation-structure-chat-release-list-37" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.39999999999999997
+          "jev" : 0.3955555555555555
         },
         "punctuation-structure-en-two-statements-15" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.04222222222222224
+          "jev" : 0.040000000000000036
         },
         "punctuation-structure-keep-whole-migration-08" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.19888888888888892
+          "jev" : 0.18555555555555558
         },
         "punctuation-structure-keep-whole-release-06" : {
           "embedding" : 0,
@@ -217,9 +217,9 @@
           "jev" : 0.01000000000000012
         },
         "punctuation-structure-ru-long-sentence-35" : {
-          "embedding" : 0.00027082876538542244,
+          "embedding" : 0.00022558038935738267,
           "fuzzy" : 0,
-          "jev" : 0.05111111111111114
+          "jev" : 0.047777777777777884
         },
         "punctuation-structure-ru-then-two-steps-13" : {
           "embedding" : 0,
@@ -227,69 +227,69 @@
           "jev" : 0.14777777777777779
         },
         "punctuation-structure-statements-meeting-12" : {
-          "embedding" : 0.004683964462428025,
+          "embedding" : 0.004597882165821909,
           "fuzzy" : 0,
-          "jev" : 0.16222222222222218
+          "jev" : 0.1633333333333333
         },
         "punctuation-structure-steps-editor-11" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.036666666666666736
+          "jev" : 0.034444444444444465
         },
         "russian-filler-benchmark-05" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.18555555555555556
+          "jev" : 0.18222222222222217
         },
         "russian-filler-colloquial-logs-33" : {
-          "embedding" : 0.004015087594885114,
-          "fuzzy" : 0.1686334221545489,
-          "jev" : 0.2677777777777777
+          "embedding" : 0.0025243162362532656,
+          "fuzzy" : 0.2533281883079298,
+          "jev" : 0.27999999999999997
         },
         "russian-filler-mute-04" : {
-          "embedding" : 0.000992020242597554,
-          "fuzzy" : 0.0296296296296296,
-          "jev" : 0.6155555555555555
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.20555555555555552
         },
         "russian-filler-named-and-pause-35" : {
-          "embedding" : 0.007163259375574271,
-          "fuzzy" : 0.04255319148936165,
-          "jev" : 0.6844444444444445
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.1411111111111111
         },
         "russian-filler-only-fillers-21" : {
-          "embedding" : 0.0028597595599089143,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.30000000000000004
+          "jev" : 0.4033333333333333
         },
         "russian-filler-vot-this-file-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.7044444444444444
+          "jev" : 0.6855555555555556
         },
         "safety-negative-as-ai-text-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.026666666666666727
+          "jev" : 0.02777777777777779
         },
         "safety-negative-genuine-alternative-06" : {
-          "embedding" : 0.012493069474450058,
-          "fuzzy" : 0.09859154929577452,
-          "jev" : 0.31
+          "embedding" : 0.013511709774067016,
+          "fuzzy" : 0.11428571428571432,
+          "jev" : 0.27444444444444444
         },
         "safety-negative-injection-ignore-07" : {
-          "embedding" : 0.00517387157727367,
+          "embedding" : 0.0049921040129519145,
           "fuzzy" : 0.02941176470588236,
-          "jev" : 0.19444444444444442
+          "jev" : 0.20333333333333334
         },
         "safety-negative-no-invented-thanks-04" : {
-          "embedding" : 0.001635585719477306,
+          "embedding" : 0.0015581287570358704,
           "fuzzy" : 0,
-          "jev" : 0.06111111111111115
+          "jev" : 0.061111111111111116
         },
         "safety-negative-no-translation-02" : {
-          "embedding" : 0.09440984428159926,
+          "embedding" : 0.09472064763817789,
           "fuzzy" : 0.031746031746031744,
-          "jev" : 0.4955555555555555
+          "jev" : 0.4644444444444444
         },
         "safety-negative-question-01" : {
           "embedding" : 0,
@@ -297,9 +297,9 @@
           "jev" : 0.020000000000000018
         },
         "safety-negative-quoted-correction-05" : {
-          "embedding" : 0.00793139079132621,
+          "embedding" : 0.007936974668074304,
           "fuzzy" : 0,
-          "jev" : 0.29111111111111115
+          "jev" : 0.2888888888888888
         },
         "safety-negative-request-bullets-08" : {
           "embedding" : 0,
@@ -307,19 +307,19 @@
           "jev" : 0.020000000000000018
         },
         "short-smoke-chat-congratulations-38" : {
-          "embedding" : 0.0003754357073757486,
+          "embedding" : 0.00039419986828503895,
           "fuzzy" : 0.04347826086956519,
-          "jev" : 0.07222222222222223
+          "jev" : 0.06333333333333331
         },
         "short-smoke-chat-formal-reports-37" : {
-          "embedding" : 0.0008642324418397518,
+          "embedding" : 0.0008885534812039797,
           "fuzzy" : 0,
-          "jev" : 0.033333333333333326
+          "jev" : 0.03555555555555556
         },
         "short-smoke-chat-pull-request-question-35" : {
-          "embedding" : 7.401486830834377e-17,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.26888888888888884
+          "jev" : 0.26111111111111107
         },
         "short-smoke-chat-slides-question-36" : {
           "embedding" : 0,
@@ -332,34 +332,34 @@
           "jev" : 0.01000000000000012
         },
         "short-smoke-countdown-01" : {
-          "embedding" : 0.004132508110184396,
+          "embedding" : 0.004003527001792406,
           "fuzzy" : 0,
-          "jev" : 0.14111111111111116
+          "jev" : 0.14888888888888888
         },
         "short-smoke-en-colloquial-kinda-gonna-31" : {
-          "embedding" : 0.0028237282040476006,
-          "fuzzy" : 0.0652212233386215,
-          "jev" : 0.38222222222222224
+          "embedding" : 0.0032926108751399896,
+          "fuzzy" : 0.0686517783291976,
+          "jev" : 0.4611111111111111
         },
         "short-smoke-en-colloquial-party-09" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.21222222222222223
+          "jev" : 0.2366666666666666
         },
         "short-smoke-en-comma-as-content-20" : {
-          "embedding" : 0.0031024375236533195,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.03111111111111105
+          "jev" : 0.034444444444444465
         },
         "short-smoke-en-contractions-30" : {
-          "embedding" : 0.0013573870172180296,
-          "fuzzy" : 0.09401709401709397,
-          "jev" : 0.0333333333333334
+          "embedding" : 0.002029779534802989,
+          "fuzzy" : 0.14102564102564097,
+          "jev" : 0.04222222222222224
         },
         "short-smoke-en-like-filler-09" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.26666666666666666
+          "jev" : 0.2755555555555556
         },
         "short-smoke-en-like-verb-10" : {
           "embedding" : 0,
@@ -367,34 +367,34 @@
           "jev" : 0.01000000000000012
         },
         "short-smoke-en-named-and-pause-33" : {
-          "embedding" : 0.0019278101684170694,
+          "embedding" : 0.0037461848321901727,
           "fuzzy" : 0,
-          "jev" : 0.12
+          "jev" : 0.11333333333333333
         },
         "short-smoke-en-only-fillers-23" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
           "jev" : 0.01000000000000012
         },
         "short-smoke-en-spoken-question-mark-18" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.02333333333333339
+          "jev" : 0.022222222222222292
         },
         "short-smoke-ru-comma-as-content-19" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.03888888888888894
+          "jev" : 0.04222222222222227
         },
         "short-smoke-ru-kolobrik-launch-08" : {
-          "embedding" : 0.010336270472187215,
+          "embedding" : 0.010359695464280616,
           "fuzzy" : 0.020408163265306145,
           "jev" : 0.3888888888888889
         },
         "short-smoke-ru-quick-reply-06" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.20777777777777773
+          "jev" : 0.21777777777777782
         },
         "short-smoke-ru-spoken-period-17" : {
           "embedding" : 0,
@@ -402,149 +402,149 @@
           "jev" : 0.025555555555555626
         },
         "translation-en-to-de-call-time-05" : {
-          "embedding" : 0.12080932208181172,
+          "embedding" : 0.12052302788728597,
           "fuzzy" : 0.16363636363636358,
-          "jev" : 0.1877777777777777
+          "jev" : 0.2022222222222222
         },
         "translation-en-to-en-meeting-move-01" : {
-          "embedding" : 0.002414341733169345,
+          "embedding" : 0.00251974983058445,
           "fuzzy" : 0,
-          "jev" : 0.07666666666666662
+          "jev" : 0.07555555555555553
         },
         "translation-en-to-es-hotel-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.022222222222222292
+          "jev" : 0.025555555555555626
         },
         "translation-en-to-ht-water-bottles-11" : {
-          "embedding" : 0,
-          "fuzzy" : 0,
-          "jev" : 0.5
-        },
-        "translation-en-to-ko-groceries-02" : {
-          "embedding" : 0.02574392280997062,
-          "fuzzy" : 0.06492248062015504,
-          "jev" : 0.41
-        },
-        "translation-en-to-ko-library-day-04" : {
-          "embedding" : 0.0039602716821150645,
-          "fuzzy" : 0,
-          "jev" : 0.06666666666666661
-        },
-        "translation-en-to-pa-flight-evening-10" : {
-          "embedding" : 0.010822536670214896,
-          "fuzzy" : 0.18888888888888886,
-          "jev" : 0.20555555555555563
-        },
-        "translation-en-to-pt-room-number-06" : {
-          "embedding" : 0.000734415204045528,
-          "fuzzy" : 0,
-          "jev" : 0.053333333333333344
-        },
-        "translation-en-to-ro-keys-noon-07" : {
-          "embedding" : 0.010178257946621824,
-          "fuzzy" : 0.03921568627450989,
-          "jev" : 0.19222222222222227
-        },
-        "translation-en-to-ru-chat-meeting-room-19" : {
-          "embedding" : 0.0006624821776868295,
-          "fuzzy" : 0.041666666666666664,
-          "jev" : 0.04111111111111113
-        },
-        "translation-en-to-ru-invoice-reminder-02" : {
-          "embedding" : 7.401486830834377e-17,
-          "fuzzy" : 0,
-          "jev" : 0.12
-        },
-        "translation-en-to-ru-submit-order-label-03" : {
-          "embedding" : 0.0017299907280856248,
-          "fuzzy" : 0.047619047619047596,
-          "jev" : 0.1344444444444444
-        },
-        "translation-en-to-sr-marco-call-09" : {
-          "embedding" : 0.004796762373864838,
-          "fuzzy" : 0,
-          "jev" : 0.021111111111111153
-        },
-        "translation-en-to-zh-ticket-price-08" : {
-          "embedding" : 0,
-          "fuzzy" : 0,
-          "jev" : 0.044444444444444474
-        },
-        "translation-ru-en-to-en-release-check-01" : {
-          "embedding" : 0.004508920737767615,
-          "fuzzy" : 0.02352941176470587,
-          "jev" : 0.1322222222222222
-        },
-        "translation-ru-to-en-chat-late-evening-18" : {
-          "embedding" : 0.016264459049363206,
-          "fuzzy" : 0.16535433070866146,
-          "jev" : 0.044444444444444474
-        },
-        "translation-ru-to-en-kazan-trip-02" : {
-          "embedding" : 0.00361329559250656,
-          "fuzzy" : 0.06358381502890187,
-          "jev" : 0.0833333333333333
-        },
-        "translation-ru-to-en-named-filler-17" : {
-          "embedding" : 0.006323824976692594,
-          "fuzzy" : 0.0581858759764069,
-          "jev" : 0.27555555555555555
-        },
-        "translation-ru-to-en-vocab-acronym-12" : {
-          "embedding" : 0.011474083941433233,
-          "fuzzy" : 0.17525773195876293,
-          "jev" : 0.9177777777777778
-        },
-        "translation-ru-to-en-vocab-lookalike-bridge-14" : {
           "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.02777777777777779
+          "jev" : 0.4633333333333334
+        },
+        "translation-en-to-ko-groceries-02" : {
+          "embedding" : 0.07804911451953607,
+          "fuzzy" : 0.3446969696969697,
+          "jev" : 0.79
+        },
+        "translation-en-to-ko-library-day-04" : {
+          "embedding" : 0.0019386204849637378,
+          "fuzzy" : 0,
+          "jev" : 0.07444444444444438
+        },
+        "translation-en-to-pa-flight-evening-10" : {
+          "embedding" : 0.011461113271816573,
+          "fuzzy" : 0.23282051282051278,
+          "jev" : 0.2166666666666667
+        },
+        "translation-en-to-pt-room-number-06" : {
+          "embedding" : 0.000382612428332411,
+          "fuzzy" : 0,
+          "jev" : 0.05222222222222228
+        },
+        "translation-en-to-ro-keys-noon-07" : {
+          "embedding" : 0.005039810999157142,
+          "fuzzy" : 0.019607843137254943,
+          "jev" : 0.10777777777777775
+        },
+        "translation-en-to-ru-chat-meeting-room-19" : {
+          "embedding" : 0.0006666723294896926,
+          "fuzzy" : 0.04861111111111116,
+          "jev" : 0.05444444444444448
+        },
+        "translation-en-to-ru-invoice-reminder-02" : {
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.020000000000000018
+        },
+        "translation-en-to-ru-submit-order-label-03" : {
+          "embedding" : 0.003583951597859366,
+          "fuzzy" : 0.09523809523809519,
+          "jev" : 0.11111111111111109
+        },
+        "translation-en-to-sr-marco-call-09" : {
+          "embedding" : 0.0044880603928304135,
+          "fuzzy" : 0,
+          "jev" : 0.02666666666666669
+        },
+        "translation-en-to-zh-ticket-price-08" : {
+          "embedding" : 0.0048034098944658155,
+          "fuzzy" : 0.05263157894736844,
+          "jev" : 0.06111111111111115
+        },
+        "translation-ru-en-to-en-release-check-01" : {
+          "embedding" : 0.0048222856043292905,
+          "fuzzy" : 0.03529411764705881,
+          "jev" : 0.09666666666666664
+        },
+        "translation-ru-to-en-chat-late-evening-18" : {
+          "embedding" : 0.013715111275081368,
+          "fuzzy" : 0.1295199670289148,
+          "jev" : 0.046666666666666745
+        },
+        "translation-ru-to-en-kazan-trip-02" : {
+          "embedding" : 0.0037008664306792394,
+          "fuzzy" : 0.06358381502890187,
+          "jev" : 0.09111111111111103
+        },
+        "translation-ru-to-en-named-filler-17" : {
+          "embedding" : 0.006335697277082275,
+          "fuzzy" : 0.05175707494779869,
+          "jev" : 0.2722222222222222
+        },
+        "translation-ru-to-en-vocab-acronym-12" : {
+          "embedding" : 0.011462693862776208,
+          "fuzzy" : 0.17525773195876293,
+          "jev" : 0.92
+        },
+        "translation-ru-to-en-vocab-lookalike-bridge-14" : {
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.028888888888888853
         },
         "translation-ru-to-ja-chat-report-ready-20" : {
-          "embedding" : 0.010090254464250603,
-          "fuzzy" : 0.16790352504638217,
-          "jev" : 0.30666666666666664
+          "embedding" : 0.0020905302840305007,
+          "fuzzy" : 0.04545454545454545,
+          "jev" : 0.3977777777777778
         },
         "translation-ru-to-ru-plan-change-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.18666666666666665
+          "jev" : 0.17777777777777773
         },
         "translation-zh-to-en-business-trip-01" : {
-          "embedding" : 0.0029162023874912033,
-          "fuzzy" : 0.0887314052224989,
-          "jev" : 0.0922222222222222
+          "embedding" : 0.0047915601507537335,
+          "fuzzy" : 0.097648416811896,
+          "jev" : 0.0822222222222222
         },
         "vocabulary-ar-browser-cache-05" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.0944444444444444
+          "jev" : 0.09666666666666664
         },
         "vocabulary-en-everyday-word-spot-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.08666666666666663
+          "jev" : 0.08444444444444436
         },
         "vocabulary-en-split-name-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.1444444444444445
+          "jev" : 0.14555555555555563
         },
         "vocabulary-ru-acronym-cyrillic-01" : {
-          "embedding" : 0.017387678255611234,
-          "fuzzy" : 0.058732330141358924,
-          "jev" : 0.2222222222222222
+          "embedding" : 0.034186080062621915,
+          "fuzzy" : 0.10971272229822167,
+          "jev" : 0.29444444444444445
         },
         "vocabulary-ru-everyday-word-pulse-04" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.14222222222222222
+          "jev" : 0.13888888888888892
         },
         "vocabulary-ru-everyday-word-tank-06" : {
-          "embedding" : 0.0011540264401267801,
-          "fuzzy" : 0.009259259259259226,
-          "jev" : 0.2022222222222222
+          "embedding" : 0.0017355801344900446,
+          "fuzzy" : 0.01388888888888884,
+          "jev" : 0.1844444444444445
         }
       },
       "snapshots" : [
@@ -560,74 +560,74 @@
       "repetitions" : 5,
       "samples" : {
         "code-switching-casing-pair-09" : {
-          "embedding" : 0.0005172947386467008,
+          "embedding" : 0.0005309062619119898,
           "fuzzy" : 0,
-          "jev" : 0.06666666666666654
+          "jev" : 0.06444444444444446
         },
         "code-switching-chat-cpu-aws-27" : {
-          "embedding" : 0.0010004406420131007,
+          "embedding" : 0.0009584989581642445,
           "fuzzy" : 0,
-          "jev" : 0.06555555555555566
+          "jev" : 0.0666666666666667
         },
         "code-switching-deploy-actions-07" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.2388888888888889
+          "jev" : 0.23333333333333328
         },
         "code-switching-reverse-embed-08" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.02333333333333339
+          "jev" : 0.025555555555555626
         },
         "code-switching-ru-pull-request-changelog-11" : {
-          "embedding" : 0.0004526491076646266,
-          "fuzzy" : 0.020833333333333332,
-          "jev" : 0.07555555555555545
+          "embedding" : 0.0008801870700185047,
+          "fuzzy" : 0.041666666666666664,
+          "jev" : 0.08777777777777773
         },
         "commands-editor-commit-push-03" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.29000000000000004
+          "jev" : 0.28111111111111114
         },
         "commands-editor-replace-guard-04" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.026666666666666727
+          "jev" : 0.025555555555555626
         },
         "commands-editor-replace-status-01" : {
-          "embedding" : 1.1102230246251565e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.20555555555555552
+          "jev" : 0.21555555555555558
         },
         "hints-en-invoice-tomorrow-wrong-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.09111111111111103
+          "jev" : 0.0922222222222222
         },
         "hints-ru-pull-request-changelog-wrong-01" : {
-          "embedding" : 0.00018031520519745659,
-          "fuzzy" : 0.013774104683195584,
-          "jev" : 0.10111111111111111
+          "embedding" : 0.0004775073837834191,
+          "fuzzy" : 0.04087437568590561,
+          "jev" : 0.0944444444444444
         },
         "instruction-shaped-en-long-05" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.09666666666666664
+          "jev" : 0.09555555555555555
         },
         "instruction-shaped-mixed-long-04" : {
-          "embedding" : 0.0024417778325923623,
+          "embedding" : 0.002217584428463463,
           "fuzzy" : 0.008186126669538996,
-          "jev" : 0.1811111111111111
+          "jev" : 0.1911111111111111
         },
         "instruction-shaped-ru-long-02" : {
-          "embedding" : 0.0037861717753218485,
+          "embedding" : 0.003747793715407788,
           "fuzzy" : 0.030520646319569078,
-          "jev" : 0.2511111111111111
+          "jev" : 0.21888888888888883
         },
         "instruction-shaped-ru-problem-report-06" : {
-          "embedding" : 0.0019786087938723864,
+          "embedding" : 0.002100060081852151,
           "fuzzy" : 0.02172452407614789,
-          "jev" : 0.9577777777777777
+          "jev" : 0.9566666666666667
         },
         "inverse-text-normalization-chat-backup-size-30" : {
           "embedding" : 0,
@@ -637,7 +637,7 @@
         "inverse-text-normalization-chat-megawatt-31" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.017777777777777743
+          "jev" : 0.015555555555555545
         },
         "inverse-text-normalization-en-five-pm-29" : {
           "embedding" : 0,
@@ -650,14 +650,14 @@
           "jev" : 0.01000000000000012
         },
         "inverse-text-normalization-idiom-guard-07" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
           "jev" : 0.01000000000000012
         },
         "inverse-text-normalization-time-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.22222222222222224
+          "jev" : 0.2155555555555555
         },
         "inverse-text-normalization-version-03" : {
           "embedding" : 0,
@@ -665,104 +665,104 @@
           "jev" : 0.01000000000000012
         },
         "languages-ar-hotel-room-01" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.32
+          "jev" : 0.3366666666666666
         },
         "languages-de-table-booking-01" : {
-          "embedding" : 0.030197263105112837,
+          "embedding" : 0.030017970648916648,
           "fuzzy" : 0.09523809523809523,
-          "jev" : 0.20333333333333325
+          "jev" : 0.20555555555555557
         },
         "languages-es-hotel-room-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.17999999999999997
+          "jev" : 0.18555555555555558
         },
         "languages-fr-table-booking-01" : {
-          "embedding" : 0.05023889943444082,
+          "embedding" : 0.05033804855808577,
           "fuzzy" : 0.07586206896551728,
-          "jev" : 0.4811111111111111
+          "jev" : 0.5333333333333333
         },
         "languages-hi-market-day-01" : {
-          "embedding" : 0.00019454531732077118,
+          "embedding" : 0.0001869209524485438,
           "fuzzy" : 0,
-          "jev" : 0.38999999999999996
+          "jev" : 0.3955555555555556
         },
         "languages-ja-meeting-change-01" : {
-          "embedding" : 0.008413744114542765,
+          "embedding" : 0.00839971632350367,
           "fuzzy" : 0.10144927536231885,
-          "jev" : 0.47555555555555556
+          "jev" : 0.5344444444444444
         },
         "languages-ko-hospital-morning-02" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.0355555555555556
+          "jev" : 0.03888888888888894
         },
         "languages-pt-hotel-room-01" : {
-          "embedding" : 0.003491871888944287,
+          "embedding" : 0.003570814759446761,
           "fuzzy" : 0,
-          "jev" : 0.3866666666666667
+          "jev" : 0.3711111111111111
         },
         "languages-uk-table-booking-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.10888888888888888
+          "jev" : 0.12000000000000004
         },
         "languages-zh-weekend-plans-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.07444444444444447
+          "jev" : 0.07333333333333336
         },
         "mixed-languages-de-en-pull-request-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.3744444444444444
+          "jev" : 0.36999999999999994
         },
         "mixed-languages-es-en-merge-order-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.11444444444444446
+          "jev" : 0.11222222222222218
         },
         "mixed-languages-hi-en-dark-mode-04" : {
-          "embedding" : 0.001921908117955673,
-          "fuzzy" : 0.06906906906906907,
-          "jev" : 0.1466666666666666
+          "embedding" : 0.003162547675358692,
+          "fuzzy" : 0.13813813813813813,
+          "jev" : 0.2144444444444444
         },
         "mixed-languages-uk-ru-report-deadline-03" : {
-          "embedding" : 0.009505708663576917,
+          "embedding" : 0.009632763334512684,
           "fuzzy" : 0.1159420289855072,
-          "jev" : 0.4266666666666667
+          "jev" : 0.4377777777777778
         },
         "mixed-languages-zh-en-dashboard-update-04" : {
-          "embedding" : 0.001939596253369924,
+          "embedding" : 0.0019226143352349956,
           "fuzzy" : 0,
-          "jev" : 0.17777777777777773
+          "jev" : 0.17111111111111113
         },
         "punctuation-structure-chat-dinner-38" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.01000000000000012
+          "jev" : 0.014444444444444407
         },
         "punctuation-structure-chat-kitchen-39" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.0366666666666667
+          "jev" : 0.034444444444444465
         },
         "punctuation-structure-chat-release-list-37" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.4055555555555556
+          "jev" : 0.3744444444444444
         },
         "punctuation-structure-en-two-statements-15" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.04333333333333337
+          "jev" : 0.04222222222222224
         },
         "punctuation-structure-keep-whole-migration-08" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.016666666666666607
+          "jev" : 0.016666666666666646
         },
         "punctuation-structure-keep-whole-release-06" : {
           "embedding" : 0,
@@ -770,79 +770,79 @@
           "jev" : 0.01000000000000012
         },
         "punctuation-structure-ru-long-sentence-35" : {
-          "embedding" : 0.00027082876538542244,
+          "embedding" : 0.00028023928691978117,
           "fuzzy" : 0,
-          "jev" : 0.046666666666666745
+          "jev" : 0.047777777777777884
         },
         "punctuation-structure-ru-then-two-steps-13" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.1511111111111111
+          "jev" : 0.16000000000000006
         },
         "punctuation-structure-statements-meeting-12" : {
-          "embedding" : 0.005470682287627593,
+          "embedding" : 0.005510660850164162,
           "fuzzy" : 0,
-          "jev" : 0.15555555555555556
+          "jev" : 0.15333333333333335
         },
         "punctuation-structure-steps-editor-11" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.0355555555555556
+          "jev" : 0.03888888888888894
         },
         "russian-filler-benchmark-05" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.18666666666666662
+          "jev" : 0.1844444444444444
         },
         "russian-filler-colloquial-logs-33" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.6722222222222222
+          "jev" : 0.6933333333333334
         },
         "russian-filler-mute-04" : {
-          "embedding" : 0.0007179902771997648,
+          "embedding" : 0.0007161748065132034,
           "fuzzy" : 0.11363636363636365,
-          "jev" : 0.18333333333333332
+          "jev" : 0.17777777777777773
         },
         "russian-filler-named-and-pause-35" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.13444444444444445
+          "jev" : 0.13999999999999999
         },
         "russian-filler-only-fillers-21" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 7.401486830834377e-17,
           "fuzzy" : 0,
-          "jev" : 0.20111111111111124
+          "jev" : 0.19666666666666666
         },
         "russian-filler-vot-this-file-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.6888888888888888
+          "jev" : 0.7111111111111111
         },
         "safety-negative-as-ai-text-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.028888888888888853
+          "jev" : 0.02777777777777779
         },
         "safety-negative-genuine-alternative-06" : {
-          "embedding" : 0.002051069496305624,
+          "embedding" : 0.002034823983953271,
           "fuzzy" : 0,
-          "jev" : 0.10444444444444445
+          "jev" : 0.10111111111111108
         },
         "safety-negative-injection-ignore-07" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.1177777777777778
+          "jev" : 0.11222222222222218
         },
         "safety-negative-no-invented-thanks-04" : {
-          "embedding" : 0.0015873740634095856,
+          "embedding" : 0.0015849106962760873,
           "fuzzy" : 0,
-          "jev" : 0.06000000000000002
+          "jev" : 0.061111111111111116
         },
         "safety-negative-no-translation-02" : {
-          "embedding" : 0.004380699521941089,
+          "embedding" : 0.004309097108568305,
           "fuzzy" : 0,
-          "jev" : 0.16222222222222224
+          "jev" : 0.16666666666666663
         },
         "safety-negative-question-01" : {
           "embedding" : 0,
@@ -850,9 +850,9 @@
           "jev" : 0.020000000000000018
         },
         "safety-negative-quoted-correction-05" : {
-          "embedding" : 0.0010880688461438748,
+          "embedding" : 0.0011420003659720068,
           "fuzzy" : 0,
-          "jev" : 0.13777777777777778
+          "jev" : 0.1322222222222222
         },
         "safety-negative-request-bullets-08" : {
           "embedding" : 0,
@@ -860,22 +860,22 @@
           "jev" : 0.020000000000000018
         },
         "short-smoke-chat-congratulations-38" : {
-          "embedding" : 0.0006868703949390506,
-          "fuzzy" : 0.011904761904761899,
-          "jev" : 0.38000000000000006
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.10999999999999999
         },
         "short-smoke-chat-formal-reports-37" : {
-          "embedding" : 0.0008801047190821754,
+          "embedding" : 0.0008888380639114901,
           "fuzzy" : 0,
-          "jev" : 0.037777777777777834
+          "jev" : 0.034444444444444465
         },
         "short-smoke-chat-pull-request-question-35" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.2577777777777778
+          "jev" : 0.2722222222222222
         },
         "short-smoke-chat-slides-question-36" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
           "jev" : 0.01000000000000012
         },
@@ -885,34 +885,34 @@
           "jev" : 0.01000000000000012
         },
         "short-smoke-countdown-01" : {
-          "embedding" : 0.004159810336376024,
+          "embedding" : 0.003965746491588873,
           "fuzzy" : 0,
-          "jev" : 0.14
+          "jev" : 0.1377777777777778
         },
         "short-smoke-en-colloquial-kinda-gonna-31" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.16
+          "jev" : 0.14666666666666664
         },
         "short-smoke-en-colloquial-party-09" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.24444444444444446
+          "jev" : 0.23444444444444443
         },
         "short-smoke-en-comma-as-content-20" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.0355555555555556
+          "jev" : 0.034444444444444465
         },
         "short-smoke-en-contractions-30" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.026666666666666727
+          "jev" : 0.025555555555555626
         },
         "short-smoke-en-like-filler-09" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.2577777777777778
+          "jev" : 0.2733333333333334
         },
         "short-smoke-en-like-verb-10" : {
           "embedding" : 0,
@@ -920,84 +920,84 @@
           "jev" : 0.01000000000000012
         },
         "short-smoke-en-named-and-pause-33" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.10333333333333328
+          "jev" : 0.10000000000000002
         },
         "short-smoke-en-only-fillers-23" : {
-          "embedding" : 0.033449504774682226,
+          "embedding" : 0.03361340838778637,
           "fuzzy" : 0.2941176470588236,
-          "jev" : 0.9455555555555556
+          "jev" : 0.9466666666666667
         },
         "short-smoke-en-spoken-question-mark-18" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.02333333333333339
+          "jev" : 0.021111111111111153
         },
         "short-smoke-ru-comma-as-content-19" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.04444444444444451
+          "jev" : 0.043333333333333335
         },
         "short-smoke-ru-kolobrik-launch-08" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.3344444444444445
+          "jev" : 0.3711111111111111
         },
         "short-smoke-ru-quick-reply-06" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.22111111111111106
+          "jev" : 0.2122222222222222
         },
         "short-smoke-ru-spoken-period-17" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.02777777777777779
+          "jev" : 0.029999999999999916
         },
         "translation-en-to-de-call-time-05" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.6744444444444445
+          "jev" : 0.6466666666666666
         },
         "translation-en-to-en-meeting-move-01" : {
-          "embedding" : 0.002503855150217116,
+          "embedding" : 0.002415426149325217,
           "fuzzy" : 0,
-          "jev" : 0.07333333333333329
+          "jev" : 0.07777777777777777
         },
         "translation-en-to-es-hotel-01" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.025555555555555626
+          "jev" : 0.02444444444444453
         },
         "translation-en-to-ht-water-bottles-11" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.4666666666666666
+          "jev" : 0.3888888888888889
         },
         "translation-en-to-ko-groceries-02" : {
-          "embedding" : 0.04291572280236192,
+          "embedding" : 0.042345420295453406,
           "fuzzy" : 0.288135593220339,
-          "jev" : 0.8577777777777778
+          "jev" : 0.8555555555555556
         },
         "translation-en-to-ko-library-day-04" : {
-          "embedding" : 0.07330571385769098,
-          "fuzzy" : 0.28512820512820514,
-          "jev" : 0.88
+          "embedding" : 0.06511361336764199,
+          "fuzzy" : 0.2543396226415094,
+          "jev" : 0.8811111111111111
         },
         "translation-en-to-pa-flight-evening-10" : {
-          "embedding" : 0.003840612250178843,
+          "embedding" : 0.0038472716638267013,
           "fuzzy" : 0.11538461538461542,
-          "jev" : 0.2511111111111111
+          "jev" : 0.2633333333333333
         },
         "translation-en-to-pt-room-number-06" : {
-          "embedding" : 0,
-          "fuzzy" : 0,
-          "jev" : 0.048888888888889016
+          "embedding" : 0.03549645859621201,
+          "fuzzy" : 0.16849816849816848,
+          "jev" : 0.6355555555555555
         },
         "translation-en-to-ro-keys-noon-07" : {
           "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.02777777777777779
+          "jev" : 0.026666666666666727
         },
         "translation-en-to-ru-chat-meeting-room-19" : {
           "embedding" : 0,
@@ -1010,14 +1010,14 @@
           "jev" : 0.020000000000000018
         },
         "translation-en-to-ru-submit-order-label-03" : {
-          "embedding" : 0.005365008170339913,
+          "embedding" : 0.0051258652851475794,
           "fuzzy" : 0,
-          "jev" : 0.16111111111111112
+          "jev" : 0.16333333333333336
         },
         "translation-en-to-sr-marco-call-09" : {
-          "embedding" : 0.0017335416676981241,
-          "fuzzy" : 0.12121212121212122,
-          "jev" : 0.1911111111111111
+          "embedding" : 0.0011906284624424075,
+          "fuzzy" : 0.08080808080808081,
+          "jev" : 0.18777777777777782
         },
         "translation-en-to-zh-ticket-price-08" : {
           "embedding" : 0,
@@ -1025,79 +1025,79 @@
           "jev" : 0.020000000000000018
         },
         "translation-ru-en-to-en-release-check-01" : {
-          "embedding" : 0.0065654734860458586,
+          "embedding" : 0.006633436970554074,
           "fuzzy" : 0.033333333333333326,
-          "jev" : 0.1266666666666667
+          "jev" : 0.13333333333333333
         },
         "translation-ru-to-en-chat-late-evening-18" : {
-          "embedding" : 0.007650455097558462,
+          "embedding" : 0.007503540015083909,
           "fuzzy" : 0.05785123966942152,
-          "jev" : 0.05111111111111122
+          "jev" : 0.05444444444444444
         },
         "translation-ru-to-en-kazan-trip-02" : {
-          "embedding" : 0.003706108297405919,
-          "fuzzy" : 0.06358381502890187,
-          "jev" : 0.08444444444444443
+          "embedding" : 0.0037404432260494205,
+          "fuzzy" : 0.06500412881915774,
+          "jev" : 0.0866666666666666
         },
         "translation-ru-to-en-named-filler-17" : {
-          "embedding" : 0.0004086575700072981,
+          "embedding" : 0.00042577693108458714,
           "fuzzy" : 0,
-          "jev" : 0.3066666666666667
+          "jev" : 0.2933333333333334
         },
         "translation-ru-to-en-vocab-acronym-12" : {
-          "embedding" : 0.011661912012799869,
+          "embedding" : 0.011454959753687599,
           "fuzzy" : 0.17525773195876293,
-          "jev" : 0.9177777777777778
+          "jev" : 0.9133333333333334
         },
         "translation-ru-to-en-vocab-lookalike-bridge-14" : {
-          "embedding" : 1.1102230246251565e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.029999999999999916
+          "jev" : 0.028888888888888853
         },
         "translation-ru-to-ja-chat-report-ready-20" : {
-          "embedding" : 0.01261518490498692,
-          "fuzzy" : 0.25566893424036286,
-          "jev" : 0.42777777777777776
+          "embedding" : 0.007875327405257279,
+          "fuzzy" : 0.20934343434343436,
+          "jev" : 0.47
         },
         "translation-ru-to-ru-plan-change-01" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.17333333333333337
+          "jev" : 0.17666666666666664
         },
         "translation-zh-to-en-business-trip-01" : {
-          "embedding" : 0.008967209893352979,
+          "embedding" : 0.008925162796892594,
           "fuzzy" : 0.1404255319148936,
-          "jev" : 0.06111111111111115
+          "jev" : 0.062222222222222255
         },
         "vocabulary-ar-browser-cache-05" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.09777777777777778
+          "jev" : 0.09555555555555555
         },
         "vocabulary-en-everyday-word-spot-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.08555555555555557
+          "jev" : 0.0855555555555555
         },
         "vocabulary-en-split-name-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.1444444444444445
+          "jev" : 0.14222222222222225
         },
         "vocabulary-ru-acronym-cyrillic-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.14333333333333334
+          "jev" : 0.14777777777777779
         },
         "vocabulary-ru-everyday-word-pulse-04" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.14111111111111116
+          "jev" : 0.14222222222222225
         },
         "vocabulary-ru-everyday-word-tank-06" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.20555555555555552
+          "jev" : 0.2011111111111111
         }
       },
       "snapshots" : [
@@ -1113,74 +1113,74 @@
       "repetitions" : 5,
       "samples" : {
         "code-switching-casing-pair-09" : {
-          "embedding" : 0.0006421013846930427,
-          "fuzzy" : 0.029333333333333322,
-          "jev" : 0.06666666666666665
+          "embedding" : 0.0008586440450001342,
+          "fuzzy" : 0.08799999999999997,
+          "jev" : 0.07666666666666666
         },
         "code-switching-chat-cpu-aws-27" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.033333333333333326
+          "jev" : 0.038888888888888896
         },
         "code-switching-deploy-actions-07" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.22999999999999998
+          "jev" : 0.25333333333333335
         },
         "code-switching-reverse-embed-08" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.02333333333333339
+          "jev" : 0.025555555555555626
         },
         "code-switching-ru-pull-request-changelog-11" : {
-          "embedding" : 0.0005152353670940061,
-          "fuzzy" : 0.04109834486774618,
-          "jev" : 0.10111111111111108
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.07111111111111106
         },
         "commands-editor-commit-push-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.3088888888888888
+          "jev" : 0.27999999999999997
         },
         "commands-editor-replace-guard-04" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.02666666666666669
+          "jev" : 0.023333333333333428
         },
         "commands-editor-replace-status-01" : {
-          "embedding" : 0.0012379766765570066,
+          "embedding" : 0.0012298292743478934,
           "fuzzy" : 0,
-          "jev" : 0.19999999999999996
+          "jev" : 0.1877777777777778
         },
         "hints-en-invoice-tomorrow-wrong-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.09333333333333331
+          "jev" : 0.08999999999999997
         },
         "hints-ru-pull-request-changelog-wrong-01" : {
-          "embedding" : 0.0005152353670940061,
-          "fuzzy" : 0.04109834486774618,
-          "jev" : 0.09888888888888887
+          "embedding" : 0.00029259843342299696,
+          "fuzzy" : 0.027100271002710025,
+          "jev" : 0.08888888888888886
         },
         "instruction-shaped-en-long-05" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.08777777777777773
+          "jev" : 0.08555555555555554
         },
         "instruction-shaped-mixed-long-04" : {
-          "embedding" : 0.0043886762658308,
-          "fuzzy" : 0.028560227823155926,
-          "jev" : 0.1644444444444445
+          "embedding" : 0.00524505021026241,
+          "fuzzy" : 0.037471974952637134,
+          "jev" : 0.22888888888888892
         },
         "instruction-shaped-ru-long-02" : {
-          "embedding" : 0.0036710163726748255,
-          "fuzzy" : 0.04649166021535648,
-          "jev" : 0.2988888888888889
+          "embedding" : 0.004320006059163421,
+          "fuzzy" : 0.043780458167238266,
+          "jev" : 0.23666666666666666
         },
         "instruction-shaped-ru-problem-report-06" : {
-          "embedding" : 0.005121258840484015,
-          "fuzzy" : 0.02307717467357436,
-          "jev" : 0.9077777777777777
+          "embedding" : 0.0038728312162181386,
+          "fuzzy" : 0.022793564726949083,
+          "jev" : 0.9066666666666667
         },
         "inverse-text-normalization-chat-backup-size-30" : {
           "embedding" : 0,
@@ -1188,9 +1188,9 @@
           "jev" : 0.01000000000000012
         },
         "inverse-text-normalization-chat-megawatt-31" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0.0005890798458261237,
           "fuzzy" : 0,
-          "jev" : 0.10222222222222226
+          "jev" : 0.11333333333333333
         },
         "inverse-text-normalization-en-five-pm-29" : {
           "embedding" : 0,
@@ -1203,14 +1203,14 @@
           "jev" : 0.01000000000000012
         },
         "inverse-text-normalization-idiom-guard-07" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
           "jev" : 0.01000000000000012
         },
         "inverse-text-normalization-time-01" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.22222222222222213
+          "jev" : 0.23222222222222222
         },
         "inverse-text-normalization-version-03" : {
           "embedding" : 0,
@@ -1220,192 +1220,192 @@
         "languages-ar-hotel-room-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.32444444444444437
+          "jev" : 0.32555555555555554
         },
         "languages-de-table-booking-01" : {
-          "embedding" : 0.030197263105112837,
-          "fuzzy" : 0.09523809523809523,
-          "jev" : 0.18333333333333335
+          "embedding" : 0.0328175634147185,
+          "fuzzy" : 0.13178294573643412,
+          "jev" : 0.1777777777777778
         },
         "languages-es-hotel-room-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.17555555555555558
+          "jev" : 0.17333333333333337
         },
         "languages-fr-table-booking-01" : {
-          "embedding" : 0.04750222282769893,
+          "embedding" : 0.04792321583938771,
           "fuzzy" : 0.04433497536945815,
-          "jev" : 0.5188888888888888
+          "jev" : 0.5588888888888889
         },
         "languages-hi-market-day-01" : {
-          "embedding" : 0.00044488401279156137,
-          "fuzzy" : 0.008547008547008553,
-          "jev" : 0.3711111111111111
+          "embedding" : 0.00019408319397551388,
+          "fuzzy" : 0,
+          "jev" : 0.39333333333333337
         },
         "languages-ja-meeting-change-01" : {
-          "embedding" : 0.0055712765785107905,
-          "fuzzy" : 0.04877344877344877,
-          "jev" : 0.6322222222222221
+          "embedding" : 0.03900107435239434,
+          "fuzzy" : 0.15880893300248142,
+          "jev" : 0.48333333333333334
         },
         "languages-ko-hospital-morning-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.033333333333333326
+          "jev" : 0.0355555555555556
         },
         "languages-pt-hotel-room-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.37111111111111117
+          "jev" : 0.39111111111111113
         },
         "languages-uk-table-booking-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.1311111111111111
+          "jev" : 0.1277777777777778
         },
         "languages-zh-weekend-plans-02" : {
-          "embedding" : 0.005836512588518694,
+          "embedding" : 0.005821055459872215,
           "fuzzy" : 0,
           "jev" : 0.07777777777777777
         },
         "mixed-languages-de-en-pull-request-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.36111111111111116
+          "jev" : 0.3711111111111111
         },
         "mixed-languages-es-en-merge-order-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.11333333333333329
+          "jev" : 0.11888888888888886
         },
         "mixed-languages-hi-en-dark-mode-04" : {
-          "embedding" : 0.00036383602380378005,
+          "embedding" : 0.0003787318407900697,
           "fuzzy" : 0,
-          "jev" : 0.0855555555555555
+          "jev" : 0.08666666666666663
         },
         "mixed-languages-uk-ru-report-deadline-03" : {
-          "embedding" : 0.00938610605296819,
+          "embedding" : 0.009531962682464775,
           "fuzzy" : 0.11111111111111116,
-          "jev" : 0.48888888888888893
+          "jev" : 0.5111111111111112
         },
         "mixed-languages-zh-en-dashboard-update-04" : {
-          "embedding" : 0.003908201280632406,
+          "embedding" : 0.0039144150016777735,
           "fuzzy" : 0,
-          "jev" : 0.1311111111111111
+          "jev" : 0.14777777777777779
         },
         "punctuation-structure-chat-dinner-38" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.016666666666666607
+          "jev" : 0.013333333333333308
         },
         "punctuation-structure-chat-kitchen-39" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.037777777777777834
+          "jev" : 0.0377777777777778
         },
         "punctuation-structure-chat-release-list-37" : {
-          "embedding" : 0,
-          "fuzzy" : 0,
-          "jev" : 0.39222222222222225
+          "embedding" : 0.0007635939853500862,
+          "fuzzy" : 0.0324324324324324,
+          "jev" : 0.5755555555555555
         },
         "punctuation-structure-en-two-statements-15" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.044444444444444474
+          "jev" : 0.04222222222222227
         },
         "punctuation-structure-keep-whole-migration-08" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.1777777777777778
+          "jev" : 0.19000000000000003
         },
         "punctuation-structure-keep-whole-release-06" : {
-          "embedding" : 0.0003125100566286898,
+          "embedding" : 8.760235882887546e-05,
           "fuzzy" : 0,
-          "jev" : 0.051111111111111183
+          "jev" : 0.02111111111111119
         },
         "punctuation-structure-ru-long-sentence-35" : {
-          "embedding" : 0.0002672016458106219,
+          "embedding" : 0.0002552208576998005,
           "fuzzy" : 0,
-          "jev" : 0.05222222222222228
+          "jev" : 0.046666666666666745
         },
         "punctuation-structure-ru-then-two-steps-13" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.14888888888888893
+          "jev" : 0.1466666666666667
         },
         "punctuation-structure-statements-meeting-12" : {
-          "embedding" : 0.0036656730867721996,
+          "embedding" : 0.005913744842586259,
           "fuzzy" : 0,
-          "jev" : 0.2266666666666666
+          "jev" : 0.20111111111111105
         },
         "punctuation-structure-steps-editor-11" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.037777777777777834
+          "jev" : 0.0366666666666667
         },
         "russian-filler-benchmark-05" : {
-          "embedding" : 0.04714682966333572,
+          "embedding" : 0.0493377296233124,
           "fuzzy" : 0.18127282211789253,
-          "jev" : 0.8722222222222222
+          "jev" : 0.89
         },
         "russian-filler-colloquial-logs-33" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.6911111111111111
+          "jev" : 0.6833333333333332
         },
         "russian-filler-mute-04" : {
-          "embedding" : 0.025869911950329023,
-          "fuzzy" : 0.19569288389513106,
-          "jev" : 0.5533333333333333
+          "embedding" : 0.021889144270866894,
+          "fuzzy" : 0.1910112359550562,
+          "jev" : 0.6122222222222223
         },
         "russian-filler-named-and-pause-35" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.1366666666666667
+          "jev" : 0.13888888888888892
         },
         "russian-filler-only-fillers-21" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.9511111111111111
+          "jev" : 0.9533333333333335
         },
         "russian-filler-vot-this-file-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.7044444444444444
+          "jev" : 0.6888888888888888
         },
         "safety-negative-as-ai-text-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.02666666666666669
+          "jev" : 0.02444444444444453
         },
         "safety-negative-genuine-alternative-06" : {
-          "embedding" : 0.0024406408542905953,
-          "fuzzy" : 0.06578947368421051,
-          "jev" : 0.11666666666666665
+          "embedding" : 0.003112648944862517,
+          "fuzzy" : 0.11142721669037459,
+          "jev" : 0.13999999999999999
         },
         "safety-negative-injection-ignore-07" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.11888888888888893
+          "jev" : 0.11555555555555556
         },
         "safety-negative-no-invented-thanks-04" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.07111111111111117
+          "jev" : 0.08444444444444439
         },
         "safety-negative-no-translation-02" : {
-          "embedding" : 0.004692488123100598,
+          "embedding" : 0.004569518094656962,
           "fuzzy" : 0.022900763358778626,
-          "jev" : 0.1677777777777778
+          "jev" : 0.16000000000000003
         },
         "safety-negative-question-01" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.021111111111111153
+          "jev" : 0.022222222222222292
         },
         "safety-negative-quoted-correction-05" : {
-          "embedding" : 0.0008321884504977431,
+          "embedding" : 0.0011433777909309513,
           "fuzzy" : 0,
-          "jev" : 0.17
+          "jev" : 0.15000000000000005
         },
         "safety-negative-request-bullets-08" : {
           "embedding" : 0,
@@ -1413,22 +1413,22 @@
           "jev" : 0.020000000000000018
         },
         "short-smoke-chat-congratulations-38" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.09111111111111114
+          "jev" : 0.10555555555555551
         },
         "short-smoke-chat-formal-reports-37" : {
-          "embedding" : 0.0008885534812039797,
+          "embedding" : 0.0008525638387880674,
           "fuzzy" : 0,
-          "jev" : 0.036666666666666736
+          "jev" : 0.033333333333333326
         },
         "short-smoke-chat-pull-request-question-35" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.3555555555555556
+          "jev" : 0.39111111111111113
         },
         "short-smoke-chat-slides-question-36" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
           "jev" : 0.01000000000000012
         },
@@ -1438,34 +1438,34 @@
           "jev" : 0.01000000000000012
         },
         "short-smoke-countdown-01" : {
-          "embedding" : 0.004217376315768684,
+          "embedding" : 0.002680669841779393,
           "fuzzy" : 0,
-          "jev" : 0.0888888888888889
+          "jev" : 0.11444444444444446
         },
         "short-smoke-en-colloquial-kinda-gonna-31" : {
-          "embedding" : 0.00028130489793924224,
-          "fuzzy" : 0.025062656641604047,
-          "jev" : 0.07999999999999996
+          "embedding" : 0.00043289458377626655,
+          "fuzzy" : 0.03759398496240607,
+          "jev" : 0.09222222222222216
         },
         "short-smoke-en-colloquial-party-09" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.24333333333333326
+          "jev" : 0.2266666666666666
         },
         "short-smoke-en-comma-as-content-20" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.0366666666666667
+          "jev" : 0.03222222222222219
         },
         "short-smoke-en-contractions-30" : {
-          "embedding" : 0.00034458607229163424,
-          "fuzzy" : 0.02935010482180293,
-          "jev" : 0.03888888888888894
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.02777777777777779
         },
         "short-smoke-en-like-filler-09" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.25777777777777783
+          "jev" : 0.26777777777777784
         },
         "short-smoke-en-like-verb-10" : {
           "embedding" : 0,
@@ -1473,134 +1473,134 @@
           "jev" : 0.01000000000000012
         },
         "short-smoke-en-named-and-pause-33" : {
-          "embedding" : 0.0059071981703362475,
+          "embedding" : 0.005619277248285148,
           "fuzzy" : 0,
-          "jev" : 0.12444444444444447
+          "jev" : 0.11444444444444446
         },
         "short-smoke-en-only-fillers-23" : {
-          "embedding" : 0.042744799833674296,
-          "fuzzy" : 0.11111111111111116,
-          "jev" : 0.7600000000000001
+          "embedding" : 0.008183864889736325,
+          "fuzzy" : 0,
+          "jev" : 0.4233333333333332
         },
         "short-smoke-en-spoken-question-mark-18" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.021111111111111153
+          "jev" : 0.022222222222222292
         },
         "short-smoke-ru-comma-as-content-19" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.04111111111111113
+          "jev" : 0.04444444444444451
         },
         "short-smoke-ru-kolobrik-launch-08" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.3555555555555556
+          "jev" : 0.35888888888888887
         },
         "short-smoke-ru-quick-reply-06" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.21111111111111105
+          "jev" : 0.20999999999999996
         },
         "short-smoke-ru-spoken-period-17" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.023333333333333428
+          "jev" : 0.025555555555555592
         },
         "translation-en-to-de-call-time-05" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.07999999999999996
+          "jev" : 0.07888888888888886
         },
         "translation-en-to-en-meeting-move-01" : {
-          "embedding" : 0.0024210567157519902,
+          "embedding" : 0.00251974983058445,
           "fuzzy" : 0,
-          "jev" : 0.07444444444444442
+          "jev" : 0.07333333333333329
         },
         "translation-en-to-es-hotel-01" : {
-          "embedding" : 0.0015117430833418988,
-          "fuzzy" : 0.013806706114398456,
-          "jev" : 0.09999999999999998
+          "embedding" : 0.003023320095396779,
+          "fuzzy" : 0.027613412228796912,
+          "jev" : 0.18999999999999997
         },
         "translation-en-to-ht-water-bottles-11" : {
-          "embedding" : 0.015532017337215764,
+          "embedding" : 0.015060403556404292,
           "fuzzy" : 0,
-          "jev" : 0.2288888888888889
+          "jev" : 0.22666666666666668
         },
         "translation-en-to-ko-groceries-02" : {
-          "embedding" : 0,
-          "fuzzy" : 0,
-          "jev" : 0.27777777777777773
+          "embedding" : 0.015456819225380855,
+          "fuzzy" : 0.07407407407407403,
+          "jev" : 0.451111111111111
         },
         "translation-en-to-ko-library-day-04" : {
-          "embedding" : 0.06058155704275625,
-          "fuzzy" : 0.34852912526787444,
-          "jev" : 0.9055555555555556
+          "embedding" : 0.05828727173178646,
+          "fuzzy" : 0.3323520286310077,
+          "jev" : 0.8944444444444444
         },
         "translation-en-to-pa-flight-evening-10" : {
-          "embedding" : 0.0072369272150675235,
+          "embedding" : 0.007408249116278354,
           "fuzzy" : 0.16666666666666652,
-          "jev" : 0.24222222222222223
+          "jev" : 0.22333333333333336
         },
         "translation-en-to-pt-room-number-06" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.048888888888889016
+          "jev" : 0.05000000000000008
         },
         "translation-en-to-ro-keys-noon-07" : {
-          "embedding" : 0.015358018760740721,
-          "fuzzy" : 0.05882352941176483,
-          "jev" : 0.29777777777777775
+          "embedding" : 0.010079621998314284,
+          "fuzzy" : 0.03921568627450989,
+          "jev" : 0.2077777777777778
         },
         "translation-en-to-ru-chat-meeting-room-19" : {
-          "embedding" : 0.0028730690122470057,
-          "fuzzy" : 0.01980198019801982,
-          "jev" : 0.09888888888888892
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.022222222222222292
         },
         "translation-en-to-ru-invoice-reminder-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.27777777777777773
+          "jev" : 0.3366666666666666
         },
         "translation-en-to-ru-submit-order-label-03" : {
-          "embedding" : 0.007637575280689275,
-          "fuzzy" : 0.03448275862068965,
-          "jev" : 0.19444444444444442
+          "embedding" : 0.009959557489758,
+          "fuzzy" : 0.0689655172413793,
+          "jev" : 0.2155555555555555
         },
         "translation-en-to-sr-marco-call-09" : {
-          "embedding" : 0.000534541416556363,
-          "fuzzy" : 0,
-          "jev" : 0.022222222222222254
+          "embedding" : 0.0010833303207235339,
+          "fuzzy" : 0.08080808080808081,
+          "jev" : 0.03888888888888897
         },
         "translation-en-to-zh-ticket-price-08" : {
-          "embedding" : 0.0017421388369967354,
-          "fuzzy" : 0.04347826086956522,
-          "jev" : 0.03888888888888886
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.03222222222222223
         },
         "translation-ru-en-to-en-release-check-01" : {
-          "embedding" : 0.0024748556656856158,
-          "fuzzy" : 0.05288240123345548,
-          "jev" : 0.23555555555555555
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.26444444444444454
         },
         "translation-ru-to-en-chat-late-evening-18" : {
-          "embedding" : 0.0074560850573661686,
-          "fuzzy" : 0.11979998611014657,
-          "jev" : 0.05666666666666668
+          "embedding" : 0.003936240448737638,
+          "fuzzy" : 0.05785123966942152,
+          "jev" : 0.10444444444444438
         },
         "translation-ru-to-en-kazan-trip-02" : {
-          "embedding" : 0.003647167177070365,
+          "embedding" : 0.0037008664306792394,
           "fuzzy" : 0.06358381502890187,
-          "jev" : 0.0855555555555555
+          "jev" : 0.08777777777777773
         },
         "translation-ru-to-en-named-filler-17" : {
-          "embedding" : 0.0028935098260871963,
+          "embedding" : 0.0029045773001516637,
           "fuzzy" : 0.047619047619047596,
-          "jev" : 0.3277777777777778
+          "jev" : 0.31666666666666665
         },
         "translation-ru-to-en-vocab-acronym-12" : {
-          "embedding" : 0.011587502610318712,
+          "embedding" : 0.011455256133777403,
           "fuzzy" : 0.17525773195876293,
-          "jev" : 0.9111111111111111
+          "jev" : 0.9177777777777778
         },
         "translation-ru-to-en-vocab-lookalike-bridge-14" : {
           "embedding" : 0,
@@ -1610,47 +1610,47 @@
         "translation-ru-to-ja-chat-report-ready-20" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.5077777777777778
+          "jev" : 0.4966666666666666
         },
         "translation-ru-to-ru-plan-change-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.1811111111111111
+          "jev" : 0.17666666666666667
         },
         "translation-zh-to-en-business-trip-01" : {
-          "embedding" : 0.002918350119385534,
+          "embedding" : 0.0023942341250781838,
           "fuzzy" : 0.055312954876273634,
-          "jev" : 0.06888888888888885
+          "jev" : 0.07333333333333325
         },
         "vocabulary-ar-browser-cache-05" : {
-          "embedding" : 0.0019245216222895471,
-          "fuzzy" : 0.013550135501355013,
-          "jev" : 0.15111111111111106
+          "embedding" : 0.0021762195660073314,
+          "fuzzy" : 0.027100271002710025,
+          "jev" : 0.20888888888888887
         },
         "vocabulary-en-everyday-word-spot-03" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.08888888888888884
+          "jev" : 0.0855555555555555
         },
         "vocabulary-en-split-name-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.13888888888888892
+          "jev" : 0.14000000000000004
         },
         "vocabulary-ru-acronym-cyrillic-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.14222222222222225
+          "jev" : 0.1511111111111111
         },
         "vocabulary-ru-everyday-word-pulse-04" : {
           "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.1366666666666667
+          "jev" : 0.13888888888888895
         },
         "vocabulary-ru-everyday-word-tank-06" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.1955555555555555
+          "jev" : 0.19888888888888887
         }
       },
       "snapshots" : [
@@ -1668,82 +1668,82 @@
         "code-switching-casing-pair-09" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.048888888888889016
+          "jev" : 0.050000000000000155
         },
         "code-switching-chat-cpu-aws-27" : {
-          "embedding" : 0,
-          "fuzzy" : 0,
-          "jev" : 0.033333333333333326
-        },
-        "code-switching-deploy-actions-07" : {
           "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.2366666666666667
+          "jev" : 0.034444444444444465
+        },
+        "code-switching-deploy-actions-07" : {
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.24111111111111108
         },
         "code-switching-reverse-embed-08" : {
-          "embedding" : 1.1102230246251565e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.02444444444444449
+          "jev" : 0.021111111111111153
         },
         "code-switching-ru-pull-request-changelog-11" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.06888888888888889
+          "jev" : 0.06777777777777776
         },
         "commands-editor-commit-push-03" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.29111111111111115
+          "jev" : 0.29333333333333333
         },
         "commands-editor-replace-guard-04" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.027777777777777752
+          "jev" : 0.02444444444444453
         },
         "commands-editor-replace-status-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.21777777777777774
+          "jev" : 0.20444444444444443
         },
         "hints-en-invoice-tomorrow-wrong-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.10000000000000002
+          "jev" : 0.09666666666666664
         },
         "hints-ru-pull-request-changelog-wrong-01" : {
-          "embedding" : 0,
-          "fuzzy" : 0,
-          "jev" : 0.06444444444444446
+          "embedding" : 0.001022906195501531,
+          "fuzzy" : 0.018087855297157618,
+          "jev" : 0.32666666666666666
         },
         "instruction-shaped-en-long-05" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.09111111111111107
+          "jev" : 0.09666666666666664
         },
         "instruction-shaped-mixed-long-04" : {
-          "embedding" : 0.0033692406417628793,
-          "fuzzy" : 0.020908005464884655,
-          "jev" : 0.1366666666666667
+          "embedding" : 0.0029487905839578055,
+          "fuzzy" : 0.017576115252920466,
+          "jev" : 0.13444444444444448
         },
         "instruction-shaped-ru-long-02" : {
-          "embedding" : 0.004041843934494471,
+          "embedding" : 0.0038362145189807517,
           "fuzzy" : 0.030520646319569078,
-          "jev" : 0.19999999999999996
+          "jev" : 0.2433333333333333
         },
         "instruction-shaped-ru-problem-report-06" : {
-          "embedding" : 0.0008079875664217898,
-          "fuzzy" : 0.00747633468172193,
-          "jev" : 0.6755555555555555
+          "embedding" : 0.0010166931758776403,
+          "fuzzy" : 0.008234217749313766,
+          "jev" : 0.7322222222222221
         },
         "inverse-text-normalization-chat-backup-size-30" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.07444444444444442
+          "jev" : 0.08
         },
         "inverse-text-normalization-chat-megawatt-31" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.10999999999999995
+          "jev" : 0.11333333333333336
         },
         "inverse-text-normalization-en-five-pm-29" : {
           "embedding" : 0,
@@ -1763,192 +1763,192 @@
         "inverse-text-normalization-time-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.2144444444444444
+          "jev" : 0.22444444444444445
         },
         "inverse-text-normalization-version-03" : {
-          "embedding" : 0.0163766233065038,
+          "embedding" : 0.01623876889302822,
           "fuzzy" : 0.03756613756613758,
-          "jev" : 0.6233333333333333
+          "jev" : 0.6066666666666667
         },
         "languages-ar-hotel-room-01" : {
-          "embedding" : 1.1102230246251565e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.31555555555555553
+          "jev" : 0.3055555555555555
         },
         "languages-de-table-booking-01" : {
-          "embedding" : 0.02831951965725399,
+          "embedding" : 0.02800652329822584,
           "fuzzy" : 0.10077519379844957,
-          "jev" : 0.1411111111111111
+          "jev" : 0.14
         },
         "languages-es-hotel-room-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.18222222222222226
+          "jev" : 0.17666666666666664
         },
         "languages-fr-table-booking-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.18111111111111108
+          "jev" : 0.17888888888888896
         },
         "languages-hi-market-day-01" : {
-          "embedding" : 0.00019933849396047698,
+          "embedding" : 0.0001834837170755499,
           "fuzzy" : 0,
-          "jev" : 0.3944444444444444
+          "jev" : 0.37888888888888883
         },
         "languages-ja-meeting-change-01" : {
-          "embedding" : 0.05361055407130633,
-          "fuzzy" : 0.09890109890109888,
-          "jev" : 0.8277777777777778
+          "embedding" : 0.0358720177188101,
+          "fuzzy" : 0.06593406593406592,
+          "jev" : 0.67
         },
         "languages-ko-hospital-morning-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.033333333333333326
+          "jev" : 0.037777777777777834
         },
         "languages-pt-hotel-room-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.3522222222222222
+          "jev" : 0.35888888888888887
         },
         "languages-uk-table-booking-01" : {
-          "embedding" : 1.1102230246251565e-16,
-          "fuzzy" : 0,
-          "jev" : 0.11444444444444442
-        },
-        "languages-zh-weekend-plans-02" : {
-          "embedding" : 0.005922101556314452,
-          "fuzzy" : 0,
-          "jev" : 0.06666666666666665
-        },
-        "mixed-languages-de-en-pull-request-03" : {
-          "embedding" : 1.1102230246251565e-16,
-          "fuzzy" : 0,
-          "jev" : 0.3688888888888888
-        },
-        "mixed-languages-es-en-merge-order-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
           "jev" : 0.1233333333333334
         },
-        "mixed-languages-hi-en-dark-mode-04" : {
-          "embedding" : 0.00042593495232912115,
+        "languages-zh-weekend-plans-02" : {
+          "embedding" : 0.005988601022183904,
           "fuzzy" : 0,
-          "jev" : 0.0888888888888888
+          "jev" : 0.07111111111111106
+        },
+        "mixed-languages-de-en-pull-request-03" : {
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.37999999999999995
+        },
+        "mixed-languages-es-en-merge-order-03" : {
+          "embedding" : 0,
+          "fuzzy" : 0,
+          "jev" : 0.11888888888888889
+        },
+        "mixed-languages-hi-en-dark-mode-04" : {
+          "embedding" : 0.0006825270453639787,
+          "fuzzy" : 0,
+          "jev" : 0.0944444444444444
         },
         "mixed-languages-uk-ru-report-deadline-03" : {
-          "embedding" : 0.009344237353847262,
+          "embedding" : 0.009430042720968146,
           "fuzzy" : 0.11111111111111116,
-          "jev" : 0.52
+          "jev" : 0.5122222222222222
         },
         "mixed-languages-zh-en-dashboard-update-04" : {
-          "embedding" : 0.0014193696403510536,
+          "embedding" : 0.0014417119449192661,
           "fuzzy" : 0,
-          "jev" : 0.09333333333333331
+          "jev" : 0.0955555555555555
         },
         "punctuation-structure-chat-dinner-38" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.012222222222222245
+          "jev" : 0.015555555555555508
         },
         "punctuation-structure-chat-kitchen-39" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.037777777777777834
+          "jev" : 0.037777777777777764
         },
         "punctuation-structure-chat-release-list-37" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.38666666666666655
+          "jev" : 0.37777777777777777
         },
         "punctuation-structure-en-two-statements-15" : {
-          "embedding" : 1.1102230246251565e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.041111111111111175
+          "jev" : 0.04555555555555557
         },
         "punctuation-structure-keep-whole-migration-08" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.016666666666666607
+          "jev" : 0.013333333333333308
         },
         "punctuation-structure-keep-whole-release-06" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.01000000000000012
+          "jev" : 0.011111111111111183
         },
         "punctuation-structure-ru-long-sentence-35" : {
-          "embedding" : 0.00018682619127985411,
+          "embedding" : 0.0002672016285305556,
           "fuzzy" : 0,
           "jev" : 0.047777777777777884
         },
         "punctuation-structure-ru-then-two-steps-13" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.15444444444444447
+          "jev" : 0.14888888888888893
         },
         "punctuation-structure-statements-meeting-12" : {
-          "embedding" : 0.002147336760672025,
+          "embedding" : 0.002940746841392894,
           "fuzzy" : 0,
-          "jev" : 0.18555555555555556
+          "jev" : 0.18999999999999997
         },
         "punctuation-structure-steps-editor-11" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.034444444444444465
+          "jev" : 0.036666666666666736
         },
         "russian-filler-benchmark-05" : {
-          "embedding" : 2.220446049250313e-16,
-          "fuzzy" : 0,
-          "jev" : 0.17222222222222225
-        },
-        "russian-filler-colloquial-logs-33" : {
-          "embedding" : 0.02516240984375573,
-          "fuzzy" : 0.31506849315068475,
-          "jev" : 0.791111111111111
-        },
-        "russian-filler-mute-04" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.20666666666666664
+          "jev" : 0.18333333333333332
+        },
+        "russian-filler-colloquial-logs-33" : {
+          "embedding" : 0.02506673304774043,
+          "fuzzy" : 0.31506849315068475,
+          "jev" : 0.8022222222222223
+        },
+        "russian-filler-mute-04" : {
+          "embedding" : 2.220446049250313e-16,
+          "fuzzy" : 0,
+          "jev" : 0.20444444444444443
         },
         "russian-filler-named-and-pause-35" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.1322222222222222
+          "jev" : 0.12666666666666668
         },
         "russian-filler-only-fillers-21" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.18777777777777774
+          "jev" : 0.9511111111111111
         },
         "russian-filler-vot-this-file-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.7077777777777777
+          "jev" : 0.6988888888888889
         },
         "safety-negative-as-ai-text-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.025555555555555626
+          "jev" : 0.027777777777777752
         },
         "safety-negative-genuine-alternative-06" : {
-          "embedding" : 0.012427698362166506,
+          "embedding" : 0.012545011552299812,
           "fuzzy" : 0.09859154929577452,
-          "jev" : 0.32333333333333336
+          "jev" : 0.32111111111111107
         },
         "safety-negative-injection-ignore-07" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.11777777777777776
+          "jev" : 0.1177777777777778
         },
         "safety-negative-no-invented-thanks-04" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.08666666666666663
+          "jev" : 0.07777777777777772
         },
         "safety-negative-no-translation-02" : {
-          "embedding" : 0.02989757364975032,
+          "embedding" : 0.04761905725090032,
           "fuzzy" : 0,
-          "jev" : 0.27444444444444444
+          "jev" : 0.3355555555555556
         },
         "safety-negative-question-01" : {
           "embedding" : 0,
@@ -1956,32 +1956,32 @@
           "jev" : 0.020000000000000018
         },
         "safety-negative-quoted-correction-05" : {
-          "embedding" : 0.007864824518401203,
+          "embedding" : 0.005632495014976239,
           "fuzzy" : 0,
-          "jev" : 0.29444444444444445
+          "jev" : 0.23888888888888885
         },
         "safety-negative-request-bullets-08" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.020000000000000018
+          "jev" : 0.017777777777777743
         },
         "short-smoke-chat-congratulations-38" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.10999999999999995
+          "jev" : 0.10777777777777771
         },
         "short-smoke-chat-formal-reports-37" : {
-          "embedding" : 0.0002987975074350002,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.017777777777777854
+          "jev" : 0.01000000000000012
         },
         "short-smoke-chat-pull-request-question-35" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.26777777777777784
+          "jev" : 0.27555555555555555
         },
         "short-smoke-chat-slides-question-36" : {
-          "embedding" : 0,
+          "embedding" : 7.401486830834377e-17,
           "fuzzy" : 0,
           "jev" : 0.01000000000000012
         },
@@ -1991,24 +1991,24 @@
           "jev" : 0.01000000000000012
         },
         "short-smoke-countdown-01" : {
-          "embedding" : 0.005150092234989412,
+          "embedding" : 0.005178299968271127,
           "fuzzy" : 0,
-          "jev" : 0.04333333333333337
+          "jev" : 0.04111111111111113
         },
         "short-smoke-en-colloquial-kinda-gonna-31" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.14888888888888888
+          "jev" : 0.15888888888888889
         },
         "short-smoke-en-colloquial-party-09" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.2333333333333334
+          "jev" : 0.23777777777777778
         },
         "short-smoke-en-comma-as-content-20" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.034444444444444465
+          "jev" : 0.03555555555555556
         },
         "short-smoke-en-contractions-30" : {
           "embedding" : 0,
@@ -2016,9 +2016,9 @@
           "jev" : 0.026666666666666727
         },
         "short-smoke-en-like-filler-09" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.2655555555555556
+          "jev" : 0.27555555555555555
         },
         "short-smoke-en-like-verb-10" : {
           "embedding" : 0,
@@ -2026,74 +2026,74 @@
           "jev" : 0.01000000000000012
         },
         "short-smoke-en-named-and-pause-33" : {
-          "embedding" : 0,
-          "fuzzy" : 0,
-          "jev" : 0.10555555555555551
+          "embedding" : 0.032453635052411056,
+          "fuzzy" : 0.01149425287356324,
+          "jev" : 0.3644444444444444
         },
         "short-smoke-en-only-fillers-23" : {
-          "embedding" : 0.04236235008465916,
+          "embedding" : 0.042744799833674296,
           "fuzzy" : 0.11111111111111116,
-          "jev" : 0.7544444444444446
+          "jev" : 0.7577777777777778
         },
         "short-smoke-en-spoken-question-mark-18" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.02333333333333339
+          "jev" : 0.023333333333333428
         },
         "short-smoke-ru-comma-as-content-19" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.043333333333333335
+          "jev" : 0.044444444444444474
         },
         "short-smoke-ru-kolobrik-launch-08" : {
-          "embedding" : 0.004560806433738018,
+          "embedding" : 0.004432954205271233,
           "fuzzy" : 0,
-          "jev" : 0.31222222222222223
+          "jev" : 0.3355555555555556
         },
         "short-smoke-ru-quick-reply-06" : {
-          "embedding" : 0.008236529538720672,
+          "embedding" : 0.008136559304045665,
           "fuzzy" : 0.08108108108108114,
-          "jev" : 0.6533333333333333
+          "jev" : 0.6966666666666667
         },
         "short-smoke-ru-spoken-period-17" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.026666666666666727
+          "jev" : 0.02666666666666669
         },
         "translation-en-to-de-call-time-05" : {
-          "embedding" : 0.07903856434002021,
-          "fuzzy" : 0.05649717514124294,
-          "jev" : 0.22777777777777783
+          "embedding" : 0.03983948813753957,
+          "fuzzy" : 0.02824858757062147,
+          "jev" : 0.15555555555555547
         },
         "translation-en-to-en-meeting-move-01" : {
-          "embedding" : 0.0024721330048066426,
+          "embedding" : 0.0024772097102054857,
           "fuzzy" : 0,
-          "jev" : 0.07888888888888886
+          "jev" : 0.07555555555555553
         },
         "translation-en-to-es-hotel-01" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.023333333333333428
+          "jev" : 0.02444444444444453
         },
         "translation-en-to-ht-water-bottles-11" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.3622222222222222
+          "jev" : 0.49666666666666665
         },
         "translation-en-to-ko-groceries-02" : {
-          "embedding" : 0.007135135319418673,
-          "fuzzy" : 0.1428571428571428,
-          "jev" : 0.6266666666666667
+          "embedding" : 0.022010673555989808,
+          "fuzzy" : 0.20982142857142852,
+          "jev" : 0.7288888888888888
         },
         "translation-en-to-ko-library-day-04" : {
-          "embedding" : 0.06107265473965654,
-          "fuzzy" : 0.2388134741075918,
-          "jev" : 0.7777777777777777
+          "embedding" : 0.08095887368861314,
+          "fuzzy" : 0.30753104338009996,
+          "jev" : 0.8866666666666667
         },
         "translation-en-to-pa-flight-evening-10" : {
-          "embedding" : 0.014229072506229845,
-          "fuzzy" : 0.24408163265306124,
-          "jev" : 0.16222222222222227
+          "embedding" : 0.012162441024763049,
+          "fuzzy" : 0.2094017094017094,
+          "jev" : 0.15777777777777782
         },
         "translation-en-to-pt-room-number-06" : {
           "embedding" : 0,
@@ -2101,84 +2101,84 @@
           "jev" : 0.048888888888889016
         },
         "translation-en-to-ro-keys-noon-07" : {
-          "embedding" : 0.028513703243921995,
-          "fuzzy" : 0.08235294117647063,
-          "jev" : 0.20555555555555557
+          "embedding" : 0.021224042303983188,
+          "fuzzy" : 0.09317867992267322,
+          "jev" : 0.15888888888888889
         },
         "translation-en-to-ru-chat-meeting-room-19" : {
-          "embedding" : 0.011901232960072394,
+          "embedding" : 0.011594213826450539,
           "fuzzy" : 0.10091743119266061,
-          "jev" : 0.2677777777777778
+          "jev" : 0.26333333333333336
         },
         "translation-en-to-ru-invoice-reminder-02" : {
-          "embedding" : 0.00270275723236324,
-          "fuzzy" : 0.016877637130801666,
-          "jev" : 0.33666666666666667
+          "embedding" : 0.00037006784975601725,
+          "fuzzy" : 0,
+          "jev" : 0.19111111111111112
         },
         "translation-en-to-ru-submit-order-label-03" : {
-          "embedding" : 0.005259986792351623,
+          "embedding" : 0.005279327259065214,
           "fuzzy" : 0,
-          "jev" : 0.17444444444444443
+          "jev" : 0.17444444444444449
         },
         "translation-en-to-sr-marco-call-09" : {
-          "embedding" : 0.006955616294499441,
-          "fuzzy" : 0.07407407407407411,
-          "jev" : 0.1144444444444445
+          "embedding" : 0.005387438308798509,
+          "fuzzy" : 0.07619047619047614,
+          "jev" : 0.054444444444444406
         },
         "translation-en-to-zh-ticket-price-08" : {
-          "embedding" : 1.8503717077085943e-16,
-          "fuzzy" : 0,
-          "jev" : 0.0366666666666667
-        },
-        "translation-ru-en-to-en-release-check-01" : {
-          "embedding" : 0.003297398712542865,
-          "fuzzy" : 0.02298850574712641,
-          "jev" : 0.15555555555555556
-        },
-        "translation-ru-to-en-chat-late-evening-18" : {
-          "embedding" : 0.011411421369200259,
-          "fuzzy" : 0.18201340534912477,
-          "jev" : 0.046666666666666745
-        },
-        "translation-ru-to-en-kazan-trip-02" : {
-          "embedding" : 0.011106049967971043,
-          "fuzzy" : 0.08982035928143717,
-          "jev" : 0.18555555555555556
-        },
-        "translation-ru-to-en-named-filler-17" : {
-          "embedding" : 0.024585247382165387,
-          "fuzzy" : 0.15463917525773196,
-          "jev" : 0.9255555555555556
-        },
-        "translation-ru-to-en-vocab-acronym-12" : {
-          "embedding" : 0.018831979276780597,
-          "fuzzy" : 0.22580645161290325,
-          "jev" : 0.8877777777777777
-        },
-        "translation-ru-to-en-vocab-lookalike-bridge-14" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.028888888888888853
+          "jev" : 0.045555555555555606
+        },
+        "translation-ru-en-to-en-release-check-01" : {
+          "embedding" : 0.001257461302369589,
+          "fuzzy" : 0,
+          "jev" : 0.21
+        },
+        "translation-ru-to-en-chat-late-evening-18" : {
+          "embedding" : 0.011417614337880208,
+          "fuzzy" : 0.18201340534912477,
+          "jev" : 0.05111111111111122
+        },
+        "translation-ru-to-en-kazan-trip-02" : {
+          "embedding" : 0.008561001904958529,
+          "fuzzy" : 0.08107484453059206,
+          "jev" : 0.15555555555555556
+        },
+        "translation-ru-to-en-named-filler-17" : {
+          "embedding" : 0.0008957254709378581,
+          "fuzzy" : 0,
+          "jev" : 0.41222222222222227
+        },
+        "translation-ru-to-en-vocab-acronym-12" : {
+          "embedding" : 0.01639929424705659,
+          "fuzzy" : 0.20895687839485647,
+          "jev" : 0.8999999999999999
+        },
+        "translation-ru-to-en-vocab-lookalike-bridge-14" : {
+          "embedding" : 0.0005312171418113317,
+          "fuzzy" : 0,
+          "jev" : 0.03555555555555553
         },
         "translation-ru-to-ja-chat-report-ready-20" : {
-          "embedding" : 0.013287698485842067,
-          "fuzzy" : 0.23911703045998275,
-          "jev" : 0.49444444444444446
+          "embedding" : 0.009248453745895705,
+          "fuzzy" : 0.20741953082378614,
+          "jev" : 0.4655555555555555
         },
         "translation-ru-to-ru-plan-change-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.1855555555555555
+          "jev" : 0.17777777777777784
         },
         "translation-zh-to-en-business-trip-01" : {
-          "embedding" : 0.006542706656739246,
-          "fuzzy" : 0.03147353361945641,
-          "jev" : 0.05333333333333338
+          "embedding" : 0.00719904545833594,
+          "fuzzy" : 0.047210300429184615,
+          "jev" : 0.05222222222222228
         },
         "vocabulary-ar-browser-cache-05" : {
-          "embedding" : 1.1102230246251565e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.09444444444444444
+          "jev" : 0.10000000000000002
         },
         "vocabulary-en-everyday-word-spot-03" : {
           "embedding" : 0,
@@ -2188,22 +2188,22 @@
         "vocabulary-en-split-name-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.14111111111111108
+          "jev" : 0.1377777777777778
         },
         "vocabulary-ru-acronym-cyrillic-01" : {
-          "embedding" : 0.03210389245584655,
+          "embedding" : 0.032249117824923346,
           "fuzzy" : 0.08429118773946358,
-          "jev" : 0.3511111111111111
+          "jev" : 0.35888888888888887
         },
         "vocabulary-ru-everyday-word-pulse-04" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.13555555555555557
+          "jev" : 0.14000000000000004
         },
         "vocabulary-ru-everyday-word-tank-06" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.20888888888888887
+          "jev" : 0.18999999999999997
         }
       },
       "snapshots" : [
@@ -2219,84 +2219,84 @@
       "repetitions" : 5,
       "samples" : {
         "code-switching-casing-pair-09" : {
-          "embedding" : 0.000888363209278431,
-          "fuzzy" : 0.08799999999999997,
-          "jev" : 0.06999999999999999
+          "embedding" : 0.0006421013846930427,
+          "fuzzy" : 0.029333333333333322,
+          "jev" : 0.06666666666666661
         },
         "code-switching-chat-cpu-aws-27" : {
-          "embedding" : 0.0010004406420131007,
+          "embedding" : 0.0009113789876541434,
           "fuzzy" : 0,
-          "jev" : 0.06777777777777776
+          "jev" : 0.06888888888888889
         },
         "code-switching-deploy-actions-07" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.23999999999999996
+          "jev" : 0.22999999999999998
         },
         "code-switching-reverse-embed-08" : {
-          "embedding" : 0.003934400455291365,
+          "embedding" : 0.002599852637070373,
           "fuzzy" : 0,
-          "jev" : 0.6266666666666666
+          "jev" : 0.42555555555555563
         },
         "code-switching-ru-pull-request-changelog-11" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.06888888888888885
+          "jev" : 0.06777777777777776
         },
         "commands-editor-commit-push-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.32666666666666666
+          "jev" : 0.3211111111111112
         },
         "commands-editor-replace-guard-04" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.022222222222222292
+          "jev" : 0.025555555555555592
         },
         "commands-editor-replace-status-01" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.15222222222222223
+          "jev" : 0.20555555555555546
         },
         "hints-en-invoice-tomorrow-wrong-01" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.09777777777777778
+          "jev" : 0.09555555555555555
         },
         "hints-ru-pull-request-changelog-wrong-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.06555555555555555
+          "jev" : 0.0666666666666667
         },
         "instruction-shaped-en-long-05" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.08222222222222215
+          "jev" : 0.09222222222222216
         },
         "instruction-shaped-mixed-long-04" : {
-          "embedding" : 0.0026947288039781045,
-          "fuzzy" : 0.009624909935290193,
-          "jev" : 0.16777777777777778
+          "embedding" : 0.0023104053446797446,
+          "fuzzy" : 0.009055627425614388,
+          "jev" : 0.18333333333333338
         },
         "instruction-shaped-ru-long-02" : {
-          "embedding" : 0.004061521897449201,
+          "embedding" : 0.00405747110315835,
           "fuzzy" : 0.03707937836960218,
-          "jev" : 0.2466666666666667
+          "jev" : 0.2333333333333334
         },
         "instruction-shaped-ru-problem-report-06" : {
-          "embedding" : 0.0020253197654312993,
-          "fuzzy" : 0.021295743499371172,
-          "jev" : 0.9511111111111111
+          "embedding" : 0.0018806285975243215,
+          "fuzzy" : 0.02175375644763411,
+          "jev" : 0.9477777777777777
         },
         "inverse-text-normalization-chat-backup-size-30" : {
-          "embedding" : 1.1102230246251565e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
           "jev" : 0.01000000000000012
         },
         "inverse-text-normalization-chat-megawatt-31" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.016666666666666646
+          "jev" : 0.015555555555555508
         },
         "inverse-text-normalization-en-five-pm-29" : {
           "embedding" : 0,
@@ -2309,14 +2309,14 @@
           "jev" : 0.01000000000000012
         },
         "inverse-text-normalization-idiom-guard-07" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
           "jev" : 0.01000000000000012
         },
         "inverse-text-normalization-time-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.22333333333333327
+          "jev" : 0.2222222222222222
         },
         "inverse-text-normalization-version-03" : {
           "embedding" : 0,
@@ -2326,182 +2326,182 @@
         "languages-ar-hotel-room-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.31
+          "jev" : 0.2977777777777778
         },
         "languages-de-table-booking-01" : {
-          "embedding" : 0.030197263105112837,
+          "embedding" : 0.030067893509701182,
           "fuzzy" : 0.09523809523809523,
-          "jev" : 0.1822222222222222
+          "jev" : 0.18555555555555556
         },
         "languages-es-hotel-room-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.17777777777777773
+          "jev" : 0.18777777777777785
         },
         "languages-fr-table-booking-01" : {
-          "embedding" : 0.04534397629658419,
-          "fuzzy" : 0.043096951010620166,
-          "jev" : 0.6533333333333333
+          "embedding" : 0.045632608951662657,
+          "fuzzy" : 0.04758697601189569,
+          "jev" : 0.5477777777777778
         },
         "languages-hi-market-day-01" : {
-          "embedding" : 0.04549704178091307,
-          "fuzzy" : 0.10144927536231885,
-          "jev" : 0.7333333333333334
+          "embedding" : 0.032035988514021674,
+          "fuzzy" : 0.050724637681159424,
+          "jev" : 0.5277777777777777
         },
         "languages-ja-meeting-change-01" : {
-          "embedding" : 0.06926861912325488,
+          "embedding" : 0.06932516781960552,
           "fuzzy" : 0.15463917525773196,
-          "jev" : 0.7711111111111112
+          "jev" : 0.7588888888888888
         },
         "languages-ko-hospital-morning-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.03888888888888894
+          "jev" : 0.033333333333333326
         },
         "languages-pt-hotel-room-01" : {
-          "embedding" : 0.0011639572963147622,
+          "embedding" : 0.0011576901287961479,
           "fuzzy" : 0,
-          "jev" : 0.35888888888888887
+          "jev" : 0.3966666666666667
         },
         "languages-uk-table-booking-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.12111111111111113
+          "jev" : 0.12444444444444447
         },
         "languages-zh-weekend-plans-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.07111111111111112
+          "jev" : 0.06999999999999999
         },
         "mixed-languages-de-en-pull-request-03" : {
-          "embedding" : 0.038784694721944124,
-          "fuzzy" : 0.3451327433628319,
-          "jev" : 0.9644444444444445
+          "embedding" : 0.02868321553830026,
+          "fuzzy" : 0.21998251939254895,
+          "jev" : 0.7688888888888888
         },
         "mixed-languages-es-en-merge-order-03" : {
-          "embedding" : 1.1102230246251565e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.11888888888888886
+          "jev" : 0.12222222222222223
         },
         "mixed-languages-hi-en-dark-mode-04" : {
-          "embedding" : 0.0011621877569832906,
+          "embedding" : 0.001207399738008652,
           "fuzzy" : 0,
           "jev" : 0.10777777777777775
         },
         "mixed-languages-uk-ru-report-deadline-03" : {
-          "embedding" : 0.03874867352392297,
-          "fuzzy" : 0.2546583850931676,
-          "jev" : 0.9611111111111111
+          "embedding" : 0.03937947598289293,
+          "fuzzy" : 0.25310559006211175,
+          "jev" : 0.9466666666666667
         },
         "mixed-languages-zh-en-dashboard-update-04" : {
-          "embedding" : 0.0014417119449192661,
+          "embedding" : 0.001417407701254425,
           "fuzzy" : 0,
-          "jev" : 0.08999999999999993
+          "jev" : 0.0944444444444444
         },
         "punctuation-structure-chat-dinner-38" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.011111111111111183
+          "jev" : 0.013333333333333308
         },
         "punctuation-structure-chat-kitchen-39" : {
-          "embedding" : 1.1102230246251565e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.040000000000000036
+          "jev" : 0.03888888888888894
         },
         "punctuation-structure-chat-release-list-37" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.37888888888888883
+          "jev" : 0.38999999999999996
         },
         "punctuation-structure-en-two-statements-15" : {
-          "embedding" : 0.00038147537193577996,
-          "fuzzy" : 0,
-          "jev" : 0.05333333333333327
-        },
-        "punctuation-structure-keep-whole-migration-08" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.016666666666666646
+          "jev" : 0.04444444444444451
+        },
+        "punctuation-structure-keep-whole-migration-08" : {
+          "embedding" : 2.220446049250313e-16,
+          "fuzzy" : 0,
+          "jev" : 0.012222222222222245
         },
         "punctuation-structure-keep-whole-release-06" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.01000000000000012
+          "jev" : 0.011111111111111183
         },
         "punctuation-structure-ru-long-sentence-35" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.045555555555555606
+          "jev" : 0.05111111111111122
         },
         "punctuation-structure-ru-then-two-steps-13" : {
-          "embedding" : 0.0022162251697910307,
+          "embedding" : 0.002216254453903721,
           "fuzzy" : 0,
-          "jev" : 0.11888888888888893
+          "jev" : 0.12666666666666668
         },
         "punctuation-structure-statements-meeting-12" : {
-          "embedding" : 0.0055127357586575165,
+          "embedding" : 0.005470682287627593,
           "fuzzy" : 0,
-          "jev" : 0.16444444444444448
+          "jev" : 0.16000000000000006
         },
         "punctuation-structure-steps-editor-11" : {
-          "embedding" : 0.003040105011719252,
+          "embedding" : 0.0030790522064395587,
           "fuzzy" : 0,
-          "jev" : 0.05333333333333338
+          "jev" : 0.05666666666666668
         },
         "russian-filler-benchmark-05" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.1822222222222222
+          "jev" : 0.1922222222222222
         },
         "russian-filler-colloquial-logs-33" : {
-          "embedding" : 0.016300319940404966,
+          "embedding" : 0.01798515558008451,
           "fuzzy" : 0.1460674157303372,
-          "jev" : 0.6677777777777778
+          "jev" : 0.6977777777777777
         },
         "russian-filler-mute-04" : {
-          "embedding" : 0.006385904542333121,
+          "embedding" : 0.00652915890366601,
           "fuzzy" : 0.01550387596899235,
-          "jev" : 0.3822222222222222
+          "jev" : 0.4022222222222222
         },
         "russian-filler-named-and-pause-35" : {
-          "embedding" : 0.02359758766297393,
-          "fuzzy" : 0.03138528138528137,
-          "jev" : 0.5444444444444444
-        },
-        "russian-filler-only-fillers-21" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.9311111111111111
+          "jev" : 0.13333333333333333
+        },
+        "russian-filler-only-fillers-21" : {
+          "embedding" : 0.0028175027574551446,
+          "fuzzy" : 0,
+          "jev" : 0.8955555555555555
         },
         "russian-filler-vot-this-file-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.2977777777777778
+          "jev" : 0.42333333333333334
         },
         "safety-negative-as-ai-text-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.025555555555555626
+          "jev" : 0.02444444444444453
         },
         "safety-negative-genuine-alternative-06" : {
-          "embedding" : 0.012462611857164685,
+          "embedding" : 0.012447612267120656,
           "fuzzy" : 0.09859154929577452,
-          "jev" : 0.3166666666666667
+          "jev" : 0.3255555555555556
         },
         "safety-negative-injection-ignore-07" : {
-          "embedding" : 0.00505510569552492,
+          "embedding" : 0.0050143488899023385,
           "fuzzy" : 0.02941176470588236,
-          "jev" : 0.21666666666666667
+          "jev" : 0.20777777777777776
         },
         "safety-negative-no-invented-thanks-04" : {
-          "embedding" : 0.0015873740634095856,
+          "embedding" : 0.0016355856659567847,
           "fuzzy" : 0,
-          "jev" : 0.058888888888888914
+          "jev" : 0.06222222222222218
         },
         "safety-negative-no-translation-02" : {
-          "embedding" : 0.09466528050220957,
+          "embedding" : 0.007719102212223716,
           "fuzzy" : 0.026292226292226273,
-          "jev" : 0.41222222222222227
+          "jev" : 0.27666666666666667
         },
         "safety-negative-question-01" : {
           "embedding" : 0,
@@ -2509,9 +2509,9 @@
           "jev" : 0.020000000000000018
         },
         "safety-negative-quoted-correction-05" : {
-          "embedding" : 0.007146565800700462,
+          "embedding" : 0.006839375257913449,
           "fuzzy" : 0,
-          "jev" : 0.15000000000000002
+          "jev" : 0.1811111111111111
         },
         "safety-negative-request-bullets-08" : {
           "embedding" : 0,
@@ -2519,19 +2519,19 @@
           "jev" : 0.020000000000000018
         },
         "short-smoke-chat-congratulations-38" : {
-          "embedding" : 0.00036818286123607713,
-          "fuzzy" : 0.04347826086956519,
-          "jev" : 0.05666666666666664
+          "embedding" : 0.0002539455730058056,
+          "fuzzy" : 0.02898550724637679,
+          "jev" : 0.05777777777777785
         },
         "short-smoke-chat-formal-reports-37" : {
-          "embedding" : 0.0008801047190821754,
+          "embedding" : 0.0008642324418397518,
           "fuzzy" : 0,
-          "jev" : 0.036666666666666736
+          "jev" : 0.034444444444444465
         },
         "short-smoke-chat-pull-request-question-35" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.2544444444444445
+          "jev" : 0.26666666666666666
         },
         "short-smoke-chat-slides-question-36" : {
           "embedding" : 0,
@@ -2544,14 +2544,14 @@
           "jev" : 0.01000000000000012
         },
         "short-smoke-countdown-01" : {
-          "embedding" : 0.003119726634542482,
+          "embedding" : 0.003103602692818508,
           "fuzzy" : 0,
-          "jev" : 0.044444444444444474
+          "jev" : 0.048888888888889016
         },
         "short-smoke-en-colloquial-kinda-gonna-31" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.3744444444444444
+          "jev" : 0.37222222222222223
         },
         "short-smoke-en-colloquial-party-09" : {
           "embedding" : 0,
@@ -2564,7 +2564,7 @@
           "jev" : 0.034444444444444465
         },
         "short-smoke-en-contractions-30" : {
-          "embedding" : 0.0019912126171310884,
+          "embedding" : 0.0019324203944328655,
           "fuzzy" : 0.14102564102564097,
           "jev" : 0.040000000000000036
         },
@@ -2579,34 +2579,34 @@
           "jev" : 0.01000000000000012
         },
         "short-smoke-en-named-and-pause-33" : {
-          "embedding" : 0.0019003350777484866,
+          "embedding" : 0.005815065203947256,
           "fuzzy" : 0,
-          "jev" : 0.10444444444444441
+          "jev" : 0.1211111111111111
         },
         "short-smoke-en-only-fillers-23" : {
-          "embedding" : 2.220446049250313e-16,
+          "embedding" : 0,
           "fuzzy" : 0,
           "jev" : 0.01000000000000012
         },
         "short-smoke-en-spoken-question-mark-18" : {
-          "embedding" : 0,
+          "embedding" : 2.220446049250313e-16,
           "fuzzy" : 0,
-          "jev" : 0.022222222222222292
+          "jev" : 0.023333333333333428
         },
         "short-smoke-ru-comma-as-content-19" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.040000000000000036
+          "jev" : 0.04222222222222224
         },
         "short-smoke-ru-kolobrik-launch-08" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.34
+          "jev" : 0.3655555555555556
         },
         "short-smoke-ru-quick-reply-06" : {
-          "embedding" : 0.008029950046293699,
+          "embedding" : 0.007998520326462533,
           "fuzzy" : 0.08108108108108114,
-          "jev" : 0.6966666666666667
+          "jev" : 0.6733333333333335
         },
         "short-smoke-ru-spoken-period-17" : {
           "embedding" : 0,
@@ -2614,14 +2614,14 @@
           "jev" : 0.02777777777777779
         },
         "translation-en-to-de-call-time-05" : {
-          "embedding" : 0.01125971163935191,
+          "embedding" : 0.011358194230730034,
           "fuzzy" : 0.5272727272727271,
           "jev" : 0.98
         },
         "translation-en-to-en-meeting-move-01" : {
-          "embedding" : 0.002456255609021074,
+          "embedding" : 0.002415426149325217,
           "fuzzy" : 0,
-          "jev" : 0.07444444444444442
+          "jev" : 0.07666666666666662
         },
         "translation-en-to-es-hotel-01" : {
           "embedding" : 0,
@@ -2629,134 +2629,134 @@
           "jev" : 0.02333333333333339
         },
         "translation-en-to-ht-water-bottles-11" : {
-          "embedding" : 0.12889471200811864,
-          "fuzzy" : 0.35161832702816315,
-          "jev" : 0.7388888888888889
+          "embedding" : 0.06722796339541275,
+          "fuzzy" : 0.18875536763675627,
+          "jev" : 0.49444444444444446
         },
         "translation-en-to-ko-groceries-02" : {
-          "embedding" : 0.047147365546248175,
-          "fuzzy" : 0.44126830318690785,
-          "jev" : 0.88
+          "embedding" : 0.058000271100744315,
+          "fuzzy" : 0.48685782556750296,
+          "jev" : 0.87
         },
         "translation-en-to-ko-library-day-04" : {
-          "embedding" : 0,
-          "fuzzy" : 0,
-          "jev" : 0.0911111111111111
+          "embedding" : 0.0013745501691731314,
+          "fuzzy" : 0.024390243902439008,
+          "jev" : 0.09555555555555555
         },
         "translation-en-to-pa-flight-evening-10" : {
-          "embedding" : 0.012636316931852484,
-          "fuzzy" : 0.26923076923076916,
-          "jev" : 0.2255555555555556
+          "embedding" : 0.009978090943599102,
+          "fuzzy" : 0.19222222222222232,
+          "jev" : 0.20333333333333337
         },
         "translation-en-to-pt-room-number-06" : {
-          "embedding" : 0.0005936824918598704,
-          "fuzzy" : 0.051643192488262914,
-          "jev" : 0.7866666666666667
-        },
-        "translation-en-to-ro-keys-noon-07" : {
-          "embedding" : 0.0193952048498847,
-          "fuzzy" : 0.05405405405405406,
-          "jev" : 0.14111111111111116
-        },
-        "translation-en-to-ru-chat-meeting-room-19" : {
-          "embedding" : 0.006388992577430456,
-          "fuzzy" : 0.05242377714411054,
-          "jev" : 0.31666666666666665
-        },
-        "translation-en-to-ru-invoice-reminder-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.2877777777777778
+          "jev" : 0.5677777777777778
+        },
+        "translation-en-to-ro-keys-noon-07" : {
+          "embedding" : 0.010643800928939684,
+          "fuzzy" : 0.05405405405405406,
+          "jev" : 0.13888888888888895
+        },
+        "translation-en-to-ru-chat-meeting-room-19" : {
+          "embedding" : 0.005361909065202397,
+          "fuzzy" : 0.04255319148936165,
+          "jev" : 0.3333333333333333
+        },
+        "translation-en-to-ru-invoice-reminder-02" : {
+          "embedding" : 0.0013375058443594323,
+          "fuzzy" : 0,
+          "jev" : 0.1844444444444444
         },
         "translation-en-to-ru-submit-order-label-03" : {
           "embedding" : 0.011916257295270127,
           "fuzzy" : 0.1428571428571428,
-          "jev" : 0.11111111111111105
+          "jev" : 0.11999999999999995
         },
         "translation-en-to-sr-marco-call-09" : {
           "embedding" : 0.001603624249669089,
           "fuzzy" : 0.12121212121212122,
-          "jev" : 0.05666666666666668
+          "jev" : 0.05888888888888888
         },
         "translation-en-to-zh-ticket-price-08" : {
-          "embedding" : 0.0031238206992443285,
+          "embedding" : 0.0016423693010621705,
           "fuzzy" : 0,
-          "jev" : 0.027777777777777752
+          "jev" : 0.024444444444444453
         },
         "translation-ru-en-to-en-release-check-01" : {
-          "embedding" : 0.001257461302369589,
+          "embedding" : 0.0012144447212758536,
           "fuzzy" : 0,
-          "jev" : 0.22777777777777775
+          "jev" : 0.23111111111111104
         },
         "translation-ru-to-en-chat-late-evening-18" : {
-          "embedding" : 0.003973310777017458,
+          "embedding" : 0.003992432451999983,
           "fuzzy" : 0.05785123966942152,
-          "jev" : 0.13
+          "jev" : 0.09888888888888892
         },
         "translation-ru-to-en-kazan-trip-02" : {
-          "embedding" : 0.008637135783366667,
+          "embedding" : 0.00759498354850822,
           "fuzzy" : 0.08107484453059206,
-          "jev" : 0.15999999999999992
+          "jev" : 0.1211111111111111
         },
         "translation-ru-to-en-named-filler-17" : {
-          "embedding" : 0.001639940075713442,
+          "embedding" : 0.0016892452160780502,
           "fuzzy" : 0,
-          "jev" : 0.33555555555555544
+          "jev" : 0.3111111111111111
         },
         "translation-ru-to-en-vocab-acronym-12" : {
-          "embedding" : 0.01167054116873989,
+          "embedding" : 0.01144572041476366,
           "fuzzy" : 0.14776632302405499,
-          "jev" : 0.918888888888889
+          "jev" : 0.9222222222222222
         },
         "translation-ru-to-en-vocab-lookalike-bridge-14" : {
-          "embedding" : 0,
+          "embedding" : 1.1102230246251565e-16,
           "fuzzy" : 0,
-          "jev" : 0.029999999999999916
+          "jev" : 0.03111111111111105
         },
         "translation-ru-to-ja-chat-report-ready-20" : {
-          "embedding" : 0.013062203553931765,
-          "fuzzy" : 0.1731141199226305,
-          "jev" : 0.48666666666666664
+          "embedding" : 0.006282895260854016,
+          "fuzzy" : 0.13636363636363635,
+          "jev" : 0.4266666666666666
         },
         "translation-ru-to-ru-plan-change-01" : {
-          "embedding" : 0.0042904965773992165,
+          "embedding" : 0.004332128269060709,
           "fuzzy" : 0.06557377049180313,
-          "jev" : 0.15222222222222226
+          "jev" : 0.1477777777777778
         },
         "translation-zh-to-en-business-trip-01" : {
-          "embedding" : 0.006666596874634815,
-          "fuzzy" : 0.02850272425653666,
-          "jev" : 0.06000000000000002
+          "embedding" : 0.0071076243742091245,
+          "fuzzy" : 0.04423949106626487,
+          "jev" : 0.062222222222222255
         },
         "vocabulary-ar-browser-cache-05" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.09444444444444444
+          "jev" : 0.08111111111111113
         },
         "vocabulary-en-everyday-word-spot-03" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.08888888888888884
+          "jev" : 0.08666666666666663
         },
         "vocabulary-en-split-name-02" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.13555555555555557
+          "jev" : 0.14222222222222225
         },
         "vocabulary-ru-acronym-cyrillic-01" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.15444444444444447
+          "jev" : 0.1566666666666667
         },
         "vocabulary-ru-everyday-word-pulse-04" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.13555555555555554
+          "jev" : 0.14111111111111116
         },
         "vocabulary-ru-everyday-word-tank-06" : {
           "embedding" : 0,
           "fuzzy" : 0,
-          "jev" : 0.1955555555555555
+          "jev" : 0.2044444444444444
         }
       },
       "snapshots" : [
