@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.43.5] - 2026-12-22
+
+### Fixed
+
+- Keep the keyboard working when Accessibility is switched off for Slovo (#312)
+
 ## [0.43.4] - 2026-12-22
 
 ### Fixed
