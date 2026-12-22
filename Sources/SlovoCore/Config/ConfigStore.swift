@@ -94,10 +94,7 @@ public enum ConfigStore {
             preferredInputDevice = config.preferredInputDevice
             translationTargetLanguage = config.translationTargetLanguage
             automaticallyInstallsUpdates = config.automaticallyInstallsUpdates
-            asr = StoredAsr(
-                model: config.asrModel,
-                vocabularyBias: config.usesVocabularyBias
-            )
+            asr = StoredAsr(model: config.asrModel)
             cleanup = StoredCleanup(
                 enabled: config.cleanupEnabled,
                 openRouterModel: config.openRouterModel,
@@ -109,7 +106,6 @@ public enum ConfigStore {
     private struct StoredAsr: Encodable {
         let backend = ConfigStore.whisperKitBackend
         let model: String
-        let vocabularyBias: Bool
     }
 
     private struct StoredCleanup: Encodable {
@@ -184,7 +180,6 @@ public enum ConfigStore {
                     "translateKeyIsAdditional", default: defaults.translateKeyIsAdditional
                 ),
                 asrModel: usesDefaultModel ? defaults.asrModel : storedModel,
-                usesVocabularyBias: asr.value("vocabularyBias", default: defaults.usesVocabularyBias),
                 openRouterModel: ConfigStore.migratedOpenRouterModel(
                     cleanup.value(
                         "openRouterModel", String.self, default: defaults.openRouterModel,

@@ -6,18 +6,15 @@ public struct DictationSettings: Equatable, Sendable {
     /// orchestrator sets it per call at clean time from the hold's mode.
     public var cleanup: CleanupConfig
     public var mutesSystemAudio: Bool
-    public var usesVocabularyBias: Bool
     public var recognitionLanguage: Language
 
     public init(
         cleanup: CleanupConfig,
         mutesSystemAudio: Bool,
-        usesVocabularyBias: Bool,
         recognitionLanguage: Language
     ) {
         self.cleanup = cleanup
         self.mutesSystemAudio = mutesSystemAudio
-        self.usesVocabularyBias = usesVocabularyBias
         self.recognitionLanguage = recognitionLanguage
     }
 }
@@ -28,7 +25,6 @@ public extension AppState {
         DictationSettings(
             cleanup: effectiveCleanupConfig,
             mutesSystemAudio: config.mutesSystemAudioWhileDictating,
-            usesVocabularyBias: config.usesVocabularyBias,
             recognitionLanguage: config.language
         )
     }

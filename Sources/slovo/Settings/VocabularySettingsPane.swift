@@ -36,10 +36,7 @@ struct VocabularySettingsPane: View {
             Text(
                 """
                 Cleanup keeps these terms verbatim and fixes them when they come out \
-                misspelled — names, brands, jargon. An expansion tells cleanup what a \
-                term means; it is never inserted into your text. With the experimental \
-                vocabulary bias switch on, the highest-weighted terms that fit are also \
-                passed to the on-device speech recognizer.
+                misspelled — names, brands, jargon.
                 """
             )
             .font(.caption)
