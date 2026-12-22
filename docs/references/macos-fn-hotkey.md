@@ -36,7 +36,7 @@ static func tapCreate(
 - **Enable / health:** `CGEvent.tapEnable(tap: CFMachPort, enable: Bool)` and
   `CGEvent.tapIsEnabled(tap: CFMachPort) -> Bool`. The system can silently disable a tap
   (see gotchas) and delivers `tapDisabledByTimeout` / `tapDisabledByUserInput` events to
-  the callback — re-enable on those.
+  the callback. Enable the tap again only after a permission check (see gotchas).
 
 ### Detecting `fn` — flag and event
 
@@ -94,6 +94,10 @@ final class FnHotkeyTap {
     /// `onChange(true)` = fn pressed, `onChange(false)` = fn released.
     var onChange: ((Bool) -> Void)?
 
+    /// The system disabled the tap. The receiver checks the permission off the callback,
+    /// then enables the tap again or calls `stop()`.
+    var onDisable: (() -> Void)?
+
     func start() {
         // Only flagsChanged is needed; fn is a modifier, not a key event.
         let mask: CGEventMask = (1 << CGEventType.flagsChanged.rawValue)
@@ -101,9 +105,9 @@ final class FnHotkeyTap {
         let callback: CGEventTapCallBack = { _, type, event, userInfo in
             let me = Unmanaged<FnHotkeyTap>.fromOpaque(userInfo!).takeUnretainedValue()
 
-            // Re-enable if the system disabled the tap (timeout / user input).
+            // Never enable the tap here: the permission may be gone (see gotchas).
             if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-                if let t = me.tap { CGEvent.tapEnable(tap: t, enable: true) }
+                me.onDisable?()
                 return Unmanaged.passUnretained(event)
             }
 
@@ -190,19 +194,55 @@ final class FnHotkeyTap {
     granted. Preflight, and if missing, prompt and guide the user to System Settings; the
     permission usually takes effect without relaunch, but Accessibility historically may
     require a relaunch to take effect.
-- **Re-enable on disable.** The system disables a tap that is too slow (delivers a
-  `tapDisabledByTimeout` event) or after certain user input (`tapDisabledByUserInput`),
-  and also commonly after sleep/wake. Handle both in the callback and call
-  `CGEvent.tapEnable(tap:enable:true)`. Keep the callback fast (just flip state and signal;
-  do transcription work off the tap thread) to avoid timeouts.
+- **Enable a disabled tap only after a permission check.** The system disables a tap that is
+  too slow (delivers a `tapDisabledByTimeout` event) or after certain user input
+  (`tapDisabledByUserInput`), and also commonly after sleep/wake. Handle both in the
+  callback, but only report them there: keep the callback fast (just flip state and signal;
+  do transcription work off the tap thread) to avoid timeouts. The app then checks the
+  permission and calls `CGEvent.tapEnable(tap:enable:true)`, or removes the tap.
+- **A lost permission turns an active tap into a block.** When Accessibility is switched off
+  for a running process, its active tap stays in the session and typing stops in every app
+  until the tap is disabled or the process is gone (runs of slovo on macOS 26.6.2, issue #73, and of
+  handy-keys on macOS 27.2, https://github.com/handy-computer/handy-keys/pull/43). Such a
+  tap still gets `tapDisabledByTimeout` events "periodically" (a developer's post of January
+  2024, https://developer.apple.com/forums/thread/744440), so enabling it on each one
+  prolongs the block.
+- **Probe the permission live.** `AXIsProcessTrusted()` can keep returning true in the
+  running process after the permission is gone. So slovo also creates a throwaway active tap,
+  which makes the window server check afresh, and treats `nil` as no permission (source
+  code, `may_run_active_tap` in handy-keys,
+  https://github.com/handy-computer/handy-keys/blob/00e49cc04bb1092283428b8f12b74166412901db/src/platform/macos/listener.rs#L415-L439).
+  The probe tap sits at the tail, matches only `CGEventType.null` and is invalidated at once,
+  because a tap is normally enabled when created (`CGEvent.h`, the comment on
+  `CGEventTapEnable`, macOS 27.3 SDK).
+- **When to check: on events, not on a timer.** slovo checks on each tap disable, when the
+  app becomes active, and on two notices that Apple does not document (no header of the
+  macOS 27.3 SDK names either):
+  - the Darwin notification `com.apple.tcc.access.changed`, which tccd posts right after it
+    writes a change of any app's permission (source code, the comment at the top of
+    https://github.com/lwouis/alt-tab-macos/blob/88e404ca37221a95e5f673a865eed5a96dd0df40/src/macos/SystemPermissions.swift,
+    measured there on macOS 27);
+  - the distributed notification `com.apple.accessibility.api`, which System Settings posts
+    before tccd writes (the same comment). Hammerspoon uses it too
+    (https://github.com/Hammerspoon/hammerspoon/blob/f3928953b584a91ed74d0402ddd6dfb2f9b97629/Hammerspoon/MJAppDelegate.m#L179).
+
+  Even the first can arrive before the window server acts on the change (source code, the
+  comment on `onAccessChange` in
+  https://github.com/thaw-app/Thaw/blob/90827b8cc1c773863fd8d72a0c70cec70fe5d72e/Thaw/Input/Events/EventTapTrust.swift).
+  A check that then reads the old answer is repeated only by the next tap disable, which can
+  come 10-20 s later or not at all. In the same run, on macOS 27.2, the first check read the
+  new answer and the tap was off about 10 ms after the switch (commit message,
+  https://github.com/handy-computer/handy-keys/commit/977608daabfea87cd6756b55da2f9a4e000bcbfd).
+  When the app is removed from the list, only the first is reported to arrive (documentation,
+  https://github.com/AprilNEA/OpenLogi/blob/51f444d88e214ed0652d7641750b74a998267b6a/crates/openlogi-hook/AGENTS.md).
 - **Code-signing caveat (silent disable).** TCC permission grants are keyed to the
   binary's **code identity**. Re-signing (dev builds, ad-hoc signing, changing the signing
   identity) makes macOS treat the app as a new identity and re-evaluate the grant. A
   re-signed app launched via Launch Services (Finder/Dock/`open`) can have a tap that is
   non-nil and reports `tapIsEnabled == true` yet **never receives callbacks** — and the
-  disable callback may not fire. Mitigations: ship with a **stable signing identity**, and
-  add a runtime **health check** (poll `CGEvent.tapIsEnabled` every few seconds; if false,
-  `tapEnable`; if that fails, tear down and recreate the tap).
+  disable callback may not fire. Mitigation: ship with a **stable signing identity**. The
+  permission check above finds a lost grant without that callback, but does not revive such
+  a tap.
 - **Run loop is required.** The tap is inert until its `CFRunLoopSource` is added to a
   running run loop. On the main thread the app run loop suffices; if you create the tap on
   a background thread, ensure that thread runs its run loop.
@@ -242,7 +282,7 @@ external keyboards do not report `fn` reliably):
   is **`fn`**, configurable (Right Option / Right Command / Hyper / Ctrl+Option+Space /
   custom) — https://github.com/zachswift615/speak2
 - pqrs-org/osx-event-observer-examples — canonical NSEvent vs CGEventTap observer examples + permission handling — https://github.com/pqrs-org/osx-event-observer-examples
-- Hammerspoon `libeventtap.m` — production re-enable-on-disable pattern — https://github.com/Hammerspoon/hammerspoon/blob/master/extensions/eventtap/libeventtap.m
+- Hammerspoon `libeventtap.m` — re-enables on disable (slovo checks the permission first) — https://github.com/Hammerspoon/hammerspoon/blob/master/extensions/eventtap/libeventtap.m
 
 ## Verification
 
