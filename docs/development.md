@@ -105,26 +105,29 @@ mkdir -p tmp
 nohup .build/debug/slovo-cleanup-benchmark \
   --env-file .env \
   --providers catalog \
-  --repetitions 10 \
+  --judge \
+  --baseline Benchmarks/cleanup/baseline.json \
   --outputs-file tmp/cleanup-answers.jsonl \
   --failure-breakdown \
   --category-breakdown \
   > tmp/cleanup-report.csv 2> tmp/cleanup-progress.log &
 ```
 
-The run survives the terminal. Start the built binary, as above: `swift run` resets
-the signal handling `nohup` sets, so the run would end with the terminal (source
-code, SwiftPM, `Sources/Commands/SwiftRunCommand.swift`, `execute(path:args:)`, tag
-`swift-6.3-RELEASE`). The same command resumes a stopped run from the answers file
-and repeats no answered call. The report is written only when the whole run
-completes, so watch the progress log. To check only that the benchmark runs, with no
-network request, use `--providers passthrough` and leave out `--env-file`.
+`--judge` with `--baseline` gives the verdict: each model passes or fails against its
+recorded baseline. The run survives the terminal. Start the built binary, as above:
+`swift run` resets the signal handling `nohup` sets, so the run would end with the
+terminal (source code, SwiftPM, `Sources/Commands/SwiftRunCommand.swift`,
+`execute(path:args:)`, tag `swift-6.3-RELEASE`). The same command resumes a stopped
+run from the answers file and repeats no answered call. The report is written only
+when the whole run completes, so watch the progress log. To check only that the
+benchmark runs, with no network request, use `--providers passthrough` and leave out
+`--env-file`, `--judge` and `--baseline`.
 
 The benchmark reads API keys from environment variables or the optional env file,
 not from Keychain. It prints aggregate latency, quality counts, and optional
 failure-code counts only; transcripts and cleanup answers stay out of the report.
-OpenRouter candidates require `OPENROUTER_API_KEY`; `passthrough` is the local
-baseline and does not read network credentials.
+OpenRouter candidates and `--judge` require `OPENROUTER_API_KEY`; `passthrough` is
+the local baseline and does not read network credentials.
 
 See [cleanup-benchmark.md](references/cleanup-benchmark.md) for sample-file
 format and benchmark reporting notes.
