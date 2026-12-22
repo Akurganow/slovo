@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.43.8] - 2026-12-22
+
+### Fixed
+
+- Keep dictated text off the clipboard of your other devices (#314)
+
 ## [0.43.7] - 2026-12-22
 
 ### Fixed
