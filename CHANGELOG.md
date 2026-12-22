@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.44.3] - 2026-12-22
+
+### Fixed
+
+- Keep Slovo running when an app reports an impossible caret position (#323)
+
 ## [0.44.2] - 2026-12-22
 
 ### Fixed
