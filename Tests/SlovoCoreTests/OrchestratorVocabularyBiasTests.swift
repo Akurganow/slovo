@@ -26,7 +26,7 @@ struct OrchestratorVocabularyBiasTests {
         var config = Config()
         config.usesVocabularyBias = usesVocabularyBias
         let settings = AppState(config: config, isOpenRouterKeyPresent: true).dictationSettings
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: TranscriberFixtures.makeTranscriber(engine: engine),
                 cleaner: cleaner,

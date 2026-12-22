@@ -84,7 +84,7 @@ enum AppComposition {
         dependencies.onCleanupFailure = onCleanupFailure
 
         return Live(
-            orchestrator: PipelineFactory.makeOrchestrator(dependencies: dependencies),
+            orchestrator: Orchestrator(dependencies: dependencies),
             hotkeyMonitor: CGEventTapHotkeyMonitor(configuration: config.hotkeyConfiguration),
             onboardingSteps: FirstRunFlow.pendingSteps(
                 permissions: permissionPreflighter.preflight()

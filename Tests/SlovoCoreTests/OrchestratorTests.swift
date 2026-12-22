@@ -6,11 +6,9 @@ import Synchronization
 import SlovoTestSupport
 
 // Running pipeline + degradation + the FOLDED vocab→biasTerms, single-flight (no
-// second mute/capture). Hot-path latency is guarded separately, by source
-// invariant, in `DictationHotPathLatencySourceGuardTests`.
+// second mute/capture).
 //
-// Drives the REAL `PipelineFactory.makeOrchestrator` + `Orchestrator` over the
-// existing seam FAKES (running-composition — NEVER a hand-wired copy).
+// Drives the REAL `Orchestrator` over the existing seam FAKES.
 // The suite asserts the transcriber received the resolved vocab as `biasTerms`.
 // The fold sits in the actor's `.beginCapture` path.
 //
@@ -49,7 +47,7 @@ struct OrchestratorTests {
         let cleaner = FakeCleaner(outcome: .success("HI"))
         let injector = FakeInjector(outcome: .success)
         let biased = AppState(config: Config(usesVocabularyBias: true), isOpenRouterKeyPresent: true).dictationSettings
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.deps(
                 transcriber: transcriber,
                 cleaner: cleaner,
@@ -67,39 +65,49 @@ struct OrchestratorTests {
                 "cleaner context must carry the same 65 terms; got \(cleaner.calls.last?.context.vocabulary.count ?? 0)")
     }
 
-    /// A failing cleaner ⇒ the RAW transcript is injected (never lose the words).
-    /// Stated sensitivity: make `FallbackCleaner` return an empty string instead of
-    /// the raw transcript for a `CleanupError` → the raw transcript is NOT injected → RED.
-    /// A rethrow stays green: the orchestrator's own catch inserts the raw transcript too.
-    @Test
-    func failingCleanerDegradesToRawTranscript() async {
-        let transcriber = FakeTranscriber(outcome: .success("hi"))
-        let cleaner = FakeCleaner(outcome: .failure(.transport))
+    /// Every cleanup failure ends the same way: the raw transcript is inserted once, one
+    /// notice is reported, and the failure observer receives the error itself.
+    /// Stated sensitivity: feed `.cleaned` an empty string in the actor's catch → RED; drop
+    /// the notice, or report it twice → RED; drop the `onCleanupFailure` call, or skip one
+    /// of the eleven errors → RED.
+    @Test(arguments: [
+        CleanupError.missingKey, .timedOut, .offline, .tls, .transport, .badResponse,
+        .rateLimited(retryAfter: 1), .modelUnavailable, .refused, .noText, .incomplete,
+    ])
+    func everyCleanupFailureInsertsTheRawTranscriptWithOneNotice(failure: CleanupError) async {
+        let notices = Mutex<[StatusMessage]>([])
+        let observed = Mutex<[CleanupError]>([])
         let injector = FakeInjector(outcome: .success)
-        let dependencies = Self.deps(transcriber: transcriber, cleaner: cleaner, injector: injector)
-        let orchestrator = PipelineFactory.makeOrchestrator(dependencies: dependencies)
+        var dependencies = Dependencies.fakes(
+            cleaner: FakeCleaner(outcome: .failure(failure)),
+            injector: injector,
+            log: RedactionSafeLog(subsystem: "slovo", category: "orch-test"),
+            statusReporter: { status in notices.withLock { $0.append(status) } }
+        )
+        dependencies.onCleanupFailure = { error in observed.withLock { $0.append(error) } }
 
-        await orchestrator.dictate()
+        await Orchestrator(dependencies: dependencies).dictate()
 
-        #expect(injector.calls.last == "hi",
-                "a failing cleaner must degrade to the RAW transcript through FallbackCleaner; got \(String(describing: injector.calls.last))")
+        #expect(injector.calls == ["hi"])
+        #expect(notices.withLock { $0 } == [.cleanupUnavailableInsertedAsSpoken])
+        // `CleanupError` is not Equatable, so the errors compare by their description.
+        #expect(observed.withLock { $0.map { "\($0)" } } == ["\(failure)"])
     }
 
     /// A persisted `cleanup.enabled=false` is a first-class user-off mode, not a
     /// degradation: loaded end-to-end from the stored blob, the dictation reads
     /// `runsCleaner` false, skips the cleaner and injects the RAW transcript. A
     /// settings value with `runsCleaner` true then cleans again, so the skip is
-    /// decided per dictation and the composition still holds the cleaner. This is
-    /// the only test covering the full path (stored blob → `ConfigStore.load` →
-    /// `AppState.dictationSettings` → the dictation's read); the override-based
-    /// `OrchestratorCleanupToggleTests` bypass that mapping.
+    /// decided per dictation. This is the only test covering the full path (stored
+    /// blob → `ConfigStore.load` → `AppState.dictationSettings` → the dictation's
+    /// read); the override-based `OrchestratorCleanupToggleTests` bypass that mapping.
     /// Stated sensitivity: restore the discard-decode (`cleanup.enabled` read as
     /// its default), or drop both `runsCleaner` derivations (`Config.cleanupConfig`
     /// and the availability override in `AppState.effectiveCleanupConfig`), or
     /// remove the `sessionSettings.cleanup.runsCleaner` guard -> `runsCleaner` reads
-    /// `true`, the cleaner is called, and "HI" is injected -> RED. Build the
-    /// factory's cleaner without `dependencies.cleaner` -> the second dictation
-    /// injects "hi" -> RED.
+    /// `true`, the cleaner is called, and "HI" is injected -> RED. Keep the first
+    /// dictation's settings for the next one -> the second dictation injects "hi"
+    /// -> RED.
     @Test
     func persistedDisabledConfigSkipsCleanerEndToEnd() async throws {
         let transcriber = FakeTranscriber(outcome: .success("hi"))
@@ -124,7 +132,7 @@ struct OrchestratorTests {
         ]))
         let settings = FakeSettingsSource(AppState(config: config, isOpenRouterKeyPresent: true).dictationSettings)
         let dependencies = Self.deps(transcriber: transcriber, cleaner: cleaner, injector: injector, settings: settings)
-        let orchestrator = PipelineFactory.makeOrchestrator(dependencies: dependencies)
+        let orchestrator = Orchestrator(dependencies: dependencies)
 
         await orchestrator.dictate()
 
@@ -139,23 +147,22 @@ struct OrchestratorTests {
         await orchestrator.dictate()
 
         #expect(injector.calls.last == "HI",
-                "turning cleanup back on must reach the cleaner held by the composition; got \(String(describing: injector.calls.last))")
+                "turning cleanup back on must reach the cleaner; got \(String(describing: injector.calls.last))")
     }
 
-    /// An unexpected cleaner error (not a `CleanupError`) escapes `FallbackCleaner`
-    /// and keeps the user's words: the raw transcript is inserted, reported once as
+    /// An unexpected cleaner error (not a `CleanupError`, here a cancellation)
+    /// keeps the user's words: the raw transcript is inserted, reported once as
     /// `.cleanupUnavailableInsertedAsSpoken` with the Error cue after End, and the
     /// session returns to idle. The owner decided this, so an unexpected error ends
     /// like an expected cleanup failure.
-    /// Stated sensitivity: drop `handle(.cleaned(transcript))` in the catch → nothing
-    /// injected → RED; report through `deps.statusReporter` instead of
-    /// `deps.reportStatus` → no Error cue → RED.
+    /// Stated sensitivity: feed `.cleaned` an empty string in the catch → RED; report
+    /// through `deps.statusReporter` instead of `deps.reportStatus` → no Error cue → RED.
     @Test
     func unexpectedCleanerFailureInsertsTheSpokenText() async {
         let reported = Mutex<[StatusMessage]>([])
         let injector = FakeInjector(outcome: .success)
         let cues = FakeDictationCueController()
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: FakeTranscriber(outcome: .success("hi")),
                 cleaner: ThrowingCleaner(CancellationError()),
@@ -187,7 +194,7 @@ struct OrchestratorTests {
     @Test
     func transcriptionFailureDoesNotInjectAndReturnsToIdle() async {
         let injector = FakeInjector(outcome: .success)
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.deps(
                 transcriber: FakeTranscriber(outcome: .failure(.backendUnavailable)),
                 cleaner: FakeCleaner(outcome: .success("HI")),
@@ -213,7 +220,7 @@ struct OrchestratorTests {
         let cleaner = FakeCleaner(outcome: .success("HI"))
         let injector = FakeInjector(outcome: .success)
         let recorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true))
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,

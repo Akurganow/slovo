@@ -58,7 +58,7 @@ struct AppStoreEffectsTests {
         let transcriber = FakeTranscriber(outcome: .success("raw words"))
         let cleaner = FakeCleaner(outcome: .success("CLEANED"))
         let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,

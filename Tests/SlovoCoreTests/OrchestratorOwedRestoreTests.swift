@@ -22,7 +22,7 @@ struct OrchestratorOwedRestoreTests {
         let state = AppState(config: Config(mutesSystemAudioWhileDictating: true), isOpenRouterKeyPresent: true)
         let settings = FakeSettingsSource(state.dictationSettings)
         let reported = StatusLog()
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 audio: audio,
                 log: RedactionSafeLog(subsystem: "slovo", category: "orch-owed-restore-test"),

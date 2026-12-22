@@ -1,6 +1,6 @@
 /// The cleaner the app and the benchmark build: picks the provider the config
 /// names, sends it the prompt and logs the outcome. Fallback to the raw transcript
-/// is `FallbackCleaner`'s job, so the benchmark sees every failure.
+/// is the orchestrator's job, so the benchmark sees every failure.
 public struct CleanupRoute: Cleaner {
     private let providers: CleanupProviders
     private let promptBuilder: PromptBuilder

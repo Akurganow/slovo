@@ -112,10 +112,9 @@ standalone WhisperKit package). What leaves the Mac is listed in
   token.
 - `Cleaner` rewrites the transcript into final prose. `CleanupRoute` is the one
   the app and the cleanup benchmark build: it reaches a model through the
-  `CleanupProvider` port ("Cleanup Mechanism"). `FallbackCleaner` wraps it in
-  the pipeline and, on a `CleanupError`, reports the failure and returns the
-  raw transcript. The orchestrator inserts the raw transcript for an error that is not
-  a `CleanupError`.
+  `CleanupProvider` port ("Cleanup Mechanism"). When it throws, the orchestrator
+  reports the failure and inserts the raw transcript. It hands a `CleanupError` to the
+  observer the app wires, and logs any other error as unexpected.
 - `Injector` inserts the final text into the focused field with an atomic paste.
 - `CleanupAvailability` is the app layer's single source of truth for whether
   cleanup is effectively on and, when off, why (toggled off vs. no OpenRouter
@@ -222,9 +221,8 @@ its words and marks stay), rejects a reply with no visible character as `.noText
 for every adapter, and writes the outcome lines:
 `cleanup ok`, `len=N` and `cleanup failed: <token>`, and no outcome line for
 `.missingKey`. The token is `CleanupError.logToken`, one switch with no
-`default`, so a new case is a compile error there and in `FallbackCleaner`. The
-route does not fall back to the raw transcript: the benchmark calls it directly and
-records each failure.
+`default`, so a new case is a compile error there. The route does not fall back to
+the raw transcript: the benchmark calls it directly and records each failure.
 
 `OpenRouterProvider` is the one adapter. It keeps the key read, the request
 format, its sampling (temperature 0, reasoning off) and the transport lines

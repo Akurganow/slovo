@@ -4,8 +4,7 @@
 /// priority inheritance from the dictation that spawned it, and keeps the
 /// detector's Levenshtein pass independent of the caller's isolation — so
 /// moving this call onto the Orchestrator actor could never drag the work onto
-/// it. A `FallbackCleaner` pass-through arrives here with `cleaned == raw` and
-/// yields zero events by construction.
+/// it.
 enum TermMissReporter {
     static func spawn(
         raw: String,

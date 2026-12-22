@@ -20,7 +20,7 @@ struct OrchestratorRecognitionLanguageTests {
         cleaner: FakeCleaner,
         settings: FakeSettingsSource
     ) -> Orchestrator {
-        PipelineFactory.makeOrchestrator(
+        Orchestrator(
             dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,

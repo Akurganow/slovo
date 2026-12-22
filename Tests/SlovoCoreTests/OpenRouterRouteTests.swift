@@ -237,8 +237,8 @@ struct OpenRouterRouteTests {
         }
     }
 
-    /// Stated sensitivity: letting a raw DecodingError escape on malformed 2xx
-    /// bypasses `FallbackCleaner`'s CleanupError degradation path. Bypassing the
+    /// Stated sensitivity: letting a raw DecodingError escape on malformed 2xx makes the
+    /// orchestrator log an unexpected error instead of a provider failure. Bypassing the
     /// visible-character predicate in `answerChoice` (back to `!content.isEmpty`)
     /// leaves this test GREEN, because the route's own guard still throws; the
     /// route's guard is pinned by `aReplyWithNoVisibleTextThrowsNoText`, and
