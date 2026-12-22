@@ -195,8 +195,8 @@ public enum DictationFsm {
         case (.idle, .startCueFinished), (.processing, .startCueFinished):
             return (state, [])
 
-        // End lands with the glyph change, and after the restore: queued into muted
-        // output it would not be heard.
+        // End follows the last buffer, and the restore: queued into muted output it
+        // would not be heard.
         case (.recording, .stopRequested):
             return (.processing, [.endCaptureAndFinalizeTranscript, .restoreSystemOutput, .enqueueCue(.end)])
 
