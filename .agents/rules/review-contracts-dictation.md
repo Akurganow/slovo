@@ -16,6 +16,7 @@ paths:
   - "Sources/slovo/AppDelegate+SoundCues.swift"
   - "Sources/slovo/AppDelegate+OutputMute.swift"
   - "Sources/slovo/AppDelegate+InputDevice.swift"
+  - "Sources/slovo/AppDelegate+KeyboardAccess.swift"
   - "Scripts/build_and_run.sh"
   - "THIRD-PARTY-NOTICES.md"
   - "Sources/SlovoCore/MenuBar/RestingGlyph.swift"
@@ -39,6 +40,7 @@ globs:
   - "Sources/slovo/AppDelegate+SoundCues.swift"
   - "Sources/slovo/AppDelegate+OutputMute.swift"
   - "Sources/slovo/AppDelegate+InputDevice.swift"
+  - "Sources/slovo/AppDelegate+KeyboardAccess.swift"
   - "Scripts/build_and_run.sh"
   - "THIRD-PARTY-NOTICES.md"
   - "Sources/SlovoCore/MenuBar/RestingGlyph.swift"
@@ -82,15 +84,29 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - The dictation gate opens only when the model load finished successfully, and
   only for the composition that is still current. The composition exposes the
   load as a task the dictation gate awaits.
-- A composition that is never gated (onboarding, a lost permission) clears the
-  loading pulse it inherited. The onboarding return comes before the dictation gate is
-  entered, so nothing else would clear it.
+- Showing the setup menu clears the loading pulse, whether inherited or the
+  composition's own. No key tap runs behind that menu, so nothing else would clear
+  it.
 - The key monitor is built from the saved key configuration, the push-to-talk
   key and the translate key, never from a literal.
 - The key tap observes key-down events, so a key combination interrupts a hold
   on a modifier alone.
-- After the key tap dies, the stop the app synthesizes carries the mode of the
-  dead hold. A translate dictation is not downgraded to plain.
+- The tap callback never enables the tap. When macOS disables it, the callback
+  releases an open hold and reports the disable to the app. Only the app enables the
+  tap again, after it read the Accessibility permission. Without the permission it
+  removes the tap and shows the setup menu.
+- That check runs on each disable, on macOS's two permission notices and when the
+  app becomes active, never on a timer. It does nothing while a setup or recovery
+  menu is in use or a rebuild runs.
+- The Accessibility permission counts as granted only when macOS says so and a
+  throwaway active tap can be created. The start, the setup menu, the permission
+  request and the check take this one answer. The throwaway tap sits at the tail,
+  matches no real event and is invalidated at once.
+- When the key tap is disabled or removed during a hold, the stop the app
+  synthesizes carries the mode of that hold. A translate dictation is not downgraded
+  to plain.
+- The monitor's `stop()` returns after the tap thread ended, and no key edge follows
+  its return.
 - A key-down that is not the trigger reports only that a key went down. The
   modifier-change case reads the key code to detect the trigger key.
 - The copied clipboard comes back only once the focused field's caret sits right
