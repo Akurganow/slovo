@@ -6,7 +6,8 @@ import Testing
 @Suite("Update row")
 struct UpdateRowTests {
     private static let states: [UpdateIndication] = [
-        .idle, .checking, .downloading(version: "1.2.3"), .ready(version: "1.2.3"), .checkFailed,
+        .idle, .checking, .downloading(version: "1.2.3"), .ready(version: "1.2.3"),
+        .needsInstaller(version: "1.2.3"), .checkFailed,
     ]
 
     /// A blank title is a row with nothing to read.
@@ -45,6 +46,12 @@ struct UpdateRowTests {
             isStatusStyle: true,
             accessibilityLabel: "Update ready, version 1.2.3, activate to restart",
             highlightedTitle: "Restart"
+        ))
+        #expect(UpdateIndication.needsInstaller(version: "1.2.3").row(canCheckForUpdates: true) == UpdateRow(
+            title: "Update Ready — v1.2.3", action: .openInstaller,
+            isStatusStyle: true,
+            accessibilityLabel: "Update ready, version 1.2.3, activate to install",
+            highlightedTitle: "Install…"
         ))
         #expect(UpdateIndication.checkFailed.row(canCheckForUpdates: true) == UpdateRow(
             title: "Update Check Failed", action: .checkNow,
