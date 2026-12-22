@@ -102,7 +102,7 @@ struct UpdateIndicationTests {
     }
 
     /// A fresh cycle supersedes a ready update: a NEW download starting from ready shows
-    /// downloading with the NEW version — the one event that moves the state off ready.
+    /// downloading with the NEW version.
     /// Stated sensitivity: freeze `ready` against all events or keep the old version →
     /// ≠ `.downloading(version: "0.15.0")` → RED.
     @Test
@@ -220,7 +220,7 @@ struct UpdateIndicationTests {
         #expect(waiting.applying(.checkStarted) == waiting)
     }
 
-    // MARK: failed check or download
+    // MARK: failed check, download or installation
 
     /// A failed check or download shows the failure.
     /// Stated sensitivity: map `failed` like `aborted` (idle) → the failure is never

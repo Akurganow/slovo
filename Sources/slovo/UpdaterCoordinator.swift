@@ -135,8 +135,8 @@ final class UpdaterCoordinator: NSObject {
         onUpdaterEvent()
     }
 
-    /// The one place that ends a Restart: `event` is `.failed` when the check or the
-    /// download failed and `.aborted` when it stopped without a failure.
+    /// The one place that ends a Restart: `event` is `.failed` when a check, a download
+    /// or an installation failed and `.aborted` when it stopped without a failure.
     private func handleAbort(_ event: UpdaterEvent) {
         let wasRestartInFlight = isRestartInFlight
         isRestartInFlight = false
@@ -144,7 +144,8 @@ final class UpdaterCoordinator: NSObject {
         reduce(event)
         if wasRestartInFlight {
             // The user asked to restart and the immediate install failed: flash the red
-            // glyph so the explicit action's failure is visible.
+            // glyph. A later Sparkle callback repaints over it (docs/architecture.md,
+            // "App State").
             onInstallFailedAfterRestart()
         }
     }
