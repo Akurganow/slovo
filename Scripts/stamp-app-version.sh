@@ -11,9 +11,9 @@ set -euo pipefail
 #   plist-path       defaults to Resources/Info.plist
 #
 # The committed Resources/Info.plist is never a release source of truth for the
-# build number: CI computes a deterministic, monotonic CFBundleVersion from git
-# history and injects it here. Keeping this in one script guarantees the two jobs
-# cannot drift.
+# build number: the release pipeline computes a deterministic, monotonic
+# CFBundleVersion from git history and injects it here. Keeping this in one script
+# guarantees the two jobs cannot drift.
 
 if [[ $# -lt 2 || $# -gt 3 ]]; then
     echo "usage: $(basename "$0") <short-version> <bundle-version> [plist-path]" >&2

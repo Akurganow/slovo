@@ -43,11 +43,8 @@ env:
   GIT_CLIFF: git-cliff@2.14.2
 
 concurrency:
-  # Do not cancel a release once it starts mutating state. A newer push to main may
-  # still supersede an in-flight run during its `test` phase (the reusable gate has
-  # its own cancel-in-progress group), but that is before any commit/tag/release, so
-  # no partial publish can result. Queued runs re-decide against the tag the prior
-  # run created.
+  # Do not cancel a release once it starts mutating state. Queued runs re-decide
+  # against the tag the prior run created.
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
@@ -115,11 +112,11 @@ jobs:
             # Real release: the computed marketing version + a monotonic build number.
             Scripts/stamp-app-version.sh "$RELEASE_VERSION" "$build_number"
           else
-            # Trunk verification: a unique, run-scoped dev stamp that never
-            # masquerades as a released build (marked short version + run-number
-            # CFBundleVersion). No tag or release is created for this artifact.
+            # Trunk verification: a run-scoped marketing version that never
+            # masquerades as a release build, with the same monotonic build number.
+            # No tag or release is created for this artifact.
             current="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)"
-            Scripts/stamp-app-version.sh "${current}-ci.${RUN_NUMBER}" "$RUN_NUMBER"
+            Scripts/stamp-app-version.sh "${current}-ci.${RUN_NUMBER}" "$build_number"
           fi
       - name: Toolchain
         id: toolchain

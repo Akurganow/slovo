@@ -96,22 +96,29 @@ The run must exit non-zero. That proves the gate can go red when armed.
 
 ## Cleanup Benchmark
 
-Compare cleanup candidates with the non-product benchmark executable. A full
-shortlist run takes a long time, so the preferred way to launch it is the
-detached runner, which survives the terminal and the IDE:
+Compare cleanup candidates with the non-product benchmark executable. A full run
+takes a long time, so start it detached and let it record its answers:
 
 ```sh
-Scripts/run-cleanup-benchmark.sh                 # full shortlist, 10 repetitions
-REPETITIONS=3 Scripts/run-cleanup-benchmark.sh   # cheaper run
-PROVIDERS=passthrough Scripts/run-cleanup-benchmark.sh   # zero-network smoke
+swift build --disable-automatic-resolution --product slovo-cleanup-benchmark
+mkdir -p tmp
+nohup .build/debug/slovo-cleanup-benchmark \
+  --env-file .env \
+  --providers catalog \
+  --repetitions 10 \
+  --outputs-file tmp/cleanup-answers.jsonl \
+  --failure-breakdown \
+  --category-breakdown \
+  > tmp/cleanup-report.csv 2> tmp/cleanup-progress.log &
 ```
 
-All state lands in `.build/benchmark-runs/<stamp>/` (`status`, `run.log` with a
-heartbeat, `report.csv` at the end, `benchmark.pid` to abort). The CLI prints
-its report only when the whole run completes, so an empty `report.csv` while
-`status` is `RUNNING` is normal — watch `run.log`. For a one-off custom run,
-invoke `swift run slovo-cleanup-benchmark` with the same `--providers` /
-`--repetitions` flags directly.
+The run survives the terminal. Start the built binary, as above: `swift run` resets
+the signal handling `nohup` sets, so the run would end with the terminal (source
+code, SwiftPM, `Sources/Commands/SwiftRunCommand.swift`, `execute(path:args:)`, tag
+`swift-6.3-RELEASE`). The same command resumes a stopped run from the answers file
+and repeats no answered call. The report is written only when the whole run
+completes, so watch the progress log. To check only that the benchmark runs, with no
+network request, use `--providers passthrough` and leave out `--env-file`.
 
 The benchmark reads API keys from environment variables or the optional env file,
 not from Keychain. It prints aggregate latency, quality counts, and optional

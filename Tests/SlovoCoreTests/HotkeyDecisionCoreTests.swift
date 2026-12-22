@@ -44,7 +44,7 @@ struct HotkeyDecisionCoreTests {
     }
 
     /// fn has NO interrupt path: a key press while fn is held is passed through and
-    /// fn stays held (fn is suppressed and cannot form combos).
+    /// fn stays held. The owner decided that the press does not cancel the dictation.
     /// Stated sensitivity: give fn an interrupt path (return `.interruptCancel`) →
     /// RED.
     @Test

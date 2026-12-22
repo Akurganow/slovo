@@ -294,7 +294,8 @@ breakage each regression test catches. The rest of what a test must earn is in
 5. If the change needs a dev build and no local build is available (a role, a
    cloud session), add the `dev-build` label to the pull request. Then comes
    the owner's check.
-6. Mark the pull request ready, and the review bot reviews it.
+6. Mark the pull request ready. The review bot reviews it, unless a bot account
+   opened it.
 7. Merge on the owner's word.
 
 A change to the app after the owner's check repeats the dev build and the

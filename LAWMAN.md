@@ -55,7 +55,7 @@ contract_version: 4
 - The tree is a Swift package for macOS. Building needs macOS: Package.swift names `swift-tools-version: 6.3` and the macOS 15 platform floor.
 - The toolchain the tree expects is Xcode 26.4 or newer, the first with Swift 6.3, as CONTRIBUTING.md "Development Setup" states.
 - Dependencies resolve from Package.resolved. Build with `swift build --disable-automatic-resolution`, as .github/workflows/swift.yml and Scripts/diagnose.sh do.
-- Every gate stage except `bash -n` and `plutil -lint` writes under `.build/` or touches source file times: .agents/rules/verification.md "What needs the toolchain, and what writes".
+- The gate stages that write are listed in .agents/rules/verification.md "What needs the toolchain, and what writes".
 - Scripts/build_and_run.sh and Scripts/sign-and-notarize.sh need a code-signing identity. A role never runs them.
 
 ## Executor loads
