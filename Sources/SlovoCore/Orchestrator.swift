@@ -379,15 +379,9 @@ public actor Orchestrator {
         }
 
         sessionSettings = await deps.settings()
-        let vocabulary = deps.personalization.vocabulary()
-        sessionVocabulary = vocabulary
-        // The switch gates only what reaches the recognizer; cleanup keeps the full
-        // vocabulary. A prompted model can transcribe the vocabulary on a speech-free
-        // hold, text the empty-transcript rule cannot catch (docs/release-checklist.md,
-        // on-device gate).
-        let speechBiasTerms = sessionSettings.usesVocabularyBias ? vocabulary : []
+        sessionVocabulary = deps.personalization.vocabulary()
         do {
-            try await deps.transcriber.begin(biasTerms: speechBiasTerms, language: sessionSettings.recognitionLanguage)
+            try await deps.transcriber.begin(language: sessionSettings.recognitionLanguage)
         } catch let error as TranscriptionError {
             // Release the mic first, then contain the failure.
             await deps.recorder.stop()

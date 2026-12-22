@@ -278,8 +278,7 @@ actor WhisperKitLiveSession: SpeechStreamingSession {
             // dictations entirely unconfirmed, forcing a full re-decode at key-up.
             // Accepted cost (owner, 2026-07-24): .auto re-detects language per
             // clipped pass, so a frozen pass can carry a language flip — cleanup
-            // normalizes it; no language hint is sent, since the prompt channel
-            // carries the bias vocabulary instead.
+            // normalizes it.
             requiredSegmentsForConfirmation: 1
         ) { _, newState in
             streamStatus.update(newState)
@@ -340,26 +339,22 @@ actor WhisperKitLiveSession: SpeechStreamingSession {
         case .silent: planCase = "silent"
         case .decode: planCase = "decode"
         }
-        var biasRetried = false
         var guardTrimmed = false
         let decodeStartUptime = ProcessInfo.processInfo.systemUptime
         let finalText = try await WhisperKitTailFinalization.resolve(plan: plan) { fromSeconds in
-            let resolution = try await WhisperKitTailFinalization.finalizeTail(
-                isBiased: decodingOptions.promptTokens?.isEmpty == false,
+            let decode = try await decodeTail(
+                samples: samples,
+                fromSeconds: fromSeconds,
+                wordTimestamps: shouldGuardTerminalHallucination
+            )
+            let tail = WhisperKitTailFinalization.finalizeTail(
+                decode,
                 shouldGuard: shouldGuardTerminalHallucination,
                 liveTailText: tailSpan.liveText,
                 audioDurationSeconds: Float(samples.count) / Float(WhisperKit.sampleRate)
-            ) { withBias in
-                try await self.decodeTail(
-                    samples: samples,
-                    fromSeconds: fromSeconds,
-                    wordTimestamps: shouldGuardTerminalHallucination,
-                    withBias: withBias
-                )
-            }
-            biasRetried = resolution.retriedWithoutBias
-            guardTrimmed = resolution.guardTrimmed
-            return resolution.text
+            )
+            guardTrimmed = tail.guardTrimmed
+            return tail.text
         }
         let decodeMs = Int((ProcessInfo.processInfo.systemUptime - decodeStartUptime) * 1_000)
         // Separates a guard trim from decoder-level loss of a truncated trailing
@@ -372,8 +367,7 @@ actor WhisperKitLiveSession: SpeechStreamingSession {
             asr.tailFinalization plan=\(planCase, privacy: .public) \
             confirmedEndSeconds=\(streamState.confirmedEndSeconds, format: .fixed(precision: 2), privacy: .public) \
             samples=\(samples.count, privacy: .public) \
-            decodeMs=\(decodeMs, privacy: .public) \
-            biasRetry=\(biasRetried ? 1 : 0, privacy: .public)
+            decodeMs=\(decodeMs, privacy: .public)
             """
         )
         return finalText
@@ -382,16 +376,14 @@ actor WhisperKitLiveSession: SpeechStreamingSession {
     private func decodeTail(
         samples: [Float],
         fromSeconds: Float,
-        wordTimestamps: Bool,
-        withBias: Bool
+        wordTimestamps: Bool
     ) async throws -> WhisperKitTailDecode {
         let results = try await engine.transcribe(
             audioArray: samples,
             decodeOptions: Self.tailDecodingOptions(
                 base: decodingOptions,
                 fromSeconds: fromSeconds,
-                wordTimestamps: wordTimestamps,
-                withBias: withBias
+                wordTimestamps: wordTimestamps
             )
         )
         return WhisperKitTailDecode(
@@ -410,25 +402,19 @@ actor WhisperKitLiveSession: SpeechStreamingSession {
         )
     }
 
-    /// The per-attempt options for the final tail decode: the session's options
-    /// with the clip boundary applied, word timings opted in only when the
-    /// terminal-hallucination guard will run, and the bias prompt stripped for
-    /// the bias-free retry. Internal, not private, so a `@testable` test pins
-    /// the derivation — including that the two attempts differ ONLY in bias —
-    /// without loading a model.
+    /// The options for the final tail decode: the session's options with the clip
+    /// boundary applied, and word timings opted in only when the
+    /// terminal-hallucination guard will run. Internal, not private, so a `@testable`
+    /// test pins the derivation without loading a model.
     static func tailDecodingOptions(
         base: DecodingOptions,
         fromSeconds: Float,
-        wordTimestamps: Bool,
-        withBias: Bool
+        wordTimestamps: Bool
     ) -> DecodingOptions {
         var options = base
         options.clipTimestamps = [fromSeconds]
         if wordTimestamps {
             options.wordTimestamps = true
-        }
-        if !withBias {
-            options.promptTokens = nil
         }
         return options
     }

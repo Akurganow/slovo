@@ -8,9 +8,8 @@ import os
 /// Intentionally thin. The model cache is pinned to an app-owned Application
 /// Support location via an explicit `downloadBase`: the WhisperKit SDK otherwise
 /// downloads under `Documents/huggingface`, which on this un-sandboxed app is a
-/// real, possibly iCloud-synced user folder. Bias efficacy is verified
-/// on-device, not by unit tests. `@unchecked Sendable` is backed by a lock
-/// around the loaded-model pointer, so the transcriber actor can hold it as a
+/// real, possibly iCloud-synced user folder. `@unchecked Sendable` is backed by a
+/// lock around the loaded-model pointer, so the transcriber actor can hold it as a
 /// `Sendable` engine.
 public final class WhisperKitEngine: ModelLoading, SpeechStreamingSessionCreating, @unchecked Sendable {
     private static let diagnosticLog = Logger(subsystem: "com.slovo.app", category: "dictation")
@@ -134,40 +133,28 @@ public final class WhisperKitEngine: ModelLoading, SpeechStreamingSessionCreatin
             .appending(path: "openai_whisper-\(model)", directoryHint: .isDirectory)
     }
 
-    public func makeSpeechStreamingSession(biasTerms: [Term], language: Language) throws -> any SpeechStreamingSession {
+    public func makeSpeechStreamingSession(language: Language) throws -> any SpeechStreamingSession {
         guard let engine = currentEngine else {
             throw TranscriptionError.backendUnavailable
         }
-        return try WhisperKitLiveSession(
-            engine: engine,
-            decodingOptions: Self.decodingOptions(language: language, biasTerms: biasTerms) { text in
-                engine.tokenizer?.encode(text: text) ?? []
-            }
-        )
+        return try WhisperKitLiveSession(engine: engine, decodingOptions: Self.decodingOptions(language: language))
     }
 
-    /// The streaming decoder options for `language`, biased toward `biasTerms`
-    /// (empty runs unbiased). Pure and internal (not private) so a `@testable`
-    /// unit test pins BOTH the token-clean contract's first-line layer —
-    /// `skipSpecialTokens` — and the bias wiring, without widening the public API
-    /// or loading a model.
+    /// The streaming decoder options for `language`. Pure and internal (not private)
+    /// so a `@testable` unit test pins the token-clean contract's first-line layer —
+    /// `skipSpecialTokens` — without widening the public API or loading a model.
     ///
     /// `skipSpecialTokens: true` is the FIRST-LINE optimization for the
     /// token-clean text domain: SDK-owned and token-ID-exact, but version-
     /// dependent. The AUTHORITATIVE guarantor is the compose-site sanitizer
     /// (`WhisperKitTranscriptText.strippingSpecialTokens`). `detectLanguage`
     /// pairs with the `.auto` sentinel so mixed speech keeps auto-detecting.
-    static func decodingOptions(
-        language: Language,
-        biasTerms: [Term],
-        tokenizer: (String) -> [Int]
-    ) -> DecodingOptions {
+    static func decodingOptions(language: Language) -> DecodingOptions {
         DecodingOptions(
             task: .transcribe,
             language: language.whisperKitLanguageCode,
             detectLanguage: language == .auto,
-            skipSpecialTokens: true,
-            promptTokens: WhisperKitBiasPromptBuilder.promptTokens(for: biasTerms, tokenizer: tokenizer)
+            skipSpecialTokens: true
         )
     }
 

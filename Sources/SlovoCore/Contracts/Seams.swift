@@ -4,7 +4,7 @@ import Foundation
 // pipeline — transcribe, clean, inject — is an async seam with a closed error
 // enum so callers can switch exhaustively over every failure mode (no `default`).
 
-/// A live-streaming speech recognition session, biased toward the given terms.
+/// A live-streaming speech recognition session.
 ///
 /// One session at a time: `begin` (key-down) opens the recognizer, `feed` pushes
 /// each captured chunk until the capture ends, `finish` then finalizes and returns
@@ -13,10 +13,10 @@ import Foundation
 /// `Sendable` so the `actor Orchestrator` can hold it across suspension points
 /// without a data race.
 public protocol Transcriber: Sendable {
-    /// Opens a recognition session biased toward `biasTerms` on the loaded model;
-    /// the session decodes in `language`. Throws if the session cannot open,
-    /// `backendUnavailable` when no model is loaded.
-    func begin(biasTerms: [Term], language: Language) async throws
+    /// Opens a recognition session on the loaded model; the session decodes in
+    /// `language`. Throws if the session cannot open, `backendUnavailable` when no
+    /// model is loaded.
+    func begin(language: Language) async throws
 
     /// Feeds one live audio chunk into the open session.
     func feed(_ chunk: AudioChunk) async throws
