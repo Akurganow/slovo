@@ -3,6 +3,8 @@
 public enum StatusLine: Equatable, Sendable {
     /// The hold-to-talk hint, which doubles as the idle status.
     case idle
+    /// The speech model loads, and presses are refused.
+    case preparingSpeechModel
     case recording
     case processing
     case message(StatusMessage)
@@ -26,6 +28,8 @@ public enum StatusLine: Equatable, Sendable {
         switch self {
         case .idle:
             return DictationMenu.idleStatusLine(trigger: idleTrigger)
+        case .preparingSpeechModel:
+            return "Preparing Speech Model"
         case .recording:
             return "Recording"
         case .processing:
@@ -37,8 +41,6 @@ public enum StatusLine: Equatable, Sendable {
 
     private static func title(for message: StatusMessage) -> String {
         switch message {
-        case .preparingSpeechModel:
-            return "Preparing Speech Model"
         case .cleanupUnavailableInsertedAsSpoken:
             return "Inserted as Spoken"
         case .accessibilityDenied:

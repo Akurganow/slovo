@@ -64,9 +64,11 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - An empty result flashes the brief failure glyph and returns before any status
   line is written. That branch writes no status text.
 - A brief flash sets the brief-status state, so settling to idle does not wipe
-  it. It paints the status glyph and schedules its own clear.
-- A failure status paints through the core glyph renderer in the error tint, and
-  a live state paints in the normal tint.
+  it. It paints the failure glyph and schedules its own clear.
+- Every glyph paints through the core glyph renderer, in the tint the core gives
+  that glyph: red for the failure glyph, normal for any other.
+- Every notice the pipeline reports is a failure. The line of a loading speech
+  model is not a notice, so it can flash no glyph and queue no Error cue.
 - A brief red flash never resets the line of a persistent failure to the idle
   hint. Its reset reads the line on screen, not the flash's own status.
 - The menu model lists every row once from one input, the update row included, and

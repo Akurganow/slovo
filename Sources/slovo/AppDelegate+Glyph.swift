@@ -29,7 +29,7 @@ extension AppDelegate {
         case .hold:
             paintHoldGlyph()
         case .loading:
-            setStatusGlyph(status: .preparingSpeechModel, on: button)
+            paint(MenuBarGlyph.loadingGlyph, fallbackSymbol: "exclamationmark.circle", on: button)
             startModelLoadingPulse(on: button)
         case .idle:
             paintIdleGlyph(on: button)
@@ -37,7 +37,7 @@ extension AppDelegate {
     }
 
     private func paintIdleGlyph(on button: NSStatusBarButton) {
-        paint(MenuBarGlyph.idleGlyph(for: store.state.updateIndication), tint: .normal, fallbackSymbol: "mic", on: button)
+        paint(MenuBarGlyph.idleGlyph(for: store.state.updateIndication), fallbackSymbol: "mic", on: button)
     }
 
     /// Paints the live dictation's glyph for its phase: the recording family
@@ -47,28 +47,23 @@ extension AppDelegate {
     private func paintHoldGlyph() {
         guard let button = statusItem?.button, case .hold(let phase) = liveDictation else { return }
         let glyph = MenuBarGlyph.forHold(phase, isCleanupOn: store.state.cleanupAvailability.isOn)
-        paint(glyph, tint: .normal, fallbackSymbol: "mic", on: button)
+        paint(glyph, fallbackSymbol: "mic", on: button)
     }
 
-    func setStatusGlyph(status: StatusMessage, on button: NSStatusBarButton?) {
-        guard let button else { return }
-        paint(
-            MenuBarGlyph.forStatus(status),
-            tint: MenuBarGlyph.tint(forStatus: status),
-            fallbackSymbol: "exclamationmark.circle",
-            on: button
-        )
+    func paintFailureGlyph() {
+        guard let button = statusItem?.button else { return }
+        paint(MenuBarGlyph.failureGlyph, fallbackSymbol: "exclamationmark.circle", on: button)
     }
 
     /// The one write of a glyph to the status button. The glyph color rides on the
     /// image itself (see `MenuBarGlyph.image(for:tint:)`), so a tint left on the
     /// button from an earlier paint is cleared. `fallbackSymbol` shows when the
     /// glyph image cannot be built.
-    private func paint(_ glyph: Character, tint: MenuBarGlyphTint, fallbackSymbol: String, on button: NSStatusBarButton) {
+    private func paint(_ glyph: Character, fallbackSymbol: String, on button: NSStatusBarButton) {
         button.title = ""
         button.contentTintColor = nil
         button.setAccessibilityLabel("Slovo")
-        button.image = MenuBarGlyph.image(for: glyph, tint: tint)
+        button.image = MenuBarGlyph.image(for: glyph, tint: MenuBarGlyph.tint(for: glyph))
             ?? NSImage(systemSymbolName: fallbackSymbol, accessibilityDescription: "Slovo")
     }
 
@@ -77,8 +72,7 @@ extension AppDelegate {
     /// a vocabulary edit, or opening the notices file or a System Settings pane — then
     /// restores the resting glyph. Background failures stay silent.
     func flashUserActionFailure() {
-        guard let button = statusItem?.button else { return }
-        paint(MenuBarGlyph.failureGlyph, tint: .error, fallbackSymbol: "exclamationmark.circle", on: button)
+        paintFailureGlyph()
         // Tracked reset, mirroring briefStatusResetTask: cancel any pending reset before
         // scheduling anew, and skip the reset if superseded. The repaint goes through
         // the resting decision, so a dictation that started within the window gets

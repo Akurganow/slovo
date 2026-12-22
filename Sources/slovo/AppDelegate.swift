@@ -335,37 +335,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showStatus(_ status: StatusMessage) {
-        guard status.isPersistentNotice
-            || status.isSadToFailNotice
-            || status.isNoSpeechNotice
-            || isPipelineActive else {
-            return
-        }
+        flashBriefStatusGlyph()
         // The empty result flashes the red glyph ONLY: no status-line text and no
         // didShowPipelineStatus latch, so settleToIdle still returns the line to the
         // idle hint while the brief glyph rides out its window — the spec wants the
         // flash without a lingering notice ("do not distract the user").
-        if status.isNoSpeechNotice {
-            flashBriefStatusGlyph(status)
-            return
-        }
-        if status.isPersistentNotice || status.isSadToFailNotice {
-            didShowPipelineStatus = true
-        }
+        guard status != .noSpeechDetected else { return }
+        didShowPipelineStatus = true
         if status.holdsGlyph, liveDictation != nil {
             liveDictation = .heldByNotice
-        }
-        if status.isFailureNotice {
-            flashBriefStatusGlyph(status)
         }
         store.update { $0.statusLine = .message(status) }
     }
 
     /// Flashes the unified red dictation-failure glyph and schedules its self-clear.
     /// Persistent failures retain their status text while the glyph itself resets.
-    private func flashBriefStatusGlyph(_ status: StatusMessage) {
+    private func flashBriefStatusGlyph() {
         isShowingBriefStatus = true
-        setStatusGlyph(status: status, on: statusItem?.button)
+        paintFailureGlyph()
         briefStatusResetTask?.cancel()
         briefStatusResetTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(1))
