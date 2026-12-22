@@ -62,6 +62,29 @@ public final class AVAudioEngineRecorder: AudioRecorder, @unchecked Sendable {
         self.log = log
     }
 
+    /// Returns once macOS has given this process its list of audio components. The first
+    /// `AVAudioEngine.inputNode` of a process looks up the HAL output unit, as this does,
+    /// and the lookup waits without a timeout for the `AudioComponentRegistrar` service.
+    /// Once answered, a later `inputNode` sends that service nothing. The lookup opens no
+    /// microphone and asks for no permission (runs and a stack sample on macOS 27.0.1).
+    /// The wait can last minutes, so it holds a queue of its own, never a thread of the
+    /// cooperative pool.
+    public static func requestAudioComponentList() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue(label: "com.slovo.audio-component-list").async {
+                var halOutput = AudioComponentDescription(
+                    componentType: kAudioUnitType_Output,
+                    componentSubType: kAudioUnitSubType_HALOutput,
+                    componentManufacturer: kAudioUnitManufacturer_Apple,
+                    componentFlags: 0,
+                    componentFlagsMask: 0
+                )
+                _ = AudioComponentFindNext(nil, &halOutput)
+                continuation.resume()
+            }
+        }
+    }
+
     public func updatePreferredInputDevice(_ device: InputDevice?) {
         lock.withLock { preferredInputDevice = device }
     }

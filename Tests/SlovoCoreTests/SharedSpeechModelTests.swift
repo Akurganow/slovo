@@ -68,10 +68,10 @@ struct SharedSpeechModelTests {
         engine.gateLoad()
         let model = Self.makeModel(engine: engine, recorder: SleepRecorder())
 
-        let launch = model.startWarmUp()
+        let launch = model.startWarmUp(alongside: {})
         let parked = await engine.waitForLoadSuspended()
         #expect(parked, "the launch's warm-up must park inside the load")
-        let rebuild = model.startWarmUp()
+        let rebuild = model.startWarmUp(alongside: {})
         // A second load would park on the gate here; the correct path relents.
         await engine.waitForGatedLoadCountOrRelent(2)
         engine.releaseLoad()
@@ -94,7 +94,7 @@ struct SharedSpeechModelTests {
     func aCancelledWarmUpFailsAndMakesNoFurtherLoadAttempt() async {
         let engine = FakeSpeechEngine(loadFailuresBeforeSuccess: 3)
         let model = Self.makeModel(engine: engine, recorder: SleepRecorder(throwingAtCall: 1))
-        let warmUp = model.startWarmUp()
+        let warmUp = model.startWarmUp(alongside: {})
 
         await #expect(throws: CancellationError.self) { try await warmUp.value }
 
@@ -115,11 +115,38 @@ struct SharedSpeechModelTests {
         let recorder = SleepRecorder()
         let model = Self.makeModel(engine: engine, recorder: recorder)
 
-        try await model.startWarmUp().value
+        try await model.startWarmUp(alongside: {}).value
 
         #expect(engine.loadCount == 4, "three failed attempts, then the one that loads")
         #expect(engine.isLoaded, "the task succeeds only on a loaded model")
         #expect(recorder.durations == [.seconds(1), .seconds(2), .seconds(4)])
+    }
+
+    /// The dictation gate opens when the warm-up ends, so a warm-up that ended on the
+    /// loaded model alone would let a press through while the work beside the load still
+    /// waits for macOS. The work here is held until the test lets it return.
+    /// Stated sensitivity: start the work and do not await it → the warm-up ends while the
+    /// work is held → RED; run the work before the load → the model does not load while the
+    /// work is held → RED.
+    @Test
+    func theWarmUpLastsUntilTheWorkBesideTheLoadReturns() async throws {
+        let engine = FakeSpeechEngine()
+        let model = Self.makeModel(engine: engine, recorder: SleepRecorder())
+        let (held, release) = AsyncStream<Void>.makeStream()
+        let ended = Mutex(false)
+
+        let warmUp = model.startWarmUp(alongside: { for await _ in held {} })
+        let observer = Task {
+            try await warmUp.value
+            ended.withLock { $0 = true }
+        }
+        let loaded = await waitUntil { engine.isLoaded }
+        let endedWhileHeld = await waitUntil(rounds: 500) { ended.withLock { $0 } }
+        release.finish()
+        try await observer.value
+
+        #expect(loaded, "the load must not wait for the work beside it")
+        #expect(!endedWhileHeld, "a loaded model alone must not end the warm-up")
     }
 
     /// The retry pauses double from one second and stop growing at sixty.
@@ -131,7 +158,7 @@ struct SharedSpeechModelTests {
         let recorder = SleepRecorder()
         let model = Self.makeModel(engine: engine, recorder: recorder)
 
-        try await model.startWarmUp().value
+        try await model.startWarmUp(alongside: {}).value
 
         #expect(recorder.durations == [1, 2, 4, 8, 16, 32, 60, 60].map { Duration.seconds($0) })
     }
