@@ -32,11 +32,12 @@ final class UpdaterCoordinator: NSObject {
 
     /// Sparkle's stored install-on-quit handler. The Restart click is its only
     /// invoker, keeping the never-self-restart guarantee to a single call site.
+    /// `handleAbort` drops it: it holds Sparkle's driver weakly and does nothing once
+    /// the driver has ended (`SPUAutomaticUpdateDriver.m`, Sparkle 2.10.1).
     private var immediateInstallationBlock: (() -> Void)?
 
     /// Set only around a user-initiated install, so an abort during it is told apart
-    /// from a background download failure: the former keeps the ready row and flashes
-    /// the red glyph, the latter shows the failed row.
+    /// from a background failure: only the former flashes the red glyph.
     private var isRestartInFlight = false
 
     /// Keeps the `canCheckForUpdates` observation alive; dropping it ends the observation.
@@ -139,11 +140,11 @@ final class UpdaterCoordinator: NSObject {
     private func handleAbort(_ event: UpdaterEvent) {
         let wasRestartInFlight = isRestartInFlight
         isRestartInFlight = false
+        immediateInstallationBlock = nil
         reduce(event)
         if wasRestartInFlight {
-            // The user asked to restart and the immediate install failed: reduce
-            // leaves the ready row intact (never regress a downloaded update); flash
-            // the red glyph so the explicit action's failure is visible.
+            // The user asked to restart and the immediate install failed: flash the red
+            // glyph so the explicit action's failure is visible.
             onInstallFailedAfterRestart()
         }
     }

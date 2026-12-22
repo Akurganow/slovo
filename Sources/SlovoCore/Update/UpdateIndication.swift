@@ -4,7 +4,7 @@
 /// an actionable "Check for Updates…" line, `checking` a transient "Checking…",
 /// the download/ready states the silent-update progress, `needsInstaller` an update
 /// that waits for Sparkle's own window, and `checkFailed` the failure of the last
-/// check, download or installation from that window.
+/// check, download or installation.
 public enum UpdateIndication: Equatable, Sendable {
     /// No check in flight and no update staged: the row offers a manual check.
     case idle
@@ -19,8 +19,8 @@ public enum UpdateIndication: Equatable, Sendable {
     /// An update waits that only Sparkle's own window can install, such as one for
     /// which macOS needs an administrator; the argument is that version.
     case needsInstaller(version: String)
-    /// The last check, download or installation from Sparkle's window failed; the row
-    /// says so until the next check starts.
+    /// The last check, download or installation failed; the row says so until the next
+    /// check starts.
     case checkFailed
 
     /// The next indication state after an updater event, keeping the whole
@@ -30,7 +30,7 @@ public enum UpdateIndication: Equatable, Sendable {
     /// Total over every (state, event) pair (house idiom: `DictationFsm`).
     /// `downloadStarted` and `downloaded` carry the EVENT's version, never the
     /// current state's, so the indication always names what the updater reported.
-    /// A `ready` update NEVER regresses to a check or idle row — only a fresh
+    /// A `ready` update NEVER regresses to a check or idle row — only `failed`, a fresh
     /// `downloadStarted` or an `installerNeeded` moves it on. `needsInstaller` lasts
     /// as long as Sparkle's session: its end returns the row to idle, or to
     /// `checkFailed` after an error.
@@ -80,9 +80,8 @@ public enum UpdateIndication: Equatable, Sendable {
                 return self
             }
         case .aborted:
-            // A downloaded update never regresses — a failed immediate install from
-            // `ready` keeps the Restart row for another try. A stop without a failure
-            // returns to the idle check row but never erases a recorded failure.
+            // A stop without a failure returns to the idle check row but never erases a
+            // staged update or a recorded failure.
             switch self {
             case .ready, .checkFailed:
                 return self
@@ -90,11 +89,9 @@ public enum UpdateIndication: Equatable, Sendable {
                 return .idle
             }
         case .failed:
-            // The same never-regress rule: a failed immediate install from `ready` keeps
-            // the Restart row. Every other state shows the failure until the next check.
-            if case .ready = self {
-                return self
-            }
+            // Every state shows the failure until the next check, `ready` too: Sparkle
+            // drops the driver that Restart needs before it reports the failure
+            // (`SPUUpdater.m`, `SPUAutomaticUpdateDriver.m`, Sparkle 2.10.1).
             return .checkFailed
         }
     }
