@@ -15,7 +15,8 @@ public enum DictationMenuItem: Equatable, Sendable {
     case fnConflictNotice
     /// The disabled second idle line, naming what the translate key does. It is its
     /// own case rather than more text on `status`: that row is retitled at runtime
-    /// ("Recording"), which would wipe a shared line.
+    /// ("Recording"), which would wipe a shared line. In the menu only while cleanup is
+    /// on, since no hold can translate without it.
     case translateHint(String)
     /// The updater's row (`UpdateRow`).
     case update
@@ -88,9 +89,11 @@ public enum DictationMenu {
     /// The request and the fn notice sit under the status line they explain, and the
     /// update row comes last, so the two key hints stay adjacent.
     private static func header(_ input: DictationMenuInput) -> [DictationMenuItem] {
-        [.status, .keyboardControlRequest]
-            + (input.hotkeyConfiguration.usesFnKey ? [.fnConflictNotice] : [])
-            + [.translateHint(translateHintLine(hotkeys: input.hotkeyConfiguration)), .update]
+        let hotkeys = input.hotkeyConfiguration
+        return [.status, .keyboardControlRequest]
+            + (hotkeys.usesFnKey ? [.fnConflictNotice] : [])
+            + (input.cleanupAvailability.isOn ? [.translateHint(translateHintLine(hotkeys: hotkeys))] : [])
+            + [.update]
     }
 
     /// The idle status line — the push-to-talk hint doubling as the "ready" word.

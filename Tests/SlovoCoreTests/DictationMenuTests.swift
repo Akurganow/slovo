@@ -52,16 +52,16 @@ struct DictationMenuTests {
     }
 
     /// With a key but cleanup toggled off, the switch stays (the way back on), and the
-    /// model and translate rows read as unavailable. The rest of the menu stays.
+    /// model and translate rows read as unavailable. The translate hint goes, since no
+    /// hold can translate then. The rest of the menu stays.
     /// Stated sensitivity: hide the switch, mark translate or model `enabled: true`
-    /// when off, or drop another row in this state → RED.
+    /// when off, keep the hint, or drop another row in this state → RED.
     @Test
-    func offByChoiceKeepsTheThreeItemBlockWithTranslateAndModelDisabled() {
+    func offByChoiceDisablesModelAndTranslateAndDropsTheHint() {
         #expect(items { $0.cleanupEnabled = false } == [
             .status,
             .keyboardControlRequest,
             .fnConflictNotice,
-            .translateHint("Add ⌃ to translate"),
             .update,
             .separator,
             .cleanupToggle(isOn: false),
@@ -80,16 +80,16 @@ struct DictationMenuTests {
     }
 
     /// With no key, the three-row cleanup block is replaced by the single add-key row in
-    /// the same slot, because there is nothing to configure. The rest of the menu stays.
-    /// Stated sensitivity: keep any of switch, translate or model without a key, or
-    /// drop the add-key row → RED.
+    /// the same slot, because there is nothing to configure. The translate hint goes as
+    /// in the other raw state. The rest of the menu stays.
+    /// Stated sensitivity: keep any of switch, translate, model or the hint without a
+    /// key, or drop the add-key row → RED.
     @Test
-    func offNoKeyReplacesTheWholeBlockWithAddKey() {
+    func offNoKeyShowsAddKeyAloneAndDropsTheHint() {
         #expect(items(keyPresent: false) == [
             .status,
             .keyboardControlRequest,
             .fnConflictNotice,
-            .translateHint("Add ⌃ to translate"),
             .update,
             .separator,
             .addOpenRouterKey,
