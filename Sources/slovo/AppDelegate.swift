@@ -49,7 +49,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var openRouterKeyWindow = TextEntryWindow(content: .openRouterKey) { [weak self] key in
         self?.saveOpenRouterKey(key)
     }
-    private var didShowPipelineStatus = false
     // The live dictation, for the glyph a repaint gives back to it: nil between
     // dictations. A notice that ended the dictation keeps the glyph until it settles,
     // so no repaint brings the recording or processing glyph back over it.
@@ -180,9 +179,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case .up: guard await MainActor.run(body: { self?.isPipelineActive == true }) else { return }
                 await MainActor.run {
                     self?.enterHoldPhase(.processing)
-                    if self?.didShowPipelineStatus == false {
-                        self?.store.update { $0.statusLine = .processing }
-                    }
+                    self?.advanceStatusLine(to: .processing)
                 }
                 await orchestrator.deliver(edge)
                 await orchestrator.awaitPipelineDrain()
@@ -224,7 +221,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func beginHold(_ mode: DictationMode) {
         briefStatusResetTask?.cancel()
         isShowingBriefStatus = false
-        didShowPipelineStatus = false
         liveDictation = .hold(.recording(mode))
         paintRestingGlyph()
         store.update { $0.statusLine = .recording }
@@ -238,14 +234,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Return the menu-bar glyph and status line to idle — the hold-to-talk hint —
-    /// when a session settles (normal stop or a silent cancel), leaving a
-    /// sad-to-fail notice or an already-shown pipeline status untouched.
-    private func settleToIdle() {
+    /// when a session settles (normal stop or a silent cancel). A brief notice whose
+    /// flash still shows keeps the line, and the flash's own reset clears it.
+    func settleToIdle() {
         liveDictation = nil
         paintRestingGlyph()
-        if !didShowPipelineStatus {
-            store.update { $0.statusLine = .idle }
-        }
+        if isShowingBriefStatus, case .message = store.state.statusLine { return }
+        advanceStatusLine(to: .idle)
+    }
+
+    /// Moves the status line on unless it shows a persistent notice, which stays until
+    /// the next dictation starts. The line on screen decides, not what was shown
+    /// earlier in the dictation.
+    private func advanceStatusLine(to line: StatusLine) {
+        guard !store.state.statusLine.isPersistentNotice else { return }
+        store.update { $0.statusLine = line }
     }
 
     func presentOnboarding(_ steps: [OnboardingStep]) {
@@ -334,14 +337,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
 
-    private func showStatus(_ status: StatusMessage) {
+    func showStatus(_ status: StatusMessage) {
         flashBriefStatusGlyph()
-        // The empty result flashes the red glyph ONLY: no status-line text and no
-        // didShowPipelineStatus latch, so settleToIdle still returns the line to the
-        // idle hint while the brief glyph rides out its window — the spec wants the
-        // flash without a lingering notice ("do not distract the user").
+        // The empty result flashes the red glyph ONLY: no status-line text, so
+        // settleToIdle returns the line to the idle hint while the brief glyph rides
+        // out its window — the spec wants the flash without a lingering notice ("do
+        // not distract the user").
         guard status != .noSpeechDetected else { return }
-        didShowPipelineStatus = true
         if status.holdsGlyph, liveDictation != nil {
             liveDictation = .heldByNotice
         }
@@ -374,11 +376,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             //    overwrite its status.
             self.paintRestingGlyph()
             guard !self.isPipelineActive else { return }
-            // The line on screen decides, not this flash's status: a persistent
-            // notice written earlier in the dictation stays until the next one starts.
-            if !self.store.state.statusLine.isPersistentNotice {
-                self.store.update { $0.statusLine = .idle }
-            }
+            self.advanceStatusLine(to: .idle)
         }
     }
 

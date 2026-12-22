@@ -29,4 +29,41 @@ struct StatusItemTests {
 
         #expect(opened.items.map(\.title) == dictationTitles)
     }
+
+    /// "Inserted as Spoken" clears after about a second, also when the paste takes
+    /// longer than that: the line then gives way to the hold hint once the dictation
+    /// settles.
+    /// Stated sensitivity: settling leaves the line alone because a notice was shown
+    /// earlier in the dictation → RED.
+    @Test
+    func aBriefNoticeDoesNotOutliveASlowPaste() async throws {
+        let shell = AppShellFixture()
+        shell.app.liveDictation = .hold(.processing)
+        shell.app.showStatus(.cleanupUnavailableInsertedAsSpoken)
+        while shell.app.isShowingBriefStatus { try await Task.sleep(for: .milliseconds(20)) }
+
+        shell.app.settleToIdle()
+
+        #expect(shell.store.state.statusLineText == "Hold fn to talk")
+    }
+
+    /// A dictation that settles while its notice still shows keeps the line. An empty
+    /// result writes no line, so its row returns to the hint at once.
+    /// Stated sensitivity: settling wipes a persistent notice or a brief one that still
+    /// shows, or leaves "Processing" behind an empty result → RED.
+    @Test(arguments: [
+        (StatusMessage.secureFieldActive, "Secure Field Active"),
+        (.cleanupUnavailableInsertedAsSpoken, "Inserted as Spoken"),
+        (.noSpeechDetected, "Hold fn to talk"),
+    ])
+    func settlingKeepsANoticeThatStillShows(status: StatusMessage, line: String) {
+        let shell = AppShellFixture()
+        shell.app.liveDictation = .hold(.processing)
+        shell.store.update { $0.statusLine = .processing }
+        shell.app.showStatus(status)
+
+        shell.app.settleToIdle()
+
+        #expect(shell.store.state.statusLineText == line)
+    }
 }

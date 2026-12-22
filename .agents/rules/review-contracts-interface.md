@@ -36,8 +36,9 @@ Every reviewer of a change that touches the listed paths reads the change agains
   passes the state's value. No code writes it as a literal.
 - A transient status and a brief failure glyph clear themselves and never become
   the status line. Key-up and a silent cancel both stop, drain the pipeline, then
-  settle to idle. Settling repaints the resting glyph and keeps a start-failure
-  line.
+  settle to idle. Settling repaints the resting glyph and returns the line to the
+  hold hint, unless the line on screen is a persistent notice or a brief one whose
+  flash still shows.
 - Between rebuilds, the status, keyboard control request, fn and update rows,
   the mute item and the Microphone submenu follow the app state through
   listeners. The request row shows only while the status line says keyboard
