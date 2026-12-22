@@ -23,6 +23,10 @@ extension AppDelegate: SettingsActions {
         } catch {
             logger.error("launch at login update failed")
         }
+        // The switch then falls back to off. The status decides, not the error, because a
+        // registered item can still need an approval in System Settings (`SMAppService.h`,
+        // `SMAppServiceRequiresApproval`, macOS 27.3 SDK).
+        if enabled, !launchAtLoginEnabled() { flashUserActionFailure() }
     }
 
     func saveOpenRouterKey(_ key: String) {

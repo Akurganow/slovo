@@ -30,7 +30,7 @@ struct GeneralSettingsPane: View {
                     get: { launchAtLogin },
                     set: { newValue in
                         actions.setLaunchAtLogin(newValue)
-                        launchAtLogin = actions.launchAtLoginEnabled()
+                        readLaunchAtLogin()
                     }
                 ))
             }
@@ -40,11 +40,18 @@ struct GeneralSettingsPane: View {
         }
         .formStyle(.grouped)
         .frame(width: 420)
-        .onAppear {
-            // The login item can be toggled off outside the app (System Settings),
-            // so re-read the live state rather than trust the cached value.
-            launchAtLogin = actions.launchAtLoginEnabled()
+        // The login item can be toggled off outside the app (System Settings), so the
+        // live state is re-read: on a pane switch, and when a window becomes key, which
+        // covers a reopened window and a return from System Settings. Neither of those
+        // makes the pane appear again.
+        .onAppear(perform: readLaunchAtLogin)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            readLaunchAtLogin()
         }
+    }
+
+    private func readLaunchAtLogin() {
+        launchAtLogin = actions.launchAtLoginEnabled()
     }
 
     private var dictationSettings: some View {

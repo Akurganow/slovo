@@ -69,8 +69,9 @@ extension AppDelegate {
 
     /// Briefly flashes the red failure glyph (the empty-dictation pattern) when an
     /// action the user explicitly took fails — a Restart install, a key save or removal,
-    /// a vocabulary edit, or opening the notices file or a System Settings pane — then
-    /// restores the resting glyph. Background failures stay silent.
+    /// a vocabulary edit, turning Open at Login on, or opening the notices file or a
+    /// System Settings pane — then restores the resting glyph. Background failures stay
+    /// silent.
     func flashUserActionFailure() {
         paintFailureGlyph()
         // Tracked reset, mirroring briefStatusResetTask: cancel any pending reset before

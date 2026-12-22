@@ -45,9 +45,11 @@ struct VocabularySettingsPane: View {
         }
         .padding()
         .frame(width: 420, height: 360)
-        .onAppear {
-            // A read that failed leaves the list unavailable, and the edits that
-            // re-read it are disabled then, so each appearance re-reads it.
+        // A read that failed leaves the list unavailable, and the edits that re-read it
+        // are disabled then. So a pane switch re-reads it, and so does a window that
+        // becomes key: a reopened window does not make the pane appear again.
+        .onAppear(perform: actions.reloadVocabulary)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             actions.reloadVocabulary()
         }
     }

@@ -85,8 +85,9 @@ Every reviewer of a change that touches the listed paths reads the change agains
   decides whether the repaint may run over a live dictation.
 - `Add Vocabulary…` is disabled while the vocabulary is unavailable. Its flag
   comes from the menu input.
-- A failed vocabulary edit, and an open of the notices file or a System Settings
-  pane that fails, flash the user-action failure glyph.
+- A failed vocabulary edit, an Open at Login that is turned on and does not read
+  back as on, and an open of the notices file or a System Settings pane that fails
+  flash the user-action failure glyph.
 
 ## Settings panes
 
@@ -103,8 +104,10 @@ Every reviewer of a change that touches the listed paths reads the change agains
   effect outside the store goes through the settings actions seam. Only a user
   action writes the cleanup model: the picker and the custom model button. The
   Cleanup pane renders the state's model selection and derives none of its own.
-- The General pane re-reads Open at Login each time it appears and after every
-  change, since the setting can change outside Slovo while the window is cached.
+- The General pane re-reads Open at Login each time it appears, each time a Slovo
+  window becomes key and after every change, since the setting can change outside
+  Slovo while the window is closed or open. A reopened window makes no pane appear
+  again.
 - The General mute switch is disabled, with the reason in its row, where macOS
   can set neither mute nor volume.
 - The Microphone picker lists the present devices and an absent chosen device,
@@ -117,7 +120,8 @@ Every reviewer of a change that touches the listed paths reads the change agains
   gesture for an additional and a standalone translate key.
 - The Vocabulary pane has a selectable list with a visible minus control. The
   control removes the selection and is disabled while nothing is selected. The
-  pane re-reads the table each time it appears.
+  pane re-reads the table each time it appears and each time a Slovo window becomes
+  key.
   While the vocabulary is unavailable, the pane says so in place of the empty
   state and disables both controls.
 - The Settings window activates the app before it shows, so it does not open
