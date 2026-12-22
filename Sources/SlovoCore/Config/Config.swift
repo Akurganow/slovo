@@ -82,8 +82,9 @@ public struct Config: Equatable, Sendable {
     /// translate mode. Config never yields `translate = true`.
     public var translationTargetLanguage: Language
     /// Whether Slovo automatically installs updates (hourly background check,
-    /// silent download, install-on-quit), default on. Off makes zero
-    /// update-related network requests.
+    /// silent download, install-on-quit), default on. Off stops the scheduled checks
+    /// only: **Check for Updates…** still asks the feed and downloads a found update
+    /// (`UpdaterSwitch`).
     public var automaticallyInstallsUpdates: Bool
 
     public var cleanupConfig: CleanupConfig {
