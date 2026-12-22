@@ -83,9 +83,9 @@ Every reviewer of a change that touches the listed paths reads the change agains
   decides whether the repaint may run over a live dictation.
 - `Add Vocabulary…` is disabled while the vocabulary is unavailable. Its flag
   comes from the menu input.
-- A failed vocabulary edit, an Open at Login that is turned on and does not read
-  back as on, and an open of the notices file or a System Settings pane that fails
-  flash the user-action failure glyph.
+- A failed vocabulary edit, a change of Open at Login that does not read back,
+  and an open of the notices file or a System Settings pane that fails flash the
+  user-action failure glyph.
 
 ## Settings panes
 

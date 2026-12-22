@@ -26,7 +26,7 @@ extension AppDelegate: SettingsActions {
         // The status decides, not the error, because a registered item can still need an
         // approval in System Settings (`SMAppService.h`, `SMAppServiceRequiresApproval`,
         // macOS 27.3 SDK).
-        if enabled, !launchAtLoginEnabled() { flashUserActionFailure() }
+        if launchAtLoginEnabled() != enabled { flashUserActionFailure() }
     }
 
     func saveOpenRouterKey(_ key: String) {
