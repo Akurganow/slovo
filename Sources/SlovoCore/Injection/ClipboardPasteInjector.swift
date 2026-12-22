@@ -11,12 +11,13 @@ import os
 /// 1. Refuse while secure input is active BEFORE touching the pasteboard, so the
 ///    transcript never transits the clipboard in a password field (fail-closed —
 ///    a "restored to original" check alone would miss this leak window).
-/// 2. Find the key for ⌘V in the current layout, on the main actor. It comes before the
-///    hold, because the quit take waits for the lock on the main actor, and before the
-///    baseline, so the baseline is no older at ⌘V.
-/// 3. Read the baseline of the frontmost app. It comes before the hold so no AX
+/// 2. Read the baseline of the frontmost app. It comes before the hold so no AX
 ///    read sits between the secure-input re-check and ⌘V. Any failure gives no
 ///    baseline.
+/// 3. Find the key for ⌘V in the current layout, on the main actor. It comes after the
+///    baseline, so a layout switched during that read counts, and before the snapshot,
+///    so a copy made while it waits for the main actor is in the snapshot. It stays out
+///    of the hold, because the quit take waits for the lock on the main actor.
 /// 4. Snapshot the pasteboard. It only reads and may wait on an app that promised
 ///    its data, so it runs before the lock.
 /// 5. In one hold of the lock: stop if the slot is closed; clear; fill the slot
@@ -118,11 +119,11 @@ public final class ClipboardPasteInjector: Injector, Sendable {
             throw InjectionError.secureInputActive
         }
 
-        // 2. The key for ⌘V.
-        let keyCode = await keystroke.currentKeyCode()
-
-        // 3. The baseline, before anything changes.
+        // 2. The baseline, before anything changes.
         let wait = await observer.observe(inserting: text)
+
+        // 3. The key for ⌘V.
+        let keyCode = await keystroke.currentKeyCode()
 
         // 4. The user's clipboard.
         let snapshot = pasteboard.snapshot()

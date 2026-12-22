@@ -2,8 +2,8 @@ import CoreGraphics
 import SlovoCore
 import Synchronization
 
-/// A `PasteKeystroke` fake that answers a programmed key code, records the key code of
-/// each paste attempt and optionally throws a programmed `InjectionError`.
+/// A `PasteKeystroke` fake that evaluates `keyCode` for each lookup, records the key code
+/// of each paste attempt and optionally throws a programmed `InjectionError`.
 ///
 /// When wired to a `FakePasteboard` via `recordingInto:`, each paste also
 /// appends a `.paste` op to that pasteboard's ordered timeline (BEFORE throwing,
@@ -19,10 +19,15 @@ public final class FakePasteKeystroke: PasteKeystroke {
 
     private let attempts = Mutex<[CGKeyCode]>([])
     private let outcome: Outcome
-    private let keyCode: CGKeyCode
+    private let keyCode: @Sendable () -> CGKeyCode
     private let recorder: FakePasteboard?
 
-    public init(outcome: Outcome, keyCode: CGKeyCode = 9, recordingInto recorder: FakePasteboard? = nil) {
+    @preconcurrency  // the closure is Sendable; Swift 5 callers pass a non-Sendable one
+    public init(
+        outcome: Outcome,
+        keyCode: @autoclosure @escaping @Sendable () -> CGKeyCode = 9,
+        recordingInto recorder: FakePasteboard? = nil
+    ) {
         self.outcome = outcome
         self.keyCode = keyCode
         self.recorder = recorder
@@ -34,7 +39,7 @@ public final class FakePasteKeystroke: PasteKeystroke {
 
     public var pasteAttempts: Int { pastedKeyCodes.count }
 
-    public func currentKeyCode() -> CGKeyCode { keyCode }
+    public func currentKeyCode() -> CGKeyCode { keyCode() }
 
     public func paste(keyCode: CGKeyCode) throws {
         attempts.withLock { $0.append(keyCode) }

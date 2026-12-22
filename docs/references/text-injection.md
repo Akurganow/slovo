@@ -48,7 +48,7 @@ nothing in another app but its own messaging timeout, a value kept in slovo's pr
 flowchart TD
     A[Transcript ready] --> B{IsSecureEventInputEnabled?}
     B -- yes --> X[Abort: do NOT put text on clipboard]
-    B -- no --> B2[Find the key for V, then read the baseline caret of the frontmost app]
+    B -- no --> B2[Read the baseline caret of the frontmost app, then find the key for V]
     B2 --> C[Snapshot pasteboard: all items, types in order]
     C --> D[clearContents]
     D --> R0[Read changeCount: the value we own]

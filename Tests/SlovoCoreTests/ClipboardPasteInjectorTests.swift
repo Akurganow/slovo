@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Synchronization
 import Testing
@@ -147,11 +148,16 @@ struct ClipboardPasteInjectorTests {
     }
 
     /// Stated sensitivity: paste with a fixed key code 9 → RED.
+    /// Stated sensitivity: find the key before the baseline → 9 is pasted → RED.
     @Test
-    func pastesWithTheKeyFoundForTheLayout() async throws {
+    func pastesWithTheKeyOfALayoutSwitchedDuringTheBaselineRead() async throws {
         let pasteboard = FakePasteboard()
-        let keystroke = FakePasteKeystroke(outcome: .success, keyCode: 47, recordingInto: pasteboard)
-        let injector = Self.injector(pasteboard: pasteboard, secure: FakeSecureInput(values: [false]), keystroke: keystroke)
+        let layoutKey = Mutex<CGKeyCode>(9)
+        let keystroke = FakePasteKeystroke(outcome: .success, keyCode: layoutKey.withLock { $0 }, recordingInto: pasteboard)
+        let injector = Self.injector(
+            pasteboard: pasteboard, secure: FakeSecureInput(values: [false]), keystroke: keystroke,
+            observer: Self.observer(pasteboard, readings: [Self.baseline, Self.landed], onBaseline: { layoutKey.withLock { $0 = 47 } })
+        )
         try await injector.insert(Self.transcript)
 
         #expect(keystroke.pastedKeyCodes == [47])
