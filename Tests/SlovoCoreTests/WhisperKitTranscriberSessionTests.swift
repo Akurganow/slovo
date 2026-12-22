@@ -18,8 +18,8 @@ struct WhisperKitTranscriberSessionTests {
     @Test
     func beginForwardsBiasTermsToTheSessionFactory() async throws {
         let terms = [
-            Term(term: "GitHub", expansion: nil, lang: .en, weight: 2),
-            Term(term: "ExampleCorp", expansion: "Example Corp", lang: .en, weight: 1),
+            Term(term: "GitHub", expansion: nil, weight: 2),
+            Term(term: "ExampleCorp", expansion: "Example Corp", weight: 1),
         ]
         let engine = FakeSpeechEngine()
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
@@ -118,7 +118,7 @@ struct WhisperKitTranscriberSessionTests {
         let converter = FakeAudioConverter(outcomes: [.samples(TranscriberFixtures.samples(50))])
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, converter: converter)
 
-        try await transcriber.begin(biasTerms: [Term(term: "GitHub", expansion: nil, lang: .en, weight: 1)], language: .auto)
+        try await transcriber.begin(biasTerms: [Term(term: "GitHub", expansion: nil, weight: 1)], language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())
         let text = try await transcriber.finish()
 

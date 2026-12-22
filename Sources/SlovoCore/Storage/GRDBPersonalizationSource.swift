@@ -64,7 +64,6 @@ public struct GRDBPersonalizationSource: PersonalizationSource {
             Term(
                 term: record.term,
                 expansion: record.expansion,
-                lang: Self.language(record.lang),
                 weight: record.weight
             )
         }
@@ -110,13 +109,5 @@ public struct GRDBPersonalizationSource: PersonalizationSource {
         }
         // Coarse only: no id or row payload is logged.
         log.event("vocabulary removed")
-    }
-
-    private static func language(_ raw: String) -> Language {
-        switch raw {
-        case "ru": return .ru
-        case "en": return .en
-        default: return .auto
-        }
     }
 }

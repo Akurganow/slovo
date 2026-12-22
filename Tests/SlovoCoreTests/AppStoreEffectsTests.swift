@@ -10,7 +10,7 @@ import SlovoTestSupport
 @Suite("App store effects")
 @MainActor
 struct AppStoreEffectsTests {
-    private static let vocabulary = [Term(term: "ExampleCorp", expansion: nil, lang: .en, weight: 9)]
+    private static let vocabulary = [Term(term: "ExampleCorp", expansion: nil, weight: 9)]
 
     private static func makeStore() -> AppStore {
         AppStore(state: AppState(config: Config(), isOpenRouterKeyPresent: true))

@@ -50,18 +50,16 @@ public extension Language {
 }
 
 /// One personalization vocabulary row: a term the user dictates, an optional
-/// expansion, the language it applies to, and a bias weight. The expansion is a
-/// gloss for the model — context only, never substituted into the output.
+/// expansion and a bias weight. The expansion is a gloss for the model — context
+/// only, never substituted into the output.
 public struct Term: Sendable {
     public let term: String
     public let expansion: String?
-    public let lang: Language
     public let weight: Int
 
-    public init(term: String, expansion: String?, lang: Language, weight: Int) {
+    public init(term: String, expansion: String?, weight: Int) {
         self.term = term
         self.expansion = expansion
-        self.lang = lang
         self.weight = weight
     }
 }

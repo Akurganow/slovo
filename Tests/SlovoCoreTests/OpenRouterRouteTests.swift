@@ -318,7 +318,7 @@ struct OpenRouterRouteTests {
                 .success("synthetic-openrouter-key"),
                 .http(status: 200, headers: [:], body: Self.successBody(text: "cleaned")),
                 "raw",
-                [Term(term: Self.sentinelVocab, expansion: nil, lang: .en, weight: 9)]
+                [Term(term: Self.sentinelVocab, expansion: nil, weight: 9)]
             ),
             (
                 "error-body",

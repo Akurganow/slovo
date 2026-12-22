@@ -6,7 +6,7 @@ import SlovoCore
 @Suite("Cleanup prompt builder")
 struct PromptBuilderTests {
     private static func term(_ name: String, weight: Int, expansion: String? = nil) -> Term {
-        Term(term: name, expansion: expansion, lang: .en, weight: weight)
+        Term(term: name, expansion: expansion, weight: weight)
     }
 
     private static func plainUserText(style: WritingStyle = .casual, vocabulary: [Term] = []) -> String {
@@ -243,7 +243,7 @@ struct PromptBuilderTests {
             raw: raw,
             config: config,
             context: PersonalizationContext(vocabulary: terms.enumerated().map { index, term in
-                Term(term: term, expansion: nil, lang: .en, weight: 100 - index)
+                Term(term: term, expansion: nil, weight: 100 - index)
             }),
             hints: hints
         )

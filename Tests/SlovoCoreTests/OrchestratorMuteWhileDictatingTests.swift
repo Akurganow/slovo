@@ -11,7 +11,7 @@ import SlovoTestSupport
 @Suite("Orchestrator mute-while-dictating")
 struct OrchestratorMuteWhileDictatingTests {
     private static var vocab: [Term] {
-        [Term(term: "ExampleCorp", expansion: nil, lang: .en, weight: 9)]
+        [Term(term: "ExampleCorp", expansion: nil, weight: 9)]
     }
 
     /// Builds the orchestrator over the seam fakes, with the mute switch starting at

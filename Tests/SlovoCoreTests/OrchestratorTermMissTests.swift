@@ -73,7 +73,7 @@ struct OrchestratorTermMissTests {
             transcriber: FakeTranscriber(outcome: .success(rawTranscript)),
             cleaner: cleaner,
             injector: injector,
-            vocabulary: [Term(term: "GitHub", expansion: nil, lang: .en, weight: 1)],
+            vocabulary: [Term(term: "GitHub", expansion: nil, weight: 1)],
             log: log,
             settings: FakeSettingsSource(
                 AppState(config: Config(cleanupEnabled: runsCleaner), isOpenRouterKeyPresent: true).dictationSettings

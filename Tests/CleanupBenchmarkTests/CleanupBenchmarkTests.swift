@@ -275,7 +275,7 @@ struct CleanupBenchmarkTests {
         }
         let seen = Mutex<[Seen]>([])
         let candidate = CleanupBenchmarkCandidate(provider: "fake", model: "m") { raw, _, context, hints in
-            let terms = context.vocabulary.map { "\($0.term)|\($0.expansion ?? "-")|\($0.lang)|\($0.weight)" }
+            let terms = context.vocabulary.map { "\($0.term)|\($0.expansion ?? "-")|\($0.weight)" }
             seen.withLock { $0.append(Seen(id: raw, terms: terms, hints: hints)) }
             return CleanupBenchmarkCleaned(text: raw)
         }
@@ -288,7 +288,7 @@ struct CleanupBenchmarkTests {
         )
 
         let carrying = Seen(
-            id: "Zorp me and him.", terms: ["QRV|Quick Review|en|\(VocabularyQuickAdd.weight)", "Zorp|-|en|\(VocabularyQuickAdd.weight)"], hints: hints
+            id: "Zorp me and him.", terms: ["QRV|Quick Review|\(VocabularyQuickAdd.weight)", "Zorp|-|\(VocabularyQuickAdd.weight)"], hints: hints
         )
         let plain = Seen(id: "Hello.", terms: [], hints: CleanupHints())
         #expect(seen.withLock { $0 } == [carrying, plain, carrying, plain])

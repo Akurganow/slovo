@@ -281,8 +281,8 @@ Slovo uses SQLite through GRDB for local personalization data:
   `GRDBTermMissStore` reads and writes them.
 - `corrections` and `profile` exist for migration stability; no current code
   reads or writes them.
-- `vocabulary.created_at` and `vocabulary.source` are written and never used.
-  They stay: removing a column takes a new migration on every user's database
+- `vocabulary.created_at`, `vocabulary.source` and `vocabulary.lang` are written and
+  never used. They stay: removing a column takes a new migration on every user's database
   and buys no behavior.
 
 The store is encrypted at rest with SQLCipher — GRDB comes from Zetetic's

@@ -84,7 +84,7 @@ struct PromptBuilderTranslateTests {
     func translateModeCarriesTheVocabularyBlockWithItsGuards() {
         let prompt = Self.translatePrompt(
             style: .casual,
-            vocabulary: [Term(term: "RCV", expansion: "RingCentral Video", lang: .en, weight: 9)]
+            vocabulary: [Term(term: "RCV", expansion: "RingCentral Video", weight: 9)]
         )
         let block = prompt.userText
 

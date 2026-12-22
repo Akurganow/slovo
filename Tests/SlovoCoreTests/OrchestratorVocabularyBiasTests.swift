@@ -12,8 +12,8 @@ import SlovoTestSupport
 @Suite("Orchestrator vocabulary bias")
 struct OrchestratorVocabularyBiasTests {
     private static let vocabulary = [
-        Term(term: "RCV", expansion: "RingCentral Video", lang: .en, weight: 2),
-        Term(term: "GitHub", expansion: nil, lang: .en, weight: 1),
+        Term(term: "RCV", expansion: "RingCentral Video", weight: 2),
+        Term(term: "GitHub", expansion: nil, weight: 1),
     ]
 
     /// One dictation through the real transcriber over an engine that finalizes

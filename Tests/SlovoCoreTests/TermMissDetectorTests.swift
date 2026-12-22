@@ -9,7 +9,7 @@ import Testing
 @Suite("Term miss detector: detection")
 struct TermMissDetectorDetectionTests {
     private func term(_ surface: String, weight: Int = 1) -> Term {
-        Term(term: surface, expansion: nil, lang: .en, weight: weight)
+        Term(term: surface, expansion: nil, weight: weight)
     }
 
     /// The golden path: ASR mangled «гитхаб», the cleaner wrote "GitHub" —

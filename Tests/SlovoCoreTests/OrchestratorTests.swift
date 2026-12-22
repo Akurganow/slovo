@@ -40,7 +40,7 @@ struct OrchestratorTests {
     func fullVocabularyFeedsBothTranscriberBiasAndCleanerContext() async {
         // Weights descend with the index, so the expected order is the seeded order.
         let vocabulary = (1...65).map { index in
-            Term(term: String(format: "term-%03d", index), expansion: nil, lang: .en, weight: 100 - index)
+            Term(term: String(format: "term-%03d", index), expansion: nil, weight: 100 - index)
         }
         let expected = vocabulary.map(\.term)
         let transcriber = FakeTranscriber(outcome: .success("hi"))

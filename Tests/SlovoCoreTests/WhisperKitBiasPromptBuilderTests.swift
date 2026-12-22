@@ -59,9 +59,9 @@ struct WhisperKitBiasPromptBuilderTests {
     @Test
     func promptIsOneLineOfBareCommaJoinedTerms() {
         let terms = [
-            Term(term: "RCV", expansion: "RingCentral Video", lang: .en, weight: 3),
-            Term(term: "GitHub", expansion: nil, lang: .en, weight: 2),
-            Term(term: "OAuth", expansion: nil, lang: .en, weight: 1),
+            Term(term: "RCV", expansion: "RingCentral Video", weight: 3),
+            Term(term: "GitHub", expansion: nil, weight: 2),
+            Term(term: "OAuth", expansion: nil, weight: 1),
         ]
         var handed: [String] = []
 
@@ -85,11 +85,11 @@ struct WhisperKitBiasPromptBuilderTests {
     @Test
     func blankTermsAreSkippedAndCaseRepeatsKeepTheFirstSpelling() {
         let terms = [
-            Term(term: " RCV ", expansion: nil, lang: .en, weight: 5),
-            Term(term: "   ", expansion: nil, lang: .en, weight: 4),
-            Term(term: "rcv", expansion: nil, lang: .en, weight: 3),
-            Term(term: "Rcv", expansion: nil, lang: .en, weight: 2),
-            Term(term: "GitHub", expansion: nil, lang: .en, weight: 1),
+            Term(term: " RCV ", expansion: nil, weight: 5),
+            Term(term: "   ", expansion: nil, weight: 4),
+            Term(term: "rcv", expansion: nil, weight: 3),
+            Term(term: "Rcv", expansion: nil, weight: 2),
+            Term(term: "GitHub", expansion: nil, weight: 1),
         ]
         var handed: [String] = []
 
@@ -112,7 +112,7 @@ struct WhisperKitBiasPromptBuilderTests {
     func budgetDropsFromTheTailSoTheHighestWeightHeadSurvives() {
         let termCount = Self.maxPromptTokens + 6
         let terms = (0..<termCount).map { index in
-            Term(term: "t\(index)", expansion: nil, lang: .en, weight: termCount - index)
+            Term(term: "t\(index)", expansion: nil, weight: termCount - index)
         }
 
         let tokens = WhisperKitBiasPromptBuilder.promptTokens(for: terms, tokenizer: Self.wordTokenizer)
@@ -137,7 +137,7 @@ struct WhisperKitBiasPromptBuilderTests {
     @Test
     func theTrimLoopIsPreBoundedToTheBudget() {
         let terms = (0..<250).map { index in
-            Term(term: "t\(index)", expansion: nil, lang: .en, weight: 250 - index)
+            Term(term: "t\(index)", expansion: nil, weight: 250 - index)
         }
         var invocations = 0
 
@@ -160,7 +160,7 @@ struct WhisperKitBiasPromptBuilderTests {
     @Test
     func aSingleTermOverTheBudgetYieldsNoPrompt() {
         let oversized = String(repeating: "z", count: Self.maxPromptTokens + 16)
-        let terms = [Term(term: oversized, expansion: nil, lang: .en, weight: 1)]
+        let terms = [Term(term: oversized, expansion: nil, weight: 1)]
 
         #expect(WhisperKitBiasPromptBuilder.promptTokens(for: terms, tokenizer: Self.characterTokenizer) == nil)
     }
@@ -174,7 +174,7 @@ struct WhisperKitBiasPromptBuilderTests {
     func emptyVocabularyOrEmptyTokenizationYieldsNoPrompt() {
         #expect(WhisperKitBiasPromptBuilder.promptTokens(for: [], tokenizer: Self.wordTokenizer) == nil)
 
-        let terms = [Term(term: "RCV", expansion: nil, lang: .en, weight: 1)]
+        let terms = [Term(term: "RCV", expansion: nil, weight: 1)]
         #expect(WhisperKitBiasPromptBuilder.promptTokens(for: terms, tokenizer: { _ in [] }) == nil)
     }
 
@@ -186,8 +186,8 @@ struct WhisperKitBiasPromptBuilderTests {
     @Test
     func decodingOptionsCarryTheBiasPromptTokens() {
         let terms = [
-            Term(term: "RCV", expansion: nil, lang: .en, weight: 2),
-            Term(term: "GitHub", expansion: nil, lang: .en, weight: 1),
+            Term(term: "RCV", expansion: nil, weight: 2),
+            Term(term: "GitHub", expansion: nil, weight: 1),
         ]
 
         let biased = WhisperKitEngine.decodingOptions(language: .auto, biasTerms: terms, tokenizer: Self.wordTokenizer)
