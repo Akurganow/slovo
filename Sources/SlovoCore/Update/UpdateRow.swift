@@ -8,6 +8,7 @@ public struct UpdateRow: Equatable, Sendable {
         case noAction
         case checkNow
         case restart
+        case openInstaller
     }
 
     let title: String
@@ -39,9 +40,9 @@ public struct UpdateRow: Equatable, Sendable {
 public extension UpdateIndication {
     /// The row for this state. `idle` is an action the user takes, so it reads like
     /// every other actionable row; the other states are grey status lines, and only
-    /// `ready` and a failed check can be activated. The check actions follow
-    /// `canCheckForUpdates`, the updater's own answer: without it the row keeps its
-    /// text and loses its action.
+    /// `ready`, `needsInstaller` and a failed check can be activated. The check actions
+    /// follow `canCheckForUpdates`, the updater's own answer: without it the row keeps
+    /// its text and loses its action.
     func row(canCheckForUpdates: Bool) -> UpdateRow {
         let checkAction: UpdateRow.Action = canCheckForUpdates ? .checkNow : .noAction
         switch self {
@@ -58,6 +59,14 @@ public extension UpdateIndication {
                 isStatusStyle: true,
                 accessibilityLabel: "Update ready, version \(version), activate to restart",
                 highlightedTitle: "Restart"
+            )
+        case .needsInstaller(let version):
+            return UpdateRow(
+                title: "Update Ready — v\(version)",
+                action: .openInstaller,
+                isStatusStyle: true,
+                accessibilityLabel: "Update ready, version \(version), activate to install",
+                highlightedTitle: "Install…"
             )
         case .checkFailed:
             return UpdateRow(
