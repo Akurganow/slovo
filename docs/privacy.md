@@ -18,7 +18,7 @@ everything Slovo sends off the Mac.
 | Vocabulary miss events (the folded vocabulary term and the time, for each term a plain cleanup corrected; no transcript content) | Local SQLCipher-encrypted SQLite database | Never sent or logged; events older than 90 days are ignored, and deleted when the next event is written |
 | App settings (push-to-talk and translate keys, recognition language, cleanup model id, writing style, translation target, the chosen microphone's name and identifier, switches) | `UserDefaults` | Not sent, except the values the cleanup request names |
 | Update check and download | — | The GitHub update feed, hourly while **Automatically Install Updates** is on and at each **Check for Updates…** click; the release archive when the feed names a newer release — see Automatic Updates |
-| Clipboard snapshot | Local pasteboard restore path | Never sent |
+| Clipboard snapshot; the dictated text on the clipboard until the snapshot is put back | Local pasteboard restore path | Slovo sends neither. The dictated text is marked for this Mac only, so Universal Clipboard does not offer it to your other devices (Apple documentation, [`currentHostOnly`](https://developer.apple.com/documentation/appkit/nspasteboard/contentsoptions/currenthostonly); no published revision). What you had copied is put back without that mark, so macOS can offer it to them like any copy, even if the app it came from had kept it to this Mac |
 
 ## Keychain
 
