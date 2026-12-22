@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// A snapshot of one pasteboard item: every readable type, in its order, with its
@@ -57,7 +58,11 @@ public protocol SecureInput: Sendable {
 /// Synthesizes the paste keystroke (⌘V). Behind a seam so the
 /// accessibility/paste failure mapping is testable without `CGEvent`.
 public protocol PasteKeystroke: Sendable {
-    func paste() throws
+    /// The key that means ⌘V in the keyboard layout in use now. Async, so the real one
+    /// can read the layout on the main actor.
+    func currentKeyCode() async -> CGKeyCode
+    /// Presses `keyCode` with Command.
+    func paste(keyCode: CGKeyCode) throws
 }
 
 /// Which element a reading came from: any `Hashable` value the reader can compare.

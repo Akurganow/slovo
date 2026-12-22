@@ -15,8 +15,10 @@ focused control. The two practical options are:
 1. **Synthesize per-character key events** — unreliable for non-ASCII / Cyrillic, depends
    on the active keyboard layout, and is slow for long text.
 2. **Clipboard + synthetic `Cmd-V`** — place the full string on the pasteboard, post a
-   `Cmd-V`, then restore the previous clipboard. Layout-independent and Unicode-safe
-   because the receiving app reads a `String` from the pasteboard, not key codes.
+   `Cmd-V`, then restore the previous clipboard. The text is Unicode-safe and the same in
+   every layout, because the receiving app reads a `String` from the pasteboard. The
+   key for `V` is not: it is looked up in the current layout
+   ([Synthetic key events](#synthetic-key-events-coregraphics)).
 
 slovo uses option 2. The cost is that the transcript transits the system clipboard for a
 short window, which is why secure-input detection and clipboard hygiene below are
@@ -46,7 +48,7 @@ nothing in another app but its own messaging timeout, a value kept in slovo's pr
 flowchart TD
     A[Transcript ready] --> B{IsSecureEventInputEnabled?}
     B -- yes --> X[Abort: do NOT put text on clipboard]
-    B -- no --> B2[Read the baseline caret of the frontmost app]
+    B -- no --> B2[Read the baseline caret of the frontmost app, then find the key for V]
     B2 --> C[Snapshot pasteboard: all items, types in order]
     C --> D[clearContents]
     D --> R0[Read changeCount: the value we own]
@@ -152,7 +154,14 @@ func post(tap: CGEventTapLocation)                   // .cghidEventTap, .cgSessi
                                                      //  .cgAnnotatedSessionEventTap
 ```
 
-- `CGKeyCode` for `V` is **`0x09`** (`kVK_ANSI_V`, from `Carbon.HIToolbox`).
+- `CGKeyCode` names a physical key (source code, `Events.h`, macOS 27.0 SDK, "Virtual
+  keycodes"), while an `NSMenu` matches `Cmd-V` by the character the key gives (a run on
+  macOS 27.0.1: an event with key code `0x09` and the character "k" fired `Cmd-K`). So the
+  key for `V` is the one that gives "v" with `Cmd` in the current layout. A run of
+  `UCKeyTranslate` over the 264 layouts of macOS 27.0.1 finds it at **`0x09`**
+  (`kVK_ANSI_V`, from `Carbon.HIToolbox`) in 259 of them, at 47 in Dvorak, 43 in Dvorak –
+  Right-Handed, and 8 in Turkish F and Turkish F – Legacy. No key gives it in Turkmen:
+  slovo posts `0x09`, which gives "ý" there.
 - `Cmd` modifier is `CGEventFlags.maskCommand`.
 - Post to `.cghidEventTap` (lowest level, hardware tap) for the most reliable delivery;
   `.cgSessionEventTap` also works. `.cghidEventTap` is the conventional choice for
@@ -177,7 +186,7 @@ Terminal with "Secure Keyboard Entry" on. See [TN2150](https://developer.apple.c
 ```swift
 import AppKit
 import CoreGraphics
-import Carbon.HIToolbox   // kVK_ANSI_V, IsSecureEventInputEnabled()
+import Carbon.HIToolbox   // IsSecureEventInputEnabled()
 
 enum TextInjectionError: Error {
     case secureInputActive
@@ -185,8 +194,9 @@ enum TextInjectionError: Error {
 }
 
 /// Inserts `text` into the frontmost app's focused field via clipboard + Cmd-V,
-/// restoring the user's previous clipboard on every exit path.
-func injectText(_ text: String) throws {
+/// restoring the user's previous clipboard on every exit path. `keyForV` is the key that
+/// gives "v" with Command in the current layout.
+func injectText(_ text: String, keyForV: CGKeyCode) throws {
     // 1. Refuse to operate while secure input is active. Putting a transcript on the
     //    clipboard in front of a password field would leak it; pasting may also fail.
     guard !IsSecureEventInputEnabled() else {
@@ -228,9 +238,9 @@ func injectText(_ text: String) throws {
     // 5. Synthesize Cmd-V. Both key-down and key-up carry the command flag.
     guard let source = CGEventSource(stateID: .combinedSessionState),
           let keyDown = CGEvent(keyboardEventSource: source,
-                                virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
+                                virtualKey: keyForV, keyDown: true),
           let keyUp = CGEvent(keyboardEventSource: source,
-                              virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false)
+                              virtualKey: keyForV, keyDown: false)
     else {
         throw TextInjectionError.eventCreationFailed
     }
@@ -346,7 +356,8 @@ some other application" to set it (same file and commit, `index.md:48`).
   Privacy > Accessibility). Without it, `post(tap:)` is silently dropped. See below.
 - **Cyrillic correctness is the whole reason for clipboard paste.** Do not "optimize" to
   per-character `CGEvent` key synthesis — it breaks on non-Latin layouts. The receiving
-  app reads a Unicode `String` from the pasteboard, so layout is irrelevant.
+  app reads a Unicode `String` from the pasteboard, so the layout decides only which key
+  is `V`.
 - **Frontmost-app focus is assumed.** slovo pastes into whatever currently has keyboard
   focus; there is no targeting. If focus is on slovo's own window, the paste lands there.
 
