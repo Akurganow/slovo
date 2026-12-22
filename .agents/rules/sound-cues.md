@@ -30,10 +30,10 @@ Dictating in the menu-bar dropdown, is on by default.
   behind End, and none on a cancelled hold. On an output device where macOS can
   set neither the mute nor the volume, nothing can fail.
 - **End marks the end of AUDIO RECORDING, not a successful transcription.** At
-  key-up Slovo stops capture, restores output, and queues End right there, so the
-  sound lands with the glyph change instead of trailing the transcript. It is
-  queued after the restore, since End sent into muted output would not be heard,
-  and never delays cleanup or translation.
+  key-up Slovo takes the audio buffer being filled, stops capture, restores
+  output, and queues End, so the sound comes just after the glyph change instead
+  of trailing the transcript. It is queued after the restore, since End sent into
+  muted output would not be heard, and never delays cleanup or translation.
 - Any failure after the recording ended — silence, finalization, cleanup, or
   insertion — adds Error behind End through the same FIFO; a failure that cut the
   recording short produces Error alone. Intentional cancellation is silent, with

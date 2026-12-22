@@ -6,7 +6,8 @@ import Synchronization
 /// any (simulated) engine start, records how often the engine would have started,
 /// and returns an `AsyncStream<AudioChunk>`. `start()` emits `chunkCount` whole
 /// native-format callbacks (default one) into the stream, `emitCallback()` adds one
-/// more, and `stop()` finishes the stream.
+/// more, and `stop()` finishes the stream. `stopAfterLastBuffer()` emits one last
+/// callback first.
 ///
 /// The counters are `Mutex`-guarded so the fake is genuinely race-free under the
 /// `actor Orchestrator`.
@@ -16,6 +17,7 @@ public final class FakeAudioRecorder: AudioRecorder {
     private struct State {
         var starts = 0
         var stops = 0
+        var lastBufferStops = 0
         var continuation: AsyncStream<AudioChunk>.Continuation?
     }
 
@@ -32,8 +34,14 @@ public final class FakeAudioRecorder: AudioRecorder {
         state.withLock { $0.starts }
     }
 
+    /// How many times the capture was closed, either way.
     public var stopCount: Int {
         state.withLock { $0.stops }
+    }
+
+    /// How many of those stops waited for the last buffer.
+    public var lastBufferStopCount: Int {
+        state.withLock { $0.lastBufferStops }
     }
 
     public func start() async throws -> AsyncStream<AudioChunk> {
@@ -65,6 +73,12 @@ public final class FakeAudioRecorder: AudioRecorder {
             return current.continuation
         }
         continuation?.finish()
+    }
+
+    public func stopAfterLastBuffer() async {
+        state.withLock { $0.lastBufferStops += 1 }
+        emitCallback()
+        await stop()
     }
 
     /// A small non-empty buffer in a plausible NATIVE mic format (48 kHz mono

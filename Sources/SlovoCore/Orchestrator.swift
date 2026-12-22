@@ -303,8 +303,8 @@ public actor Orchestrator {
             return nil
 
         case .endCaptureAndFinalizeTranscript:
-            // Defer the pump drain so output restores immediately.
-            await deps.recorder.stop()
+            // Defer the pump drain so output restores as soon as the capture ends.
+            await deps.recorder.stopAfterLastBuffer()
             return .finish
 
         case .discardCapture:

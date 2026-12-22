@@ -252,9 +252,11 @@ real signatures). After a change to the update path, verify by hand:
 - **Both apply paths:** clicking **Restart** installs and relaunches into the new
   version; ignoring it and Quitting normally installs on the way out, so the next
   launch is the new version. The app never restarts on its own.
-- **Toggle off:** with Settings → General "Automatically Install Updates" off, no
-  scheduled appcast fetch and no download happen on their own; the menu-bar
-  "Check for Updates…" row still runs a check, but only when clicked.
+- **Toggle off:** with Settings → General "Automatically Install Updates" off,
+  Slovo fetches no appcast and downloads nothing on its own; only a click on the
+  menu-bar "Check for Updates…" row runs a check. When a newer release exists,
+  that check downloads it, the row offers **Restart**, and without Restart the
+  update installs at the next quit.
 - **Mandatory negative Team-ID check (before the first release):** feed the
   installed framework a correctly-EdDSA-signed DMG whose bundle is signed by a
   DIFFERENT Team ID — it MUST be rejected and silently discarded (nothing

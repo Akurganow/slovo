@@ -104,8 +104,9 @@ final class UpdaterCoordinator: NSObject {
     /// The manual "Check for Updates…" action. Uses `checkForUpdatesInBackground()`,
     /// NOT `checkForUpdates()`: the latter drives the standard user driver's progress
     /// window and "you're up to date" alert, which the silent, menu-bar-only pipeline
-    /// must never show. The background call routes any found update through the same
-    /// gentle-reminder path as a scheduled check, so it surfaces only in our menu row.
+    /// must never show. `SUAllowsAutomaticUpdates` in the Info.plist lets the background
+    /// call download a found update silently even while scheduled checks are off
+    /// (`SPUUpdaterSettings.m`, Sparkle 2.10.1), so it surfaces only in our menu row.
     /// Guarded on `canCheckForUpdates` so we never show "Checking…" for a check that
     /// cannot start; the optimistic `.checkStarted` gives immediate feedback, and the
     /// `mayPerformUpdateCheck` gate reaches the same state for scheduled checks too.

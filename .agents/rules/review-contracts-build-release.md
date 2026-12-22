@@ -73,9 +73,11 @@ Every reviewer of a change that touches the listed paths reads the change agains
   `Scripts/app-bundle.sh`. `Scripts/build_and_run.sh` stages the bundle before it
   signs, and signs the frameworks before the app.
 - `Resources/Info.plist` carries the Sparkle feed URL, the public EdDSA key,
-  automatic checks and install, an hourly check interval and
-  verify-before-extraction. The key never changes by accident, since a swap
-  orphans every installed copy.
+  automatic checks and install, an hourly check interval,
+  verify-before-extraction, and `SUAllowsAutomaticUpdates`, so a manual check
+  downloads the update even with Automatically Install Updates off
+  (`SPUUpdaterSettings.m` and `SPUUpdater.m`, Sparkle 2.10.1). The public key
+  never changes by accident, since a swap orphans every installed copy.
 - `Scripts/diagnose.sh` runs the cleanup benchmark smoke script as its own stage.
   `Scripts/check-cleanup-benchmark-cli.sh` runs the built executable with the
   pass-through provider and one repetition, and sets no scratch path.

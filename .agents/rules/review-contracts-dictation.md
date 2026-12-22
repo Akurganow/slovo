@@ -119,6 +119,9 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - At key-up the live session stops the live loop, cancels its task and only then
   waits for it, so the pass in flight is interrupted. Every plan that returns
   text runs a final decode, so no text comes from an interrupted pass.
+- At key-up the recorder delivers the buffer being filled whole, then stops, and a
+  deadline bounds that wait. A cancel, a failed begin and a new start stop the
+  capture at once.
 - A late microphone callback from a stopped session is rejected. Each tap
   callback carries its session's token, and teardown rejects a stale token before
   it clears the session.

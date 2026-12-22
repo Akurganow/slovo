@@ -7,7 +7,7 @@ import Foundation
 /// A live-streaming speech recognition session, biased toward the given terms.
 ///
 /// One session at a time: `begin` (key-down) opens the recognizer, `feed` pushes
-/// each captured chunk during the hold, `finish` (key-up) finalizes and returns
+/// each captured chunk until the capture ends, `finish` then finalizes and returns
 /// the transcript, and `cancel` tears down without a result.
 ///
 /// `Sendable` so the `actor Orchestrator` can hold it across suspension points
@@ -75,7 +75,7 @@ public extension Cleaner {
     }
 }
 
-/// Why a cleanup attempt gave no text. Every case falls back to the raw transcript.
+/// Why a cleanup attempt gave no answer to insert. Every case falls back to the raw transcript.
 public enum CleanupError: Error, Sendable {
     /// The provider cannot run yet: OpenRouter has no key.
     case missingKey
@@ -97,6 +97,8 @@ public enum CleanupError: Error, Sendable {
     case refused
     /// The provider answered with no text to insert.
     case noText
+    /// The answer broke off: the provider failed, the text hit a limit, or a filter ended it.
+    case incomplete
 }
 
 extension CleanupError {
@@ -114,6 +116,7 @@ extension CleanupError {
         case .badResponse: "badResponse"
         case .rateLimited: "rateLimited"
         case .modelUnavailable, .refused, .noText: "apiError"
+        case .incomplete: "incomplete"
         }
     }
 }
