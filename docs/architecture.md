@@ -15,7 +15,7 @@ key down -> start microphone + recognition; audio delivers from the first frame
 ready    -> start Start cue (nothing waits on it)
 cue done -> mute output (when enabled); dropped if the hold ended
 key held -> convert each delivered audio chunk -> update live recognition
-key up   -> stop capture -> restore output -> queue End -> finalize -> clean -> inject
+key up   -> take the last buffer -> stop capture -> restore output -> queue End -> finalize -> clean -> inject
 ```
 
 Raw audio stays on the Mac and is transcribed on-device through WhisperKit
@@ -42,9 +42,12 @@ standalone WhisperKit package). What leaves the Mac is listed in
   accepted for now; fixing it means deciding what a failed restore should
   surface.
 - `AudioRecorder` captures native microphone buffers and delivers every callback,
-  whole and unaltered, from the first frame. Each chunk is a detached copy, because
-  it outlives the tap callback. Nothing is withheld for a cue. The recorder tags
-  each chunk with the capture device's preferred stereo pair, read once per
+  whole and unaltered, from the first frame. Asked to stop at key-up, it waits for the
+  first buffer whose sound, by the tap's capture time, ends after that request, and
+  then stops. It waits 150 ms at most, in case the engine has stopped by itself. A
+  cancel stops at once and drops the buffer being filled. Each chunk is a detached
+  copy, because it outlives the tap callback. Nothing is withheld for a cue. The
+  recorder tags each chunk with the capture device's preferred stereo pair, read once per
   capture start. The converter mixes that pair to mono before resampling; a mono
   device passes through unchanged. With a chosen microphone present, the recorder
   assigns it to the fresh engine's input node. A chosen device that is absent falls

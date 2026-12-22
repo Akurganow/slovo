@@ -64,11 +64,11 @@ tuned.
 - **Sound Cues** for recording readiness, key-up, and failures (on by default),
   switchable in Settings → General or beside Mute Audio While Dictating in the menu-bar dropdown. Cues
   never hold up dictation: the microphone opens without waiting for a cue, and
-  releasing the key stops recording immediately. Nothing is cut from the recording
-  for a cue, so you can speak at the press. In a quiet room, a press with no
+  releasing the key ends the recording without waiting for one. Nothing is cut from
+  the recording for a cue, so you can speak at the press. In a quiet room, a press with no
   speech can insert a stray phrase as text. Turning Sound Cues off
   avoids it. End marks the end of recording rather than a successful
-  transcription: it plays at key-up, together with the glyph change, and never
+  transcription: it plays at key-up, just after the glyph change, and never
   delays cleanup. Error accompanies the red failure glyph. Intentional
   cancellation stays silent. Cue loudness follows the macOS system alert volume,
   and Slovo has no separate volume control.
@@ -173,7 +173,8 @@ on the Mac.
 2. Speak. While the key is held, transcription keeps up with your speech,
    so the transcript is already ready (or nearly ready) the moment you
    release.
-3. Release `fn` / Globe. Cleanup runs immediately through OpenRouter, then
+3. Release `fn` / Globe. Slovo records for up to about a tenth of a second more, so
+   the end of your last word is not lost. Cleanup runs immediately through OpenRouter, then
    the cleanup answer is inserted into the focused field. With **Clean Up
    Dictation** off (or no key saved), the raw transcript is inserted instead,
    near-instantly and with no cleanup request.
