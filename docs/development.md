@@ -256,8 +256,9 @@ real signatures). After a change to the update path, verify by hand:
   ("Install…" in white under highlight), the resting glyph switches to Nash "Ⱀ",
   and no window appears. **Install…** opens the updater's own window. Closing it
   brings back "Check for Updates…", and a click on that brings back "Update
-  Ready". **Install Update** in the window makes macOS ask for an administrator,
-  and **Install and Relaunch** then replaces the app and relaunches it.
+  Ready". **Install Update** in the window makes macOS ask for an administrator.
+  The window then comes to the front with **Install and Relaunch**, which replaces
+  the app and relaunches it.
 - **Both apply paths:** clicking **Restart** installs and relaunches into the new
   version; ignoring it and Quitting normally installs on the way out, so the next
   launch is the new version. The app never restarts on its own.

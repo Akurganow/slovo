@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import os
 import Sparkle
 import SlovoCore
@@ -26,7 +26,7 @@ final class UpdaterCoordinator: NSObject {
     /// toggle and startup both drive it through `UpdaterActivation.apply`. Built
     /// lazily so it can wire `self` as both delegates without an unsafe unwrap.
     lazy var updater: SPUUpdater = {
-        let driver = SPUStandardUserDriver(hostBundle: .main, delegate: self)
+        let driver = UserDriver(hostBundle: .main, delegate: self)
         return SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: self)
     }()
 
@@ -246,5 +246,17 @@ extension UpdaterCoordinator: @MainActor SPUStandardUserDriverDelegate {
         state: SPUUserUpdateState
     ) {
         reduce(.installerNeeded(version: update.displayVersionString))
+    }
+}
+
+/// Sparkle's own user driver, which also brings the app to the front once the window
+/// offers Install and Relaunch. Another app can be active by then, for example after
+/// macOS's administrator prompt, and Sparkle only requests attention
+/// (`SPUStandardUserDriver.m`, Sparkle 2.10.1). The silent path never reaches this step
+/// (`SPUAutomaticUpdateDriver.m`).
+private final class UserDriver: SPUStandardUserDriver {
+    override func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        super.showReady(toInstallAndRelaunch: reply)
+        NSApp.activate(ignoringOtherApps: true)
     }
 }

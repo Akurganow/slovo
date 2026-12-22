@@ -39,6 +39,10 @@ Every reviewer of a change that touches the listed paths reads the change agains
   Sparkle's own window to the front, where the user installs, and macOS can ask for
   an administrator. With no session running, it would start a check in Sparkle's
   window (`SPUUpdater.m`, Sparkle 2.10.1).
+- When Sparkle's window offers Install and Relaunch, the app comes to the front,
+  because another app can be active by then, for example after macOS's administrator
+  prompt. The silent path never reaches that step (`SPUAutomaticUpdateDriver.m`,
+  Sparkle 2.10.1).
 - The saved Automatically Install Updates choice is applied before the updater
   starts, so a user who chose Off gets no first check.
 - The install-on-quit answer is yes, and the handler the updater passes is kept
