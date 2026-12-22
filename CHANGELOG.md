@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.43.9] - 2026-12-22
+
+### Fixed
+
+- Offer a new check when a downloaded update fails to install (#317)
+
 ## [0.43.8] - 2026-12-22
 
 ### Fixed
