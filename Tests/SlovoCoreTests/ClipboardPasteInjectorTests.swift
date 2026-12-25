@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Synchronization
 import Testing
@@ -144,6 +145,22 @@ struct ClipboardPasteInjectorTests {
         #expect(restored, "the clipboard must come back; ops=\(pasteboard.ops)")
         #expect(pasteboard.ops == [.baseline, .snapshot, .clear, .write(Self.expectedItem), .paste, .read, .restore(Self.originalClip)],
                 "ops must be [baseline, snapshot, clear, write, paste, read, restore]; got \(pasteboard.ops)")
+    }
+
+    /// Stated sensitivity: paste with a fixed key code 9 → RED.
+    /// Stated sensitivity: find the key before the baseline → 9 is pasted → RED.
+    @Test
+    func pastesWithTheKeyOfALayoutSwitchedDuringTheBaselineRead() async throws {
+        let pasteboard = FakePasteboard()
+        let layoutKey = Mutex<CGKeyCode>(9)
+        let keystroke = FakePasteKeystroke(outcome: .success, keyCode: layoutKey.withLock { $0 }, recordingInto: pasteboard)
+        let injector = Self.injector(
+            pasteboard: pasteboard, secure: FakeSecureInput(values: [false]), keystroke: keystroke,
+            observer: Self.observer(pasteboard, readings: [Self.baseline, Self.landed], onBaseline: { layoutKey.withLock { $0 = 47 } })
+        )
+        try await injector.insert(Self.transcript)
+
+        #expect(keystroke.pastedKeyCodes == [47])
     }
 
     /// Stated sensitivity: make the restore unconditional → a `.restore` precedes the second insert's `.snapshot` → RED.

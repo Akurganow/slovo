@@ -64,11 +64,11 @@ tuned.
 - **Sound Cues** for recording readiness, key-up, and failures (on by default),
   switchable in Settings → General or beside Mute Audio While Dictating in the menu-bar dropdown. Cues
   never hold up dictation: the microphone opens without waiting for a cue, and
-  releasing the key stops recording immediately. Nothing is cut from the recording
-  for a cue, so you can speak at the press. In a quiet room, a press with no
+  releasing the key ends the recording without waiting for one. Nothing is cut from
+  the recording for a cue, so you can speak at the press. In a quiet room, a press with no
   speech can insert a stray phrase as text. Turning Sound Cues off
   avoids it. End marks the end of recording rather than a successful
-  transcription: it plays at key-up, together with the glyph change, and never
+  transcription: it plays at key-up, just after the glyph change, and never
   delays cleanup. Error accompanies the red failure glyph. Intentional
   cancellation stays silent. Cue loudness follows the macOS system alert volume,
   and Slovo has no separate volume control.
@@ -93,40 +93,46 @@ tuned.
   continues without vocabulary.
 - Menu-bar status glyphs (Glagolitic letters) for idle, recording, and
   processing states — resting idle shows `Ⱄ` normally, swapping to `Ⱀ`
-  when a downloaded update awaits restart; the recording glyph names the mode:
+  when a downloaded update awaits your click; the recording glyph names the mode:
   `Ⱍ` clean, `Ⰳ` raw, `Ⱂ` translate — plus a monochrome app icon that follows
   the system theme.
 - A native **Settings** window, opened from **Settings…** in the menu bar. It
   opens on the pane you last viewed, never on **About**, and on **General**
   after a launch.
-  - **General**: hotkeys, language, microphone, mute, cues, bias, login, updates.
+  - **General**: hotkeys, language, microphone, mute, cues, login, updates.
   - **Cleanup**: the switch, model, **Writing Style** (**Formal**, **Casual** or
     **Chat**; Casual by default), target, key.
   - **Vocabulary**: your terms.
   - **About**: the quick guide and version, described below.
-- **Vocabulary Bias (Experimental)**, off by default, also passes the
-  top-ranked vocabulary terms that fit a short prompt to the on-device speech
-  recognizer, ranked by each term's weight and its recent cleanup corrections.
-  Your vocabulary reaches cleanup whether it is on or off.
 - An **About** pane in Settings with a built-in quick guide (dictate,
   cleanup, translate, vocabulary) and the running version. **About Slovo**
   in the menu bar opens it.
 - Silent automatic updates with an always-visible menu-bar update row:
   **Check for Updates…** runs a manual silent check, **Checking…** shows while
-  any check runs, **Update Check Failed** shows after a failed check or
-  download until the next check starts, **Downloading v…** shows while an update
-  downloads, and a downloaded update switches the status bar glyph to `Ⱀ` and
-  offers **Update Ready — v…** / **Restart**. The **Automatically Install Updates** switch
-  (Settings → General, on by default) turns scheduled checking off.
+  any check runs, **Update Check Failed** shows after a failed check,
+  download or installation until the next check starts, **Downloading v…** shows
+  while an update downloads, and a downloaded update switches the status bar glyph to `Ⱀ` and
+  offers **Update Ready — v…** / **Restart**. When macOS needs an administrator to
+  replace the app, the row offers **Install…** instead, which opens the updater's
+  own window; that window never appears by itself. The **Automatically Install
+  Updates** switch (Settings → General, on by default) turns scheduled checking off.
 - Strict Swift build, test, concurrency, lint, ast-grep rule and duplicate-code checks.
 
 ## Requirements
 
 - Apple Silicon Mac.
 - macOS 15 (Sequoia) or newer.
-- Microphone and Accessibility permissions. Input Monitoring may be
-  requested only as a targeted hotkey recovery step if the event tap
-  cannot start.
+- Microphone and keyboard control permissions. Privacy & Security in System
+  Settings lists keyboard control as **Accessibility** on macOS 15 and 26
+  (macOS User Guide, "Allow accessibility apps to access your Mac", versions
+  15.0 and 26), and as **Device Control and Data Access** on macOS 27.0.1 (a
+  run of System Settings on that release; the guide's version 27 still says
+  Accessibility). The **Request Keyboard Control Access** row asks macOS for
+  it and opens that list as well. The same row appears under **Keyboard Control
+  Denied**, the status a dictation leaves when it cannot insert its text because
+  keyboard control is off.
+  Input Monitoring may be requested only as a targeted hotkey recovery step if
+  the event tap cannot start.
 - An OpenRouter API key for cleanup (optional — without one, Slovo still
   dictates, inserting the raw transcript).
 
@@ -144,12 +150,13 @@ on the Mac.
 2. Open the DMG and drag **Slovo** into **Applications**.
 3. Launch Slovo from Applications. It lives in the menu bar — there is no
    Dock icon.
-4. Grant **Microphone** and **Accessibility** when prompted. Accessibility
-   is required for the global `fn` / Globe hotkey. Until both are granted, the
-   menu shows **Slovo Setup Required**, a **Request Microphone Access** or
-   **Request Accessibility Access** row for each missing permission, and
-   **Retry Setup**. If the hotkey cannot start, it shows **Slovo Hotkey Setup
-   Required** with **Request Input Monitoring Access** and **Retry Setup**.
+4. Slovo asks for no permission by itself. Open the Slovo menu, choose each
+   request row it shows, and grant the permission. Keyboard control is required
+   for the global `fn` / Globe hotkey and for typing the text. Until microphone
+   and keyboard control are granted, the menu shows **Slovo Setup Required**, a
+   request row for each missing permission, and **Retry Setup**.
+   If the hotkey cannot start, it shows **Slovo Hotkey Setup Required** with
+   **Request Input Monitoring Access** and **Retry Setup**.
 5. Cleanup is optional: open the menu-bar item, choose **Add OpenRouter
    Key…**, and save your OpenRouter API key in the small key window to enable
    it (the key can be managed later in **Settings → Cleanup**). Optionally use
@@ -164,7 +171,8 @@ on the Mac.
 2. Speak. While the key is held, transcription keeps up with your speech,
    so the transcript is already ready (or nearly ready) the moment you
    release.
-3. Release `fn` / Globe. Cleanup runs immediately through OpenRouter, then
+3. Release `fn` / Globe. Slovo records for up to about a tenth of a second more, so
+   the end of your last word is not lost. Cleanup runs immediately through OpenRouter, then
    the cleanup answer is inserted into the focused field. With **Clean Up
    Dictation** off (or no key saved), the raw transcript is inserted instead,
    near-instantly and with no cleanup request.
@@ -173,9 +181,9 @@ on the Mac.
    on you hear End at key-up, since recording did end, and then Error — no
    alert dialog or persistent notice.
 5. If cleanup itself fails (unavailable, refused, misconfigured, a
-   provider/network error, a reply with nothing visible in it, or a request
-   that runs past its time limit, which grows with the length of the text from
-   10 seconds to a minute), the raw transcript is inserted instead
+   provider/network error, a reply that broke off or has nothing visible in it,
+   or a request that runs past its time limit, which grows with the length of
+   the text from 10 seconds to a minute), the raw transcript is inserted instead
    and the menu-bar icon briefly shows the failure glyph `Ⱁ`. Raw mode is not a cleanup
    failure — it inserts silently, with no failure glyph.
 
@@ -214,11 +222,11 @@ Slovo tries the failed restore again at your next dictation.
 **Inserted as Spoken**, after a cleanup fallback, clears after about a second,
 and a hold with no speech shows
 only the glyph. With nothing to report, that row reads the hold hint, for
-example “Hold fn to talk”. Under it, a row shows how to
+example “Hold fn to talk”. Under it, while cleanup is on, a row shows how to
 translate: **Add ⌃ to translate** while the translate key is additional,
 **Hold ⌃ to translate** while it stands alone (with your own keys in place of
 ⌃). With fn as the push-to-talk key or the translate key, and the Globe key also
-assigned a macOS action, the menu adds a row between those two. It asks you to
+assigned a macOS action, the menu adds a row right under the hold hint. It asks you to
 set “Press 🌐 key to” to “Do Nothing” in System Settings ▸ Keyboard.
 
 ### When sound cues stop playing
@@ -382,10 +390,7 @@ translate, insert. To stay simple and unobtrusive, Slovo intentionally does
 not implement:
 
 - **No history.** Slovo keeps no transcript or cleanup answer after the text is
-  inserted — no transcript log to browse, search, or leak. When cleanup corrects
-  one of your vocabulary terms, Slovo records which term and when, encrypted on
-  your Mac and never sent. Records older than 90 days are ignored and are deleted
-  when the next one is written ([docs/privacy.md](docs/privacy.md)).
+  inserted — no transcript log to browse, search, or leak.
 - **No main window.** No overlay, no visible live transcript — only the
   menu-bar icon and the on-demand Settings and Add Vocabulary panels.
 - **No features beyond the loop.** No meeting recording or file

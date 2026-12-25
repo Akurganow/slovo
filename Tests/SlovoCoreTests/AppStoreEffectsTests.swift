@@ -10,7 +10,6 @@ import SlovoTestSupport
 @Suite("App store effects")
 @MainActor
 struct AppStoreEffectsTests {
-    private static let vocabulary = [Term(term: "ExampleCorp", expansion: nil, lang: .en, weight: 9)]
 
     private static func makeStore() -> AppStore {
         AppStore(state: AppState(config: Config(), isOpenRouterKeyPresent: true))
@@ -58,11 +57,10 @@ struct AppStoreEffectsTests {
         let transcriber = FakeTranscriber(outcome: .success("raw words"))
         let cleaner = FakeCleaner(outcome: .success("CLEANED"))
         let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,
-                vocabulary: Self.vocabulary,
                 audio: audio,
                 log: RedactionSafeLog(subsystem: "slovo", category: "store-effects-test"),
                 settings: store.dictationSettingsProvider
@@ -72,7 +70,6 @@ struct AppStoreEffectsTests {
         store.update {
             $0.config.openRouterModel = chosen
             $0.config.mutesSystemAudioWhileDictating = false
-            $0.config.usesVocabularyBias = true
             $0.config.language = .ru
         }
 
@@ -85,9 +82,7 @@ struct AppStoreEffectsTests {
 
         #expect(cleaner.calls.last?.config.model == chosen, "the dictation must clean with the effective model")
         #expect(audio.muteCount == 0, "the dictation after switching mute off must not mute")
-        #expect(transcriber.calls.last?.biasTerms.map(\.term) == ["ExampleCorp"],
-                "the dictation after switching bias on must hand the recognizer the vocabulary")
-        #expect(transcriber.calls.last?.language == .ru, "the session must decode the language the store holds")
+        #expect(transcriber.languages.last == .ru, "the session must decode the language the store holds")
     }
 
     /// Stated sensitivity: drop the hotkey listener → RED.

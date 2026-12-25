@@ -20,7 +20,7 @@ struct MenuBarGlyphImageTests {
         #expect(style.color == .systemRed)
         #expect(style.isTemplate == false)
 
-        let image = try #require(MenuBarGlyph.image(for: "\u{2C11}", tint: .error))
+        let image = try #require(MenuBarGlyph.image(for: MenuBarGlyph.failureGlyph))
         #expect(image.isTemplate == false)
     }
 
@@ -32,18 +32,18 @@ struct MenuBarGlyphImageTests {
     @Test
     func normalGlyphStaysTemplateForThemeAdaptivity() throws {
         let idle = MenuBarGlyph.forState(.idle)
-        let image = try #require(MenuBarGlyph.image(for: idle, tint: .normal))
+        let image = try #require(MenuBarGlyph.image(for: idle))
 
         #expect(image.isTemplate == true)
     }
 
-    /// `MenuBarGlyph.image(for:tint:)` returns nil when `NotoSansGlagolitic-Regular`
+    /// `MenuBarGlyph.image(for:)` returns nil when `NotoSansGlagolitic-Regular`
     /// does not load. This checks that the update-ready Nash image is non-nil and
     /// draws visible pixels.
     /// Sensitivity: a nil image or zero opaque pixels → RED.
     @Test
     func updateReadyGlyphRendersVisiblePixels() throws {
-        let image = try #require(MenuBarGlyph.image(for: MenuBarGlyph.updateReadyGlyph, tint: .normal))
+        let image = try #require(MenuBarGlyph.image(for: MenuBarGlyph.updateReadyGlyph))
         #expect(try Self.opaquePixelCount(of: image) > 0, "Nash must draw visible pixels")
     }
 

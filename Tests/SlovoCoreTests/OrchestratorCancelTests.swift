@@ -15,6 +15,7 @@ struct OrchestratorCancelTests {
     ///   - route cancel through `finish()` instead of `cancel()` → finishCount == 1
     ///     and cancelCount == 0 → RED;
     ///   - forget `recorder.stop()` → stopCount == 0 → RED;
+    ///   - close the capture through `stopAfterLastBuffer()` → lastBufferStopCount == 1 → RED;
     ///   - forget restore → restoredDeviceIDs empty → RED;
     ///   - wire cancel through the FSM stop row so clean/inject run → cleaner.calls
     ///     / injector.calls become non-empty → RED.
@@ -26,7 +27,7 @@ struct OrchestratorCancelTests {
         let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
         let recorder = FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true))
         let cues = FakeDictationCueController()
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: transcriber,
                 cleaner: cleaner,
@@ -50,6 +51,7 @@ struct OrchestratorCancelTests {
         #expect(transcriber.finishCount == 0, "cancel must NOT transcribe, got finish count \(transcriber.finishCount)")
         #expect(transcriber.cancelCount == 1, "cancel must tear down the ASR session via cancel(), got \(transcriber.cancelCount)")
         #expect(recorder.stopCount == 1, "cancel must release the mic, got stop count \(recorder.stopCount)")
+        #expect(recorder.lastBufferStopCount == 0, "cancel must release the mic at once, not one buffer later")
         #expect(audio.muteCount == 1 && audio.restoredDeviceIDs == [42],
                 "cancel must restore system audio exactly once, got mute \(audio.muteCount) restore \(audio.restoredDeviceIDs)")
         // Sensitivity: routing cancel through normal stop adds End; treating it as

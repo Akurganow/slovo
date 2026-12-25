@@ -25,6 +25,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let shared: AppComposition.Shared
     var personalization: GRDBPersonalizationSource? { shared.personalization }
     var statusItem: NSStatusItem?
+    /// The status item's one menu. A build refills it, so a menu that is being opened
+    /// shows the new mode at once.
+    private(set) lazy var statusMenu: NSMenu = {
+        let menu = NSMenu()
+        // Explicit enable/disable control: auto-enablement would re-enable the
+        // submenus and rows a build disables.
+        menu.autoenablesItems = false
+        // The hybrid update row needs the willHighlight swap, and each open the
+        // menuNeedsUpdate re-sync.
+        menu.delegate = self
+        return menu
+    }()
     var statusTextItem: NSMenuItem?
     var composition: AppComposition.Live?
     var settingsWindowController: SettingsWindowController?
@@ -37,7 +49,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var openRouterKeyWindow = TextEntryWindow(content: .openRouterKey) { [weak self] key in
         self?.saveOpenRouterKey(key)
     }
-    private var didShowPipelineStatus = false
     // The live dictation, for the glyph a repaint gives back to it: nil between
     // dictations. A notice that ended the dictation keeps the glyph until it settles,
     // so no repaint brings the recording or processing glyph back over it.
@@ -54,7 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // glyph flash, cancelled before a new flash so overlaps don't stack.
     var userActionFailureResetTask: Task<Void, Never>?
     private var hotkeyEdgeSequencer: HotkeyEdgeSequencer?
-    private var isRebuildingPipeline = false
+    var isRebuildingPipeline = false
     // Strong reference is load-bearing: Sparkle holds the updater and user-driver
     // delegates weakly, so the coordinator would deallocate without this.
     var updaterCoordinator: UpdaterCoordinator?
@@ -65,6 +76,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // is bound in some role; the fn listener shows or hides it as the verdict in
     // state changes. Nil for every other trigger, which cannot collide.
     var fnConflictMenuItem: NSMenuItem?
+    // The one persistent keyboard control request row of the dictation menu. The
+    // status listener shows it while the status line offers it.
+    var keyboardControlRequestMenuItem: NSMenuItem?
+    /// The request's title in the setup menu and the dictation menu, so both name it alike.
+    static let keyboardControlRequestTitle = "Request Keyboard Control Access"
     // The dictation menu's mute item, stored by DictationMenuBuilder on every
     // dictation build; renderMuteAvailability enables or disables it in place.
     var muteMenuItem: NSMenuItem?
@@ -112,6 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startObservingOutputMuteAvailability()
         startObservingInputDevices()
         startPipeline()
+        startObservingKeyboardAccess()
         startUpdater()
         logger.info("menu bar app ready")
     }
@@ -121,21 +138,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// gets the old clipboard, the accepted cost of quitting.
     func applicationWillTerminate(_ notification: Notification) {
         shared.injector.takePendingRestore()
-    }
-
-    func makeMenu(
-        _ input: DictationMenuInput,
-        rows: DictationMenuRows,
-        updateRow: UpdateRow,
-        muteAvailability: OutputMuteAvailability,
-        inputDeviceChoice: InputDeviceChoice
-    ) -> NSMenu {
-        let built = DictationMenuBuilder(target: self).make(input, rows: rows)
-        statusTextItem = built.statusItem
-        renderUpdateRow(updateRow)
-        renderMuteAvailability(muteAvailability)
-        renderMicrophoneMenu(inputDeviceChoice)
-        return built.menu
     }
 
     private func startPipeline() {
@@ -177,9 +179,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case .up: guard await MainActor.run(body: { self?.isPipelineActive == true }) else { return }
                 await MainActor.run {
                     self?.enterHoldPhase(.processing)
-                    if self?.didShowPipelineStatus == false {
-                        self?.store.update { $0.statusLine = .processing }
-                    }
+                    self?.advanceStatusLine(to: .processing)
                 }
                 await orchestrator.deliver(edge)
                 await orchestrator.awaitPipelineDrain()
@@ -194,6 +194,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hotkeyEdgeSequencer = sequencer
         live.hotkeyMonitor.onTrigger = { phase in
             sequencer.send(phase)
+        }
+        live.hotkeyMonitor.onDisable = { [weak self] in
+            Task { @MainActor [weak self] in self?.checkKeyboardAccess() }
         }
         do {
             try live.hotkeyMonitor.start()
@@ -218,7 +221,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func beginHold(_ mode: DictationMode) {
         briefStatusResetTask?.cancel()
         isShowingBriefStatus = false
-        didShowPipelineStatus = false
         liveDictation = .hold(.recording(mode))
         paintRestingGlyph()
         store.update { $0.statusLine = .recording }
@@ -232,74 +234,72 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Return the menu-bar glyph and status line to idle — the hold-to-talk hint —
-    /// when a session settles (normal stop or a silent cancel), leaving a
-    /// sad-to-fail notice or an already-shown pipeline status untouched.
-    private func settleToIdle() {
+    /// when a session settles (normal stop or a silent cancel). A brief notice whose
+    /// flash still shows keeps the line, and the flash's own reset clears it.
+    func settleToIdle() {
         liveDictation = nil
         paintRestingGlyph()
-        if !didShowPipelineStatus {
-            store.update { $0.statusLine = .idle }
-        }
+        if isShowingBriefStatus, case .message = store.state.statusLine { return }
+        advanceStatusLine(to: .idle)
     }
 
-    private func presentOnboarding(_ steps: [OnboardingStep]) {
+    /// Moves the status line on. Within a dictation only another persistent notice
+    /// replaces a persistent one. The line on screen decides, not what was shown earlier
+    /// in the dictation.
+    private func advanceStatusLine(to line: StatusLine) {
+        guard line.isPersistentNotice || !store.state.statusLine.isPersistentNotice else { return }
+        store.update { $0.statusLine = line }
+    }
+
+    func presentOnboarding(_ steps: [OnboardingStep]) {
         // Setup surfaces through the menu-bar status and the onboarding menu only —
         // no modal alert. Permissions are requested from that menu, which triggers
         // the system prompts (menu-bar-only UX). The old per-permission "Continue
         // Setup" dialog re-appeared once for each permission because its dedup keyed
         // on the shrinking set of still-pending steps.
-        // This composition is not gated (startPipeline returned above
-        // prepareModelGate), so nothing else would ever stop a pulse inherited from
-        // the composition it replaced: leaving the loading gate repaints idle.
+        // No key tap runs behind this menu, so nothing else would ever stop a loading
+        // pulse, inherited or this composition's own: leaving the loading gate
+        // repaints idle.
         modelGate = .notGated
         store.update { $0.menuMode = .onboarding(steps) }
     }
 
-    func makeOnboardingMenu(for steps: [OnboardingStep]) -> NSMenu {
+    func makeOnboardingRows(for steps: [OnboardingStep]) -> [NSMenuItem] {
         var requests: [NSMenuItem] = []
         if steps.contains(.requestMicrophone) {
             requests.append(actionItem("Request Microphone Access", #selector(openMicrophoneSettings)))
         }
         if steps.contains(.requestAccessibility) {
-            requests.append(actionItem("Request Accessibility Access", #selector(openAccessibilitySettings)))
+            requests.append(actionItem(Self.keyboardControlRequestTitle, #selector(openAccessibilitySettings)))
         }
-        let menu = makeSetupMenu(title: "Slovo Setup Required", requests: requests)
-        menu.delegate = self
-        return menu
+        return makeSetupRows(requests: requests)
     }
 
     private func presentHotkeyRecovery() {
         store.update { $0.menuMode = .hotkeyRecovery }
     }
 
-    func makeHotkeyRecoveryMenu() -> NSMenu {
-        makeSetupMenu(
-            title: "Slovo Hotkey Setup Required",
-            requests: [actionItem("Request Input Monitoring Access", #selector(openInputMonitoringSettings))]
-        )
+    func makeHotkeyRecoveryRows() -> [NSMenuItem] {
+        makeSetupRows(requests: [actionItem("Request Input Monitoring Access", #selector(openInputMonitoringSettings))])
     }
 
     /// The layout onboarding and hotkey recovery share: a disabled title, the
     /// permission requests, then Retry Setup and Quit.
-    private func makeSetupMenu(title: String, requests: [NSMenuItem]) -> NSMenu {
-        let menu = NSMenu()
-        let titleItem = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+    private func makeSetupRows(requests: [NSMenuItem]) -> [NSMenuItem] {
+        let titleItem = NSMenuItem(title: store.state.menuTitle, action: nil, keyEquivalent: "")
         titleItem.isEnabled = false
-        menu.addItem(titleItem)
-        for request in requests {
-            menu.addItem(request)
-        }
-        menu.addItem(.separator())
-        menu.addItem(actionItem("Retry Setup", #selector(retrySetup)))
-        menu.addItem(NSMenuItem(title: "Quit Slovo", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
-        return menu
+        return [titleItem] + requests + [
+            .separator(),
+            actionItem("Retry Setup", #selector(retrySetup)),
+            NSMenuItem(title: "Quit Slovo", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"),
+        ]
     }
 
     /// Re-reads three system facts into state in one update: the live macOS fn
     /// assignment, the default output device's mute availability and the input
     /// devices. Their row listeners update the fn notice, the mute item and the
     /// Microphone submenu. Then it re-renders the update row from state, which undoes
-    /// a highlight swap that left "Restart" on the row. The reads here keep the
+    /// a highlight swap that left the highlighted title on the row. The reads here keep the
     /// dropdown right even when a CoreAudio listener failed to register or was lost
     /// to an audio service reset. Apple's `NSMenuDelegate` documentation places this
     /// change in `menuNeedsUpdate(_:)`: "the delegate can change the menu by adding,
@@ -312,8 +312,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             $0.inputDevices = CoreAudioInputDevices().inputDevices()
         }
         renderUpdateRow(store.state.updateRow)
-        // The dictation dropdown shares this delegate; only the onboarding menu
-        // wants the pending-permission refresh.
+        // Only the onboarding rows want the pending-permission refresh. A mode change it
+        // finds refills this menu before it shows.
         guard store.state.menuMode.isOnboarding else { return }
         refreshOnboardingMenuIfNeeded()
     }
@@ -334,38 +334,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
 
-    private func showStatus(_ status: StatusMessage) {
-        guard status.isPersistentNotice
-            || status.isSadToFailNotice
-            || status.isNoSpeechNotice
-            || isPipelineActive else {
-            return
-        }
-        // The empty result flashes the red glyph ONLY: no status-line text and no
-        // didShowPipelineStatus latch, so settleToIdle still returns the line to the
-        // idle hint while the brief glyph rides out its window — the spec wants the
-        // flash without a lingering notice ("do not distract the user").
-        if status.isNoSpeechNotice {
-            flashBriefStatusGlyph(status)
-            return
-        }
-        if status.isPersistentNotice || status.isSadToFailNotice {
-            didShowPipelineStatus = true
-        }
+    func showStatus(_ status: StatusMessage) {
+        flashBriefStatusGlyph()
+        // The empty result flashes the red glyph ONLY: no status-line text, so
+        // settleToIdle returns the line to the idle hint while the brief glyph rides
+        // out its window — the spec wants the flash without a lingering notice ("do
+        // not distract the user").
+        guard status != .noSpeechDetected else { return }
         if status.holdsGlyph, liveDictation != nil {
             liveDictation = .heldByNotice
         }
-        if status.isFailureNotice {
-            flashBriefStatusGlyph(status)
-        }
-        store.update { $0.statusLine = .message(status) }
+        advanceStatusLine(to: .message(status))
     }
 
     /// Flashes the unified red dictation-failure glyph and schedules its self-clear.
     /// Persistent failures retain their status text while the glyph itself resets.
-    private func flashBriefStatusGlyph(_ status: StatusMessage) {
+    private func flashBriefStatusGlyph() {
         isShowingBriefStatus = true
-        setStatusGlyph(status: status, on: statusItem?.button)
+        paintFailureGlyph()
         briefStatusResetTask?.cancel()
         briefStatusResetTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(1))
@@ -387,11 +373,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             //    overwrite its status.
             self.paintRestingGlyph()
             guard !self.isPipelineActive else { return }
-            // The line on screen decides, not this flash's status: a persistent
-            // notice written earlier in the dictation stays until the next one starts.
-            if !self.store.state.statusLine.isPersistentNotice {
-                self.store.update { $0.statusLine = .idle }
-            }
+            self.advanceStatusLine(to: .idle)
         }
     }
 
@@ -403,7 +385,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc
-    private func openAccessibilitySettings() {
+    func openAccessibilitySettings() {
         Task { @MainActor in
             await requestPermission(.accessibility, fallbackPane: "Privacy_Accessibility")
         }

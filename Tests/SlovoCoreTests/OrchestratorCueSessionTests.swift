@@ -7,7 +7,7 @@ import SlovoTestSupport
 // it. Leaving it open strands the enabled-preference snapshot from the finished
 // dictation and keeps the FIFO tail attached, so the next dictation's cue queues
 // behind this one's audio — the microphone delay the design exists to avoid.
-// Driven through the real PipelineFactory + Orchestrator over the seam fakes.
+// Driven through the real Orchestrator over the seam fakes.
 @Suite("Orchestrator cue session")
 struct OrchestratorCueSessionTests {
 
@@ -16,7 +16,7 @@ struct OrchestratorCueSessionTests {
     @Test
     func completedDictationClosesTheCueSession() async {
         let cues = FakeDictationCueController()
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.deps(transcript: "hi", cues: cues)
         )
 
@@ -36,7 +36,7 @@ struct OrchestratorCueSessionTests {
     @Test
     func cancelledDictationClosesTheCueSession() async {
         let cues = FakeDictationCueController()
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.deps(transcript: "hi", cues: cues)
         )
 

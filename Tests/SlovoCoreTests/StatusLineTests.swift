@@ -12,9 +12,8 @@ struct StatusLineTests {
     @Test
     func messagesKeepTheirTitles() {
         let titles: [(StatusMessage, String)] = [
-            (.preparingSpeechModel, "Preparing Speech Model"),
             (.cleanupUnavailableInsertedAsSpoken, "Inserted as Spoken"),
-            (.accessibilityDenied, "Accessibility Denied"),
+            (.accessibilityDenied, "Keyboard Control Denied"),
             (.transcriptionFailed, "Transcription Failed"),
             (.secureFieldActive, "Secure Field Active"),
             (.injectionFailed, "Insertion Failed"),
@@ -26,6 +25,17 @@ struct StatusLineTests {
         for (message, title) in titles {
             #expect(StatusLine.message(message).text(idleTrigger: .fn) == title)
         }
+    }
+
+    /// Only "Keyboard Control Denied" offers the request row, so the dictation menu
+    /// shows a way to grant the permission exactly while the line names it.
+    /// Stated sensitivity: return false for every line, or true for another
+    /// message → RED.
+    @Test
+    func onlyKeyboardControlDeniedOffersTheRequest() {
+        #expect(StatusLine.message(.accessibilityDenied).offersKeyboardControlRequest)
+        #expect(!StatusLine.idle.offersKeyboardControlRequest)
+        #expect(!StatusLine.message(.injectionFailed).offersKeyboardControlRequest)
     }
 
     /// Only a line that shows a persistent notice counts as one, so a flash's reset
@@ -44,11 +54,13 @@ struct StatusLineTests {
         #expect(!StatusLine.processing.isPersistentNotice)
     }
 
-    /// The two progress words the row shows while a dictation runs. With
-    /// `messagesKeepTheirTitles` it pins every non-idle line exactly.
-    /// Stated sensitivity: add a "Status: " prefix, or change either word → RED.
+    /// The progress words the row shows while the speech model loads and while a
+    /// dictation runs. With `messagesKeepTheirTitles` it pins every non-idle line
+    /// exactly.
+    /// Stated sensitivity: add a "Status: " prefix, or change any of them → RED.
     @Test
     func progressWordsKeepTheirCopy() {
+        #expect(StatusLine.preparingSpeechModel.text(idleTrigger: .fn) == "Preparing Speech Model")
         #expect(StatusLine.recording.text(idleTrigger: .fn) == "Recording")
         #expect(StatusLine.processing.text(idleTrigger: .fn) == "Processing")
     }

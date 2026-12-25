@@ -96,28 +96,39 @@ The run must exit non-zero. That proves the gate can go red when armed.
 
 ## Cleanup Benchmark
 
-Compare cleanup candidates with the non-product benchmark executable. A full
-shortlist run takes a long time, so the preferred way to launch it is the
-detached runner, which survives the terminal and the IDE:
+Compare cleanup candidates with the non-product benchmark executable. A full run
+takes a long time, so start it detached and let it record its answers:
 
 ```sh
-Scripts/run-cleanup-benchmark.sh                 # full shortlist, 10 repetitions
-REPETITIONS=3 Scripts/run-cleanup-benchmark.sh   # cheaper run
-PROVIDERS=passthrough Scripts/run-cleanup-benchmark.sh   # zero-network smoke
+swift build --disable-automatic-resolution --product slovo-cleanup-benchmark
+mkdir -p tmp
+nohup .build/debug/slovo-cleanup-benchmark \
+  --env-file .env \
+  --providers catalog \
+  --judge \
+  --baseline Benchmarks/cleanup/baseline.json \
+  --outputs-file tmp/cleanup-answers.jsonl \
+  --failure-breakdown \
+  --category-breakdown \
+  > tmp/cleanup-report.csv 2> tmp/cleanup-progress.log &
 ```
 
-All state lands in `.build/benchmark-runs/<stamp>/` (`status`, `run.log` with a
-heartbeat, `report.csv` at the end, `benchmark.pid` to abort). The CLI prints
-its report only when the whole run completes, so an empty `report.csv` while
-`status` is `RUNNING` is normal — watch `run.log`. For a one-off custom run,
-invoke `swift run slovo-cleanup-benchmark` with the same `--providers` /
-`--repetitions` flags directly.
+The run ends with a verdict for each model. `Benchmarks/cleanup/README.md`, "Running
+the benchmark judge", explains the flags. The run survives the terminal. Start the
+built binary, as above: `swift run` resets the signal handling `nohup` sets, so the
+run would end with the terminal (source code, SwiftPM,
+`Sources/Commands/SwiftRunCommand.swift`, `execute(path:args:)`, tag
+`swift-6.3-RELEASE`). The same command resumes a stopped run from the answers file
+and repeats no answered call. The report is written only when the whole run
+completes, so watch the progress log. To check only that the benchmark runs, with no
+network request, use `--providers passthrough` and leave out `--env-file`, `--judge`
+and `--baseline`.
 
 The benchmark reads API keys from environment variables or the optional env file,
 not from Keychain. It prints aggregate latency, quality counts, and optional
 failure-code counts only; transcripts and cleanup answers stay out of the report.
-OpenRouter candidates require `OPENROUTER_API_KEY`; `passthrough` is the local
-baseline and does not read network credentials.
+OpenRouter candidates and `--judge` require `OPENROUTER_API_KEY`; `passthrough` is
+the local baseline and does not read network credentials.
 
 See [cleanup-benchmark.md](references/cleanup-benchmark.md) for sample-file
 format and benchmark reporting notes.
@@ -212,8 +223,8 @@ tap, verify on a real keyboard:
 - **Two keys, one pool:** in Settings → General the key selected in one picker
   reads greyed and unselectable in the other, so the two can never collide; the
   translate row shows `<push-to-talk key> +` before its dropdown only while the
-  key is additional. The menu-bar dropdown's second header line tracks both
-  settings ("Add ⌃ to translate" / "Hold ⌃ to translate").
+  key is additional. While cleanup is on, the menu-bar dropdown's translate hint
+  tracks both settings ("Add ⌃ to translate" / "Hold ⌃ to translate").
 
 ## Manual About-pane check (UI-only)
 
@@ -249,12 +260,26 @@ real signatures). After a change to the update path, verify by hand:
   grey "Update Check Failed" row ("Check for Updates…" in white under highlight)
   that stays until the next check starts. While the updater cannot check, the
   "Check for Updates…" and "Update Check Failed" rows are greyed out and do nothing.
+- **App folder the user cannot write:** with the network on, copy a release build
+  that has the **Install…** row and is older than the published one into a new
+  folder, take the write permission off that folder (`chmod 555`), quit Slovo,
+  launch the copy and click **Check for Updates…** if no check starts by itself.
+  The row goes from "Downloading v<next>" to "Update Ready — v<next>"
+  ("Install…" in white under highlight), the resting glyph switches to Nash "Ⱀ",
+  and no window appears. **Install…** opens the updater's own window. Closing it
+  brings back "Check for Updates…", and a click on that brings back "Update
+  Ready". **Install Update** in the window makes macOS ask for an administrator (a
+  run on macOS 27.0.1).
+  The window then comes to the front with **Install and Relaunch**, which replaces
+  the app and relaunches it.
 - **Both apply paths:** clicking **Restart** installs and relaunches into the new
   version; ignoring it and Quitting normally installs on the way out, so the next
   launch is the new version. The app never restarts on its own.
-- **Toggle off:** with Settings → General "Automatically Install Updates" off, no
-  scheduled appcast fetch and no download happen on their own; the menu-bar
-  "Check for Updates…" row still runs a check, but only when clicked.
+- **Toggle off:** with Settings → General "Automatically Install Updates" off,
+  Slovo fetches no appcast and downloads nothing on its own; only a click on the
+  menu-bar "Check for Updates…" row runs a check. When a newer release exists,
+  that check downloads it, the row offers **Restart**, and without Restart the
+  update installs at the next quit.
 - **Mandatory negative Team-ID check (before the first release):** feed the
   installed framework a correctly-EdDSA-signed DMG whose bundle is signed by a
   DIFFERENT Team ID — it MUST be rejected and silently discarded (nothing

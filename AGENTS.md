@@ -42,8 +42,7 @@ no other word.
 | mixed speech | Speech that switches language within one utterance, in any language the speech model supports | Russian with English only |
 | dictation length | The number of characters of transcript that cleanup processes | A duration of speech |
 | vocabulary | The user's list of terms in Settings → Vocabulary | A language's word list |
-| vocabulary bias | The vocabulary's use in recognition | A vocabulary hint |
-| vocabulary hint | A line of the cleanup prompt that names a vocabulary term the transcript may hold | Vocabulary bias |
+| vocabulary hint | A line of the cleanup prompt that names a vocabulary term the transcript may hold | The language hint |
 | language hint | The keyboard input-source language, sent to cleanup as advice | A vocabulary hint, or the recognition language |
 
 ## Standing owner directives
@@ -99,7 +98,9 @@ Slovo is a private, on-device push-to-talk dictation app for macOS. One dictatio
 1. **Key down** — microphone capture AND speech recognition both start immediately.
 2. **While the key is held** — recognition receives audio continuously and
    transcribes live (low latency).
-3. **Key up** — the transcript is already ready, or nearly ready.
+3. **Key up** — recording ends with the audio buffer being filled, up to about
+   0.1 s later, so the end of the last word is kept. The transcript is already
+   ready, or nearly ready.
 4. **Immediately after key up** — cleanup runs (via OpenRouter).
 5. **Cleanup is always attempted while the cleanup setting is on (the default).**
    With cleanup on, the raw transcript is inserted directly only on a genuine
@@ -127,10 +128,12 @@ Clarifications:
   moment it was made, so a press made an instant before the previous dictation
   finished is refused too. A cancelled hold leaves the same brief wind-down.
   The next press dictates normally.
-- **A press made before the speech model is loaded is refused too.**
-  It opens no microphone, mutes nothing and plays no cue, and it leaves the
-  menu bar on the pulsing loading glyph with the status line "Preparing
-  Speech Model".
+- **A press made before the speech model is loaded, or before macOS has answered
+  the request for its list of audio components, is refused too.** The first
+  microphone start of a process waits for that list without a timeout (a stack
+  sample on macOS 27.0.1). The press opens no microphone, mutes nothing and plays
+  no cue, and it leaves the menu bar on the pulsing loading glyph with the status
+  line "Preparing Speech Model".
   After a failed load Slovo retries on its own, with growing pauses, and
   shows no separate failure state.
 - **Translate hold.** Translation is driven by a configurable **translate key**
@@ -155,7 +158,8 @@ Clarifications:
   standalone translate hold, so the mode is visible at a glance. Raw wins over
   translate: in raw mode the glyph stays Glagoli. The resting idle glyph
   shows Slovo "Ⱄ" (U+2C14) normally, swapping to Nash "Ⱀ" (U+2C10) while a
-  downloaded update awaits Restart. The failure glyph "Ⱁ" (U+2C11) is unchanged.
+  downloaded update awaits **Restart** or **Install…**. The failure glyph "Ⱁ"
+  (U+2C11) is unchanged.
   During a hold the glyph follows the current switch, not the setting the
   dictation began with. A failure flash during a hold that goes on lasts its
   moment, then the glyph shows what is happening: recording while the key is
@@ -175,7 +179,7 @@ Clarifications:
   keeps its device.
 - **Settings during a hold.** A dictation keeps the settings it had when its
   recording began: the Clean Up Dictation toggle, cleanup model,
-  writing style, target language, Mute Audio While Dictating, vocabulary bias and
+  writing style, target language, Mute Audio While Dictating and
   recognition language. A change made during a hold applies from the next
   dictation. A hold that began with cleanup on sends its transcript for cleanup
   even if cleanup is switched off before key-up.
@@ -292,7 +296,8 @@ breakage each regression test catches. The rest of what a test must earn is in
 5. If the change needs a dev build and no local build is available (a role, a
    cloud session), add the `dev-build` label to the pull request. Then comes
    the owner's check.
-6. Mark the pull request ready, and the review bot reviews it.
+6. Mark the pull request ready. The review bot reviews it, unless a bot account
+   opened it.
 7. Merge on the owner's word.
 
 A change to the app after the owner's check repeats the dev build and the

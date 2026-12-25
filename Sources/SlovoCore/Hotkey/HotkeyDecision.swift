@@ -40,9 +40,10 @@ public enum HotkeyDecision: Equatable, Sendable {
     /// A non-trigger key went down while a passthrough-modifier trigger was held: cancel
     /// the in-flight dictation silently; the real combo passes through untouched.
     case interruptCancel
-    /// The tap was disabled; re-enable it. `synthesizedStop` carries the mode of the
-    /// session believed open, so a stuck "down" is released in the very mode the
-    /// recording glyph is already showing; `nil` when nothing was held.
+    /// The tap delivers no events: macOS disabled it, or the monitor removed it.
+    /// `synthesizedStop` carries the mode of the session believed open, so a stuck
+    /// "down" is released in the very mode the recording glyph is already showing;
+    /// `nil` when nothing was held.
     case resync(synthesizedStop: DictationMode?)
     /// Nothing to do; pass the event through unchanged.
     case passThrough

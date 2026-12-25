@@ -40,8 +40,8 @@ struct TriggerRecognizer {
         return false
     }
 
-    /// Whether a combo can interrupt this key's hold. A suppressed key never reaches
-    /// another app, so it can form no combo at all.
+    /// Whether another key pressed during this key's hold cancels the dictation. The
+    /// owner decided that an fn hold goes on.
     var isInterruptible: Bool { !suppressesEvent }
 
     /// Whether this event puts the key down. Pure, so any role can ask about any

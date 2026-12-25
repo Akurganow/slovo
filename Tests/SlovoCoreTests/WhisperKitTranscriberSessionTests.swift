@@ -11,26 +11,6 @@ struct WhisperKitTranscriberSessionTests {
 
     // MARK: - begin
 
-    /// begin hands its biasTerms to the session factory unchanged — the wiring
-    /// that feeds the re-enabled bias prompt.
-    /// Stated sensitivity: pass [] (or drop/reorder terms) instead of the received
-    /// biasTerms → the recorded terms differ → RED.
-    @Test
-    func beginForwardsBiasTermsToTheSessionFactory() async throws {
-        let terms = [
-            Term(term: "GitHub", expansion: nil, lang: .en, weight: 2),
-            Term(term: "ExampleCorp", expansion: "Example Corp", lang: .en, weight: 1),
-        ]
-        let engine = FakeSpeechEngine()
-        let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
-
-        try await transcriber.begin(biasTerms: terms, language: .auto)
-
-        let recorded = try #require(engine.sessionBiasTerms.first, "the session factory must be asked once")
-        #expect(recorded.map(\.term) == ["GitHub", "ExampleCorp"])
-        #expect(recorded.map(\.expansion) == [nil, "Example Corp"])
-    }
-
     /// A re-begin over a dangling session must replace its live stream and must NOT
     /// re-load an already-loaded model.
     /// Stated sensitivity: leak the prior session's samples → finalization sees
@@ -41,9 +21,9 @@ struct WhisperKitTranscriberSessionTests {
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, sampleCounts: [100, 200])
 
         try await transcriber.warmUp()
-        try await transcriber.begin(biasTerms: [], language: .auto)
+        try await transcriber.begin(language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())   // session A: 100
-        try await transcriber.begin(biasTerms: [], language: .auto)  // dangling re-begin
+        try await transcriber.begin(language: .auto)  // dangling re-begin
         try await transcriber.feed(TranscriberFixtures.chunk())   // session B: 200
         _ = try await transcriber.finish()
 
@@ -65,7 +45,7 @@ struct WhisperKitTranscriberSessionTests {
         let engine = FakeSpeechEngine(finalize: .success(""))
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, sampleCounts: [100, 200])
 
-        try await transcriber.begin(biasTerms: [], language: .auto)
+        try await transcriber.begin(language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())
         try await transcriber.feed(TranscriberFixtures.chunk())
 
@@ -90,7 +70,7 @@ struct WhisperKitTranscriberSessionTests {
         ])
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, converter: converter)
 
-        try await transcriber.begin(biasTerms: [], language: .auto)
+        try await transcriber.begin(language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())   // ok → 3 forwarded
 
         do {
@@ -118,7 +98,7 @@ struct WhisperKitTranscriberSessionTests {
         let converter = FakeAudioConverter(outcomes: [.samples(TranscriberFixtures.samples(50))])
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, converter: converter)
 
-        try await transcriber.begin(biasTerms: [Term(term: "GitHub", expansion: nil, lang: .en, weight: 1)], language: .auto)
+        try await transcriber.begin(language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())
         let text = try await transcriber.finish()
 
@@ -159,7 +139,7 @@ struct WhisperKitTranscriberSessionTests {
         let engine = FakeSpeechEngine(finalize: .success("must not run"))
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
 
-        try await transcriber.begin(biasTerms: [], language: .auto)   // no feed → empty live session
+        try await transcriber.begin(language: .auto)   // no feed → empty live session
         #expect(try await transcriber.finish().isEmpty)
         #expect(engine.finalizeCalls.isEmpty, "an empty live session must not invoke model finalization")
     }

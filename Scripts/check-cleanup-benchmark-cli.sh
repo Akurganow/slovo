@@ -5,10 +5,11 @@ script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 package_root=$(CDPATH= cd -- "$script_dir/.." && pwd)
 cd "$package_root"
 
-sample_file=$(mktemp "${TMPDIR:-/tmp}/slovo-cleanup-smoke.XXXXXX.json")
-output_file=$(mktemp "${TMPDIR:-/tmp}/slovo-cleanup-smoke.XXXXXX.out")
-error_file=$(mktemp "${TMPDIR:-/tmp}/slovo-cleanup-smoke.XXXXXX.err")
-trap 'rm -f "$sample_file" "$output_file" "$error_file"' EXIT
+work_dir=$(mktemp -d "${TMPDIR:-/tmp}/slovo-cleanup-smoke.XXXXXX")
+trap 'rm -rf "$work_dir"' EXIT
+sample_file="$work_dir/samples.json"
+output_file="$work_dir/report.csv"
+error_file="$work_dir/progress.log"
 
 cat > "$sample_file" <<'JSON'
 [

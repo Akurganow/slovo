@@ -19,9 +19,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.42.3</string>
+	<string>0.44.4</string>
 	<key>CFBundleVersion</key>
-	<string>390</string>
+	<string>428</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>15.0</string>
 	<key>LSUIElement</key>
@@ -29,9 +29,11 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Alexander Kurganov</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Slovo records audio only while you hold the push-to-talk key.</string>
+	<string>Slovo records audio while you hold the push-to-talk key and for a moment after you release it.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>SUAllowsAutomaticUpdates</key>
+	<true/>
 	<key>SUAutomaticallyUpdate</key>
 	<true/>
 	<key>SUEnableAutomaticChecks</key>

@@ -19,7 +19,7 @@ import SlovoObjC
 /// post its configuration change notification at start while it keeps running.
 /// The orchestrator finalizes at key-up whether or not the stream ended early, so
 /// the recorder does not observe that notification. Capture delivers every callback
-/// from its first frame. `stop()` closes capture and finishes the stream.
+/// from its first frame, and at key-up it waits for the buffer being filled.
 public final class AVAudioEngineRecorder: AudioRecorder, @unchecked Sendable {
     private let authorizer: MicrophoneAuthorizer
     private let log: RedactionSafeLog
@@ -36,7 +36,15 @@ public final class AVAudioEngineRecorder: AudioRecorder, @unchecked Sendable {
         let engine: AVAudioEngine
         let continuation: AsyncStream<AudioChunk>.Continuation
         let preferredStereoChannels: [Int]?
+        /// Set at key-up: when the stop was asked for, and what ends the wait for the
+        /// buffer that holds that moment.
+        var lastBuffer: (requestedAt: TimeInterval, wait: AsyncStream<Void>.Continuation)?
     }
+
+    /// The engine stops itself on a hardware format change (`AVAudioEngine.h`,
+    /// `AVAudioEngineConfigurationChangeNotification`) and then calls the tap no more
+    /// (a run on macOS 27.0.1). The key-up must not hang on it.
+    private static let lastBufferDeadline: Duration = .milliseconds(150)
 
     private let lock = NSLock()
     private var session: Session?
@@ -52,6 +60,29 @@ public final class AVAudioEngineRecorder: AudioRecorder, @unchecked Sendable {
         self.authorizer = authorizer
         self.preferredInputDevice = preferredInputDevice
         self.log = log
+    }
+
+    /// Returns once macOS has answered this process's request for its list of audio
+    /// components, or the request has failed. The first `AVAudioEngine.inputNode` of a
+    /// process looks up the HAL output unit, as this does, and the lookup waits without a
+    /// timeout for the `AudioComponentRegistrar` service. After the answer, a later
+    /// `inputNode` sent that service nothing. The lookup opened no microphone and asked for
+    /// no permission (runs and a stack sample on macOS 27.0.1). The wait can last minutes,
+    /// so it holds a queue of its own, never a thread of the cooperative pool.
+    public static func requestAudioComponentList() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue(label: "com.slovo.audio-component-list").async {
+                var halOutput = AudioComponentDescription(
+                    componentType: kAudioUnitType_Output,
+                    componentSubType: kAudioUnitSubType_HALOutput,
+                    componentManufacturer: kAudioUnitManufacturer_Apple,
+                    componentFlags: 0,
+                    componentFlagsMask: 0
+                )
+                _ = AudioComponentFindNext(nil, &halOutput)
+                continuation.resume()
+            }
+        }
     }
 
     public func updatePreferredInputDevice(_ device: InputDevice?) {
@@ -127,8 +158,8 @@ public final class AVAudioEngineRecorder: AudioRecorder, @unchecked Sendable {
         // format still does not match the hardware; convert it to a recoverable
         // error instead of aborting the process.
         if let tapError = SlovoRunCatchingNSException({
-            inputNode.installTap(onBus: 0, bufferSize: tapBufferSize, format: inputFormat) { [weak self] buffer, _ in
-                self?.yield(buffer, sessionToken: sessionToken)
+            inputNode.installTap(onBus: 0, bufferSize: tapBufferSize, format: inputFormat) { [weak self] buffer, time in
+                self?.yield(buffer, capturedAt: time, sessionToken: sessionToken)
             }
         }) {
             // The reason is an AVFoundation assertion string (hardware metadata, no
@@ -166,6 +197,21 @@ public final class AVAudioEngineRecorder: AudioRecorder, @unchecked Sendable {
         teardown(sessionToken: sessionToken)
     }
 
+    public func stopAfterLastBuffer() async {
+        let (lastBuffer, wait) = AsyncStream<Void>.makeStream()
+        let sessionToken = lock.withLock { () -> SessionToken? in
+            session?.lastBuffer = (AVAudioTime.seconds(forHostTime: mach_absolute_time()), wait)
+            return session?.token
+        }
+        guard let sessionToken else { return }
+        Task {
+            try? await Task.sleep(for: Self.lastBufferDeadline)
+            wait.finish()
+        }
+        for await _ in lastBuffer {}
+        teardown(sessionToken: sessionToken)
+    }
+
     /// Clears and dismantles the live session under the lock: removes the tap,
     /// stops the engine, and finishes the stream. Idempotent — a no-op when there
     /// is no session.
@@ -183,14 +229,19 @@ public final class AVAudioEngineRecorder: AudioRecorder, @unchecked Sendable {
     }
 
     /// Copies outside the session lock so teardown never waits for the copy.
-    private func yield(_ buffer: AVAudioPCMBuffer, sessionToken: SessionToken) {
-        let target = lock.withLock { () -> (continuation: AsyncStream<AudioChunk>.Continuation, pair: [Int]?)? in
-            guard let session, session.token === sessionToken else { return nil }
-            return (session.continuation, session.preferredStereoChannels)
+    private func yield(_ buffer: AVAudioPCMBuffer, capturedAt time: AVAudioTime, sessionToken: SessionToken) {
+        let target = lock.withLock {
+            session.flatMap { $0.token === sessionToken ? ($0.continuation, $0.preferredStereoChannels, $0.lastBuffer) : nil }
         }
-        guard let target,
-              let chunk = Self.detachedChunk(of: buffer, preferredStereoChannels: target.pair) else { return }
-        target.continuation.yield(chunk)
+        guard let (continuation, stereoPair, lastBuffer) = target,
+              let chunk = Self.detachedChunk(of: buffer, preferredStereoChannels: stereoPair) else { return }
+        continuation.yield(chunk)
+        guard let lastBuffer else { return }
+        // `time` stamps the first frame (a run of a source node's tap on macOS 27.0.1).
+        // A buffer already on its way at key-up ends before the request, so the wait
+        // goes on to the next one.
+        let end = AVAudioTime.seconds(forHostTime: time.hostTime) + Double(buffer.frameLength) / buffer.format.sampleRate
+        if end >= lastBuffer.requestedAt { lastBuffer.wait.finish() }
     }
 
     /// The chunk outlives the tap callback and `installTap` documents no buffer

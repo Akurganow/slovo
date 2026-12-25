@@ -141,6 +141,23 @@ struct OrchestratorSoundCueTests {
         await orchestrator.handle(.cancelRequested)
     }
 
+    /// The buffer being filled at the release holds the end of the last word, and the
+    /// recorder delivers it after the key-up asked it to stop.
+    /// Stated sensitivity: key-up closing the capture through `stop()` → RED.
+    @Test
+    func bufferDeliveredAfterTheReleaseReachesRecognition() async {
+        let timeline = CueTimeline()
+        let transcriber = ControllableTranscriber(timeline: timeline)
+        let orchestrator = Self.makeOrchestrator(
+            timeline: timeline, transcriber: transcriber, cues: ControllableCueController(timeline: timeline),
+            recorder: FakeAudioRecorder(authorizer: FakeMicrophoneAuthorizer(authorized: true), chunkCount: 0)
+        )
+
+        await orchestrator.dictatePastReadinessCue()
+
+        #expect(transcriber.fedChunkCount == 1, "the buffer that holds the release must reach recognition")
+    }
+
     /// No recording ever ended, so a start failure gets Error alone.
     /// Sensitivity: `captureReady` emitted before either start seam succeeds.
     @Test
@@ -252,7 +269,7 @@ struct OrchestratorSoundCueTests {
     ) async -> (cues: FakeDictationCueController, audio: FakeSystemAudioController, recorder: FakeAudioRecorder, state: DictationState) {
         let cues = FakeDictationCueController()
         let audio = FakeSystemAudioController(muteReturns: .fakeDevice42)
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: .fakes(
                 transcriber: transcriber,
                 audio: audio,
@@ -414,6 +431,8 @@ private final class TimelineRecorder: AudioRecorder {
         }
     }
 
+    func stopAfterLastBuffer() async { await stop() }
+
     private static func buffer() -> AVAudioPCMBuffer {
         let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 3)!
@@ -464,7 +483,7 @@ private final class ControllableTranscriber: Transcriber {
     /// How many captured chunks reached recognition.
     var fedChunkCount: Int { fedChunks.withLock { $0 } }
 
-    func begin(biasTerms: [Term], language: Language) async throws {
+    func begin(language: Language) async throws {
         timeline?.record(.asrBeginEntered)
         await beginLatch.arrive()
         if beginFails { throw TranscriptionError.backendUnavailable }

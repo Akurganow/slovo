@@ -35,7 +35,6 @@ public final class FakeSpeechEngine: ModelLoading, SpeechStreamingSessionCreatin
         var loadGateArmed = false
         var loadWaiters: [CheckedContinuation<Void, Never>] = []
         var streamSamples: [Float] = []
-        var sessionBiasTerms: [[Term]] = []
         var sessionLanguages: [Language] = []
         var streamAppendCalls: [Int] = []
         var streamStartCount = 0
@@ -179,17 +178,9 @@ public final class FakeSpeechEngine: ModelLoading, SpeechStreamingSessionCreatin
         }
     }
 
-    public func makeSpeechStreamingSession(biasTerms: [Term], language: Language) throws -> any SpeechStreamingSession {
-        state.withLock { current in
-            current.sessionBiasTerms.append(biasTerms)
-            current.sessionLanguages.append(language)
-        }
+    public func makeSpeechStreamingSession(language: Language) throws -> any SpeechStreamingSession {
+        state.withLock { $0.sessionLanguages.append(language) }
         return FakeSpeechStreamingSession(engine: self)
-    }
-
-    /// Every session-creation call's biasTerms, in invocation order.
-    public var sessionBiasTerms: [[Term]] {
-        state.withLock { $0.sessionBiasTerms }
     }
 
     /// Every session-creation call's language, in invocation order.

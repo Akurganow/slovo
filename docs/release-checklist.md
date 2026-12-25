@@ -85,7 +85,8 @@ xcrun stapler validate .build/dist/Slovo.dmg
 ## Manual behavior checks
 
 - first launch shows setup only when required permissions are missing.
-- Microphone and Accessibility prompts or deep links lead to the correct System
+- Microphone and keyboard control (its names in System Settings are in
+  `README.md`, "Requirements") prompts or deep links lead to the correct System
   Settings panes.
 - Input Monitoring is shown only as targeted hotkey recovery after an event-tap
   startup failure.
@@ -97,12 +98,13 @@ xcrun stapler validate .build/dist/Slovo.dmg
   text field.
 - A dictation leaves the previous clipboard in place.
 - Nothing waits on a cue: the microphone opens without waiting for Start, and
-  releasing the key stops recording immediately rather than after the sound.
+  releasing the key ends the recording about 0.1 s later, not after the sound.
 - A press while the speech model is still loading ("Preparing Speech Model") is
   refused: no microphone and no cue, and the loading glyph keeps pulsing.
-- Never revoke a permission while Slovo is running. Revoking Accessibility blocks
-  keyboard input for the whole session (issue #73). Reset permissions before launch
-  instead, with `tccutil`.
+- Switching keyboard control off while Slovo runs leaves typing in other apps
+  working, and the menu shows "Slovo Setup Required" with no alert. After switching it
+  on again and opening the Slovo menu, or clicking "Retry Setup" there, the next
+  dictation inserts text.
 - **First run downloads the model once.** Every step below is read from one stream,
   opened before Slovo launches:
   `log stream --level info --predicate 'subsystem == "com.slovo.app"'`.
@@ -111,9 +113,9 @@ xcrun stapler validate .build/dist/Slovo.dmg
     `tccutil reset Accessibility com.slovo.app`.
   - Launch. The menu bar shows "Slovo Setup Required" and the log shows
     `onboarding pending`.
-  - Grant Microphone, then Accessibility, from that menu while the model downloads.
-    Accessibility opens System Settings; grant it there, then open the Slovo menu
-    again.
+  - Grant Microphone, then keyboard control, from that menu while the model
+    downloads. Request Keyboard Control Access opens System Settings; grant it
+    there, then open the Slovo menu again.
   - The log shows exactly one `asr.modelLoad state=started` and one
     `state=finished ms=… source=download`, then `production composition started`.
   - The first dictation afterwards inserts text.
@@ -125,7 +127,7 @@ xcrun stapler validate .build/dist/Slovo.dmg
   - Click "Retry Setup" in the "Slovo Setup Required" menu. Wait for the next
     `onboarding pending` line, then click it once more.
   - Neither click logs a new `asr.modelLoad state=started`.
-  - Grant Accessibility from that menu and open the Slovo menu again. The log shows
+  - Grant keyboard control from that menu and open the Slovo menu again. The log shows
     `production composition started` and still no new `asr.modelLoad` line.
   - The next dictation starts immediately, with no "Preparing Speech Model" pulse.
 - **A failed first load retries on its own.** Same stream:
@@ -152,7 +154,8 @@ xcrun stapler validate .build/dist/Slovo.dmg
   - The log shows `state=finished ms=… source=download`; the file is back.
   - The first dictation inserts text. The next launch shows `source=cache`.
 - The stuck loading pulse — a gated pipeline replaced by one that needs setup —
-  requires losing a permission while Slovo runs, so it is not checked by hand.
+  requires losing a permission while the speech model loads, so it is not checked by
+  hand.
   `.agents/rules/review-contracts-dictation.md` holds the contract for a reviewer.
 - Changing the recognition language in Settings → General while idle applies to the
   next dictation with no "Preparing Speech Model" pulse and no model reload, and
@@ -163,7 +166,7 @@ xcrun stapler validate .build/dist/Slovo.dmg
 - With Sound Cues on, the first-run log stream shows `cue.requested` then
   `cue.completed` for Start and for End, as plain text and not `<private>`.
 - End is queued at key-up — it marks the end of AUDIO RECORDING, not a successful
-  transcription — and lands with the glyph change rather than trailing the text.
+  transcription — and comes just after the glyph change rather than trailing the text.
   It never delays cleanup or translation.
 - Sound Cues follows the macOS alert-volume setting at zero, middle, and maximum;
   turning it off in either General Settings or the adjacent menu switch silences
@@ -188,12 +191,19 @@ xcrun stapler validate .build/dist/Slovo.dmg
   and the log line shows `plan=silent`, nothing is inserted. A failure DURING
   recording plays Start then Error alone, since no recording ended. A later
   cleanup or insertion failure plays Start, End, then Error in FIFO order.
+- About a minute of continuous speech comes back whole, and its
+  `asr.tailFinalization` log line shows `confirmedEndSeconds` past 30. A phrase just
+  over 30 s can show less, because its last segment stays unconfirmed until key-up.
+- A sentence spoken in a normal voice at arm's length from the microphone inserts
+  text, and the same log line shows `plan=decode`. The silence gate decides before
+  the final decode, so `plan=silent` here means it took the voice for silence. Speech
+  too quiet to pass the gate ends as an empty result, which is accepted.
 - Secure-input fields fail closed without writing transcript text to the
   clipboard.
-- Offline, refused, unavailable, or misconfigured cleanup, a reply with nothing
-  visible in it, or a request that runs past its time limit (10 seconds for the
-  shortest text, growing with its length up to a minute) falls back to the
-  raw transcript and preserves the user's words.
+- Offline, refused, unavailable, or misconfigured cleanup, a reply that broke off
+  or has nothing visible in it, or a request that runs past its time limit
+  (10 seconds for the shortest text, growing with its length up to a minute)
+  falls back to the raw transcript and preserves the user's words.
 - An Error cue on a dictation that DID insert text means cleanup failed and the raw
   transcript was used. The same stream names the cause:
   `cleanup.failure kind=… status=… ms=…` for a provider failure, or
@@ -203,10 +213,6 @@ xcrun stapler validate .build/dist/Slovo.dmg
   "Keychain" and "Cloud Cleanup": check that the request goes out once the
   hotkey is ready, before any dictation, and only while Clean Up Dictation is
   on.
-- `biasTerms` reach the transcriber path on a real on-device run. The switch ships
-  OFF, so this needs Settings → General → "Vocabulary Bias (Experimental)" turned
-  ON first; otherwise the pass exercises only the unbiased path. Efficacy and
-  safety are decided by the vocabulary-bias gate below, not by this plumbing check.
 - cleanup substitutes NOTHING into a phrase of ordinary words that collide with
   short vocabulary entries (dictate plain-English sentences using words like
   "rooms", "cop", "ads" in their everyday sense). The cleanup prompt lists EVERY
@@ -218,39 +224,3 @@ xcrun stapler validate .build/dist/Slovo.dmg
   [docs/privacy.md](privacy.md) does not list, secrets are never logged, cleanup
   is always attempted through OpenRouter while it is on, and fallback inserts the
   raw transcript only when cleanup is unavailable, refused, or misconfigured.
-
-## Vocabulary bias — on-device gate (experimental toggle)
-
-Efficacy and safety of the bias prompt are decided here, not by unit tests: the
-prompt rides EVERY decode window. The switch ships OFF, so the biased arm exists
-only once Settings → General → "Vocabulary Bias (Experimental)" is turned ON —
-turn it on for the vocabulary-bias gate, and leave it off afterwards unless that gate passed.
-The app retains no raw audio and has no file-replay command, so the two arms are
-two LIVE passes, not two decodes of one recording. Write down a fixed five-item
-phrase set — a >30 s phrase, two medium phrases, a bare-acronym phrase, and a
-silent hold — and dictate that same set twice: once with the toggle ON, once with
-it OFF, speaking each item the same way in both passes. The criteria below are
-per-arm telemetry, so they never require the two arms to agree word for word:
-
-- every phrase comes back non-empty and matches the dictated source, modulo the
-  vocabulary terms themselves.
-- zero temperature fallbacks on both arms.
-- `ru` detected on every window on both arms.
-- the confirmed boundary advances past 30 s on the >30 s phrase on both arms.
-- a SILENT hold with the toggle ON yields an empty transcript and inserts nothing
-  — now via the silence gate, which decides before the tail decode on both arms.
-- a NORMAL-voice dictation at arm's length WITH THE TOGGLE ON still transcribes.
-  This probes the silence gate's boundary rather than fixing a floor on whispers:
-  occasionally trimming genuinely quiet speech is accepted product behavior.
-
-Any failure keeps the toggle off. A recorded-audio replay harness — decoding one
-captured file through both arms — would be the stricter instrument and remains
-the natural next step for this gate.
-
-Supersession note: a 2026-07-02 A/B concluded that WhisperKit + turbo returns
-deterministically EMPTY output for ANY non-nil `promptTokens` (recorded then as
-"turbo prompt bug, #24"). The 2026-08-12 run contradicts the "ANY": a 96-token
-prompt produced size-dependent, NON-empty failures — single mega-segments and
-hallucinated transcript prefixes. This gate discriminates the sampling-headroom
-model — prompt tokens are spent inside the window's 223-iteration budget, so an
-oversized prompt truncates decoding — against that July claim.

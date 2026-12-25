@@ -84,12 +84,36 @@ final class AppShellFixture {
 
     var store: AppStore { app.store }
 
-    /// The dictation menu for the store's current state.
-    func buildMenu(statusLine: String = "Hold fn to talk", isFnKeySystemAssigned: Bool = false) -> DictationMenuBuilder.Built {
-        DictationMenuBuilder(target: app).make(
-            store.state.dictationMenuInput,
-            rows: DictationMenuRows(statusLine: statusLine, isFnKeySystemAssigned: isFnKeySystemAssigned)
-        )
+    struct BuiltMenu {
+        let menu: NSMenu
+        let statusItem: NSMenuItem
+    }
+
+    /// The dictation menu for the store's current state, with its two header notices
+    /// shown or hidden as asked.
+    func buildMenu(
+        isFnKeySystemAssigned: Bool = false,
+        offersKeyboardControlRequest: Bool = false
+    ) -> BuiltMenu {
+        store.update {
+            $0.isFnKeySystemAssigned = isFnKeySystemAssigned
+            $0.statusLine = offersKeyboardControlRequest ? .message(.accessibilityDenied) : .idle
+        }
+        app.statusMenu.items = app.makeDictationRows(store.state)
+        return BuiltMenu(menu: app.statusMenu, statusItem: app.statusTextItem ?? NSMenuItem())
+    }
+}
+
+/// A status item outside the system menu bar: its button and menu are plain objects,
+/// so a test reads what the app shows without a menu bar.
+final class FakeStatusItem: NSStatusItem {
+    private let fakeButton = MainActor.assumeIsolated { NSStatusBarButton() }
+    private var fakeMenu: NSMenu?
+
+    override var button: NSStatusBarButton? { fakeButton }
+    override var menu: NSMenu? {
+        get { fakeMenu }
+        set { fakeMenu = newValue }
     }
 }
 

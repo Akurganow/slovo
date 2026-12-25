@@ -15,7 +15,7 @@ key down -> start microphone + recognition; audio delivers from the first frame
 ready    -> start Start cue (nothing waits on it)
 cue done -> mute output (when enabled); dropped if the hold ended
 key held -> convert each delivered audio chunk -> update live recognition
-key up   -> stop capture -> restore output -> queue End -> finalize -> clean -> inject
+key up   -> take the last buffer -> stop capture -> restore output -> queue End -> finalize -> clean -> inject
 ```
 
 Raw audio stays on the Mac and is transcribed on-device through WhisperKit
@@ -29,22 +29,28 @@ standalone WhisperKit package). What leaves the Mac is listed in
   default, one side of ⌘, ⌥, ⇧, or ⌃ for either Control key) through a key tap that
   runs on a thread of its own, so a busy main thread never holds up typing;
   `HotkeyDecisionCore` is the pure, unit-tested policy that turns key events
-  into start / stop (plain or translate) / silent-cancel decisions.
+  into start / stop (plain or translate) / silent-cancel decisions. When macOS
+  disables the tap, the monitor releases an open hold and reports the disable, and
+  the app checks the Accessibility permission. With it the app enables the tap again;
+  without it the app removes the tap and shows the setup menu. The same check runs
+  on the two permission notices of macOS and when Slovo becomes active
+  (`docs/references/macos-fn-hotkey.md`, "slovo gotchas").
 - `SystemAudioController` mutes and restores system output during recording, when
   the "Mute Audio While Dictating" setting is on (the default).
   `CoreAudioOutputMute.outputMuteAvailability()` reports whether the default
   output device has a mute or volume control macOS can set. On a device without
   one, the menu item and the Settings toggle are disabled.
-  Known limitation: a restore that the audio device rejects (for example, the
-  output device disappeared mid-dictation) is logged with its status, then
-  swallowed, leaving output muted with nothing left to restore from — and cues
-  queued afterwards, including Error, go into that silence. Pre-existing and
-  accepted for now; fixing it means deciding what a failed restore should
-  surface.
+  A failed restore shows in the status line and leaves output muted. Slovo keeps
+  it and tries it again at the next dictation, until a try succeeds or a rebuild of
+  the pipeline (**Retry Setup**, a permission grant) drops it. A device that no
+  longer exists needs no restore.
 - `AudioRecorder` captures native microphone buffers and delivers every callback,
-  whole and unaltered, from the first frame. Each chunk is a detached copy, because
-  it outlives the tap callback. Nothing is withheld for a cue. The recorder tags
-  each chunk with the capture device's preferred stereo pair, read once per
+  whole and unaltered, from the first frame. Asked to stop at key-up, it waits for the
+  first buffer whose sound, by the tap's capture time, ends after that request, and
+  then stops. It waits 150 ms at most, in case the engine has stopped by itself. A
+  cancel stops at once and drops the buffer being filled. Each chunk is a detached
+  copy, because it outlives the tap callback. Nothing is withheld for a cue. The
+  recorder tags each chunk with the capture device's preferred stereo pair, read once per
   capture start. The converter mixes that pair to mono before resampling; a mono
   device passes through unchanged. With a chosen microphone present, the recorder
   assigns it to the fresh engine's input node. A chosen device that is absent falls
@@ -85,23 +91,18 @@ standalone WhisperKit package). What leaves the Mac is listed in
   is still guarded. The guard rejects a terminal addition only when the final
   decode is the exact normalized live tail text plus an anomalous suffix. Every
   word of that suffix must also start strictly after the recorded audio ends.
-  When a bias-prompted final decode composes to empty, Slovo decodes once more
-  without the prompt and uses the winning attempt. A hold with fewer than two
-  frames of above-threshold voice energy finishes empty without a final decode,
-  so Whisper does not decode a hold with no voice energy. A cue the microphone hears
+  A hold with fewer than two frames of above-threshold voice energy finishes empty
+  without a final decode, so Whisper does not decode a hold with no voice energy. A
+  cue the microphone hears
   can supply that energy, so in a quiet room a press with no speech can insert a
   stray phrase. This is accepted, and Sound Cues off avoids it. The model
   remains resident between dictations, and the recognition language reaches the
   decoder per session rather than the model load, so changing it costs no reload.
   Known constraint: WhisperKit's decode loop caps every 30 s window at 223
   iterations shared between prefill and sampled output, leaving ~219 sampled
-  tokens even with no prompt, while fast Russian speech (~180 wpm at the
-  measured 2.38 tokens/word) demands ~214 — dictation runs near the truncation
-  ceiling by construction, observed live once as a five-fallback decode on an
-  unbiased dictation (2026-08-12). The vocabulary-bias budget derivation in
-  `WhisperKitBiasPromptBuilder` and the on-device vocabulary-bias gate of
-  `docs/release-checklist.md` build on this
-  same arithmetic.
+  tokens, while fast Russian speech (~180 wpm at the measured 2.38 tokens/word)
+  demands ~214 — dictation runs near the truncation ceiling by construction,
+  observed live once as a five-fallback decode (2026-08-12).
 - `WhisperKitTranscriptText.compose` guarantees the token-clean text domain in
   two layers: the compose-site sanitizer is the authoritative guarantor — every
   `finish()` outcome routes through it, stripping ASR special tokens
@@ -111,10 +112,9 @@ standalone WhisperKit package). What leaves the Mac is listed in
   token.
 - `Cleaner` rewrites the transcript into final prose. `CleanupRoute` is the one
   the app and the cleanup benchmark build: it reaches a model through the
-  `CleanupProvider` port ("Cleanup Mechanism"). `FallbackCleaner` wraps it in
-  the pipeline and, on a `CleanupError`, reports the failure and returns the
-  raw transcript. The orchestrator inserts the raw transcript for an error that is not
-  a `CleanupError`.
+  `CleanupProvider` port ("Cleanup Mechanism"). When it throws, the orchestrator
+  reports the failure and inserts the raw transcript. It hands a `CleanupError` to the
+  observer the app wires, and logs any other error as unexpected.
 - `Injector` inserts the final text into the focused field with an atomic paste.
 - `CleanupAvailability` is the app layer's single source of truth for whether
   cleanup is effectively on and, when off, why (toggled off vs. no OpenRouter
@@ -138,12 +138,15 @@ The app target owns OS-specific adapters and production composition. The speech
 model is built once per process and injected into every composition, so a rebuild —
 a granted permission, Retry Setup, the hotkey retry — starts no second concurrent
 load. Each composition's warm-up joins the load in flight and, when a load fails,
-retries it on its own with growing pauses until the model loads, so the
-dictation gate opens only on a loaded model. Only the composition still wired may
-open the dictation gate. The personalization database is likewise opened once per
-launch and handed to every composition, so a rebuild opens no second connection to
-it. When it does not open, the app logs one fixed line and dictation runs without
-vocabulary — no vocabulary bias, no vocabulary in the cleanup prompt, no miss recording — until the next launch.
+retries it on its own with growing pauses until the model loads. Beside the load it
+asks macOS for the list of audio components, which the first
+`AVAudioEngine.inputNode` of a process waits for without a timeout (a stack sample on
+macOS 27.0.1). The dictation gate opens only once the model is loaded and that request
+has returned. Only the composition still wired may open the dictation gate. The
+personalization database is likewise opened once per launch and handed to every
+composition, so a rebuild opens no second connection to it. When it does not open,
+the app logs one fixed line and the cleanup prompt carries no vocabulary until the
+next launch.
 `SlovoCore` owns the seams, value types, state machine, storage, cleanup,
 transcription, and injection behavior.
 
@@ -213,25 +216,24 @@ over its own transport, and returns a `CleanupReply` (the text and, when the
 provider names one, the cost in US dollars) or throws a `CleanupError`. Any other
 error is a defect and reaches the orchestrator's unexpected-error path.
 
-`CleanupRoute` sits above the port. It picks the adapter the dictation's
-`CleanupConfig.provider` names from `CleanupProviders`, which builds every
-adapter once per composition. It builds the prompt, trims whitespace and line
+`CleanupRoute` sits above the port. It builds the prompt, trims whitespace and line
 breaks at the edges of the reply (the one edit Slovo makes to the model's text;
-its words and marks stay), rejects a reply with no visible character as `.noText`
-for every adapter, and writes the outcome lines:
+its words and marks stay), rejects a reply with no visible character as `.noText`,
+and writes the outcome lines:
 `cleanup ok`, `len=N` and `cleanup failed: <token>`, and no outcome line for
 `.missingKey`. The token is `CleanupError.logToken`, one switch with no
-`default`, so a new case is a compile error there and in `FallbackCleaner`. The
-route does not fall back to the raw transcript: the benchmark calls it directly and
-records each failure.
+`default`, so a new case is a compile error there. The route does not fall back to
+the raw transcript: the benchmark calls it directly and records each failure.
 
 `OpenRouterProvider` is the one adapter. It keeps the key read, the request
 format, its sampling (temperature 0, reasoning off) and the transport lines
 `cleanup.request` and `cleanup.failure`, which carry the HTTP status and the
-request's own time. It maps HTTP status 404 to `.modelUnavailable` and every other
-status of 400 or more to `.refused`. The `kind` of a `cleanup.failure` line is
-the error's `logToken`, except `undecodable` for a 200 reply it could not read,
-so the readable line tells an unreadable reply from a refusal.
+request's own time. It maps HTTP status 404 to `.modelUnavailable`, 429 to
+`.rateLimited`, every other status of 400 or more to `.refused`, and a 200 reply whose
+visible text broke off to `.incomplete`: its `finish_reason` is `error`, `length` or
+`content_filter`, or its choice holds an `error`. The `kind` of a `cleanup.failure`
+line is the error's `logToken`, except `undecodable` for a 200 reply it could read no
+text from, so the readable line tells an unreadable reply from a refusal.
 
 `CleanupPrompt` holds two texts. `systemText` is the instruction block, the same for
 every dictation of one style, mode and translation target. `userText` is the
@@ -257,36 +259,27 @@ dictation for at most that long.
 
 ### The provider tag
 
-`CleanupProviderID` is the stored provider tag under `cleanup.provider`. Builds
-from v0.37.5 (`05720c1`) read that key. They switch the Clean Up Dictation toggle off for a tag they do
-not know and keep every other setting. Builds before v0.37.5 refuse the whole
-config and use the defaults. A new key that no old build reads would keep the
-settings through a downgrade. But every old build would then run OpenRouter
-cleanup with the key it holds, against the user's choice, and the transcript
-would leave the Mac. Keeping the transcript on the Mac outranks keeping settings
-through a downgrade, so the tag stays `cleanup.provider`.
+`cleanup.provider` is a stored tag that this build reads and never writes. An absent
+tag and `"openrouter"` mean OpenRouter to every build. Builds from v0.37.5
+(`05720c1`), this one included, switch the Clean Up Dictation toggle off for any
+other tag and keep every other setting. Builds before v0.37.5 refuse the whole
+config and use the defaults.
 
-While OpenRouter is the only provider, `ConfigStore` writes no `provider`: an
-absent tag and `"openrouter"` mean the same to every build.
-
-`CleanupModelCatalog.options(for:)` returns one model list per tag, and each
-provider keeps its own stored model.
+The rule guards a downgrade. Another tag may stand for cleanup on the Mac, and a
+build that ignored it would send the transcript to OpenRouter with the key it holds.
+Keeping the transcript on the Mac outranks keeping settings through a downgrade, so
+a second provider would store its tag under this key, never under a new one that no
+old build reads.
 
 ## Storage
 
 Slovo uses SQLite through GRDB for local personalization data:
 
 - `vocabulary` stores spelling anchors and term weights.
-- `term_misses` records which vocabulary term a plain (not translated) cleanup
-  corrected, and when: the folded term and a timestamp, no transcript or
-  cleanup answer. The rows are encrypted with the rest of the store and never
-  sent; rows older than 90 days are ignored and are deleted when the next one is
-  written ([docs/privacy.md](privacy.md), "Data Paths").
-  `GRDBTermMissStore` reads and writes them.
 - `corrections` and `profile` exist for migration stability; no current code
   reads or writes them.
-- `vocabulary.created_at` and `vocabulary.source` are written and never used.
-  They stay: removing a column takes a new migration on every user's database
+- `vocabulary.created_at`, `vocabulary.source` and `vocabulary.lang` are written and
+  never used. They stay: removing a column takes a new migration on every user's database
   and buys no behavior.
 
 The store is encrypted at rest with SQLCipher — GRDB comes from Zetetic's
@@ -305,16 +298,17 @@ its dropdown holds a single live status line (carrying the hold-to-talk hint
 when idle) plus an always-visible update row — **Check for Updates…** when idle
 (a manual silent check, greyed out while the updater reports it cannot check),
 **Checking…** during any check, then silent download progress and the hybrid
-**Update Ready — v… / Restart** line, or **Update Check Failed** (a grey line
-that reads **Check for Updates…** under highlight) after a failed check or
-download until the next check starts. The row renders the pure `UpdateIndication`
-state folded from the silent Sparkle pipeline, with the check action following
+**Update Ready — v… / Restart** line (**Install…** in place of **Restart** when
+macOS needs an administrator), or **Update Check Failed** (a grey line
+that reads **Check for Updates…** under highlight) after a failed check,
+download or installation until the next check starts. The row renders the pure
+`UpdateIndication` state folded from the silent Sparkle pipeline, with the check action following
 the updater's own `canCheckForUpdates` answer in the app state. Below it sits the cleanup block: the **Clean Up
 Dictation** switch, cleanup model selection, and the translate-to target
 language; while no OpenRouter key is saved the whole block collapses to a single
 **Add OpenRouter Key…** item that opens a dedicated key-entry window. Then come
 vocabulary quick-add, the **Microphone** submenu, and the Mute Audio While Dictating and Sound Cues switches, then a bottom section
-with **Settings…**, **About**, and quit; first-run setup actions replace the
+with **Settings…**, **About**, and quit; setup actions replace the
 dropdown until permissions are granted. The **Settings…** window covers the
 push-to-talk key, the translate key, recognition language, microphone, Mute Audio While Dictating,
 Sound Cues, launch at
@@ -327,7 +321,7 @@ a launch. All configuration is native windows — there are no modal alerts.
 ## App State
 
 `AppState` is one value: the persisted `Config`, the mirrors the app keeps of
-state stored elsewhere, and seven runtime fields described below. The mirrors are whether an OpenRouter key is in the
+state stored elsewhere, and eight runtime fields described below. The mirrors are whether an OpenRouter key is in the
 Keychain, the key's model scope, and the vocabulary table. Derived values, such
 as cleanup availability, the effective cleanup config and the menu's input, are
 computed properties on `AppState`.
@@ -341,9 +335,10 @@ nothing.
 Effects are subscribers keyed on slices of the state. `AppStoreEffects.wire` in
 SlovoCore registers them: saving `Config`, the hotkey tap and the cue
 controller. It also registers the recorder's input device, the updater switch
-and the scope fetch. The app target
-adds only what needs AppKit: the menu's build subscriber and its five row
-listeners, described below.
+and the scope fetch. The app target adds only what needs AppKit: the menu's
+build subscriber and its row listeners, described below, a listener on cleanup
+availability that repaints the glyph, and a subscriber that gives VoiceOver the
+menu's first row as the status item's value.
 
 An effect that is not a function of state stays reducer output, as in
 `DictationFsm`, or an explicit trigger, as the idle-glyph repaint below.
@@ -351,18 +346,15 @@ No subscriber writes to the store while it is being notified.
 Work a subscriber starts may write later through `update`, as the scope fetch
 does when it completes.
 
-This supersedes K11's list of fetch, push and rebuild commands in
-`docs/tasks/openrouter-key-scope-and-catalog.md`. The fetch is the
-`pendingFetch` selector with a subscriber. The menu rebuild is a subscriber, and
-a dictation reads its settings itself instead of receiving a push.
-
-The seven runtime fields are never persisted:
+The eight runtime fields are never persisted:
 
 - the menu mode: dictation, onboarding with its pending permission steps, or
   hotkey recovery
-- the status line: idle, recording, processing, or a status message
+- the status line: idle, preparing the speech model, recording, processing, or a
+  status message
 - whether macOS also claims the fn key
 - the update indication folded from Sparkle's callbacks
+- whether the updater can start a check now
 - whether the default output device can be muted
 - the present input devices and the system default input
 - the last settings pane, which **Settings…** opens
@@ -371,18 +363,21 @@ A key-value observation of the Settings toolbar's selection writes the last
 settings pane. `AppState.recordSettingsPane` never records About, so
 **Settings…** never opens on it.
 
-The status menu is a projection of that state. One build subscriber, keyed on
-the menu mode plus the values the dictation dropdown shows, builds and installs
-the menu for the mode and seeds its rows from state. Five row listeners — on the
-status line, the fn verdict, the update row, the output device's mute
-availability and the microphone choice — update their rows in place. So a rebuild
+The status menu is a projection of that state. `DictationMenu.items` lists every
+row of the dictation dropdown once, and the builder turns each item into one
+row. One build subscriber, keyed on the menu mode plus the values the dropdown
+shows, refills the status item's one menu for the mode, so a menu that is being
+opened shows a mode its own open found, such as a granted permission. Six rows
+follow live state: the status line, the keyboard control request, the fn notice,
+the update row, the mute item's availability and the Microphone submenu. Each
+has one renderer, which the build and the row's listener both call. So a rebuild
 keeps the status line, and a status change never rebuilds the menu. Opening the
 menu re-reads the fn assignment, the output device's mute availability and the
-input devices, and re-renders the update row. A CoreAudio listener on the default
-output device also writes the availability, so an open Settings window follows a
-device switch. A second listener, on the device list and the default input, writes
-the input devices. The Microphone submenu and an open Settings window then follow
-a plug, an unplug or a default-input change.
+input devices, and re-renders the update row. A CoreAudio listener on the
+default output device also writes the availability, so an open Settings window
+follows a device switch. A second listener, on the device list and the default
+input, writes the input devices. The Microphone submenu and an open Settings
+window then follow a plug, an unplug or a default-input change.
 
 One effect is not a projection of state. The idle glyph repaints on every Sparkle
 callback, changed indication or not, through the coordinator's per-event

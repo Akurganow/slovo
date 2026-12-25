@@ -27,13 +27,12 @@ struct CleanerHintsThreadingTests {
             body: Data(#"{"choices":[{"message":{"role":"assistant","content":"cleaned"}}]}"#.utf8)
         ))
         let cleaner = CleanupRoute(
-            providers: CleanupProviders(
-                openRouter: OpenRouterProvider(
-                    makeSession: { _ in scenario.makeSession() },
-                    keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key"))
-                )
+            provider: OpenRouterProvider(
+                makeSession: { _ in scenario.makeSession() },
+                keyProvider: FakeOpenRouterKeyProvider(.success("synthetic-openrouter-key"))
             ),
-            promptBuilder: PromptBuilder()
+            promptBuilder: PromptBuilder(),
+            log: RedactionSafeLog(subsystem: "slovo", category: "cleaner")
         )
 
         _ = try await cleaner.clean("raw", config: Self.config, context: Self.context, hints: Self.hints)
@@ -44,18 +43,5 @@ struct CleanerHintsThreadingTests {
         let messages = try #require(json["messages"] as? [[String: String]])
         let userContent = try #require(messages.last?["content"])
         #expect(userContent.contains("Keyboard input language at dictation time: Russian (ru)."))
-    }
-
-    /// Stated sensitivity: a FallbackCleaner that forwards to the wrapped cleaner's 3-arg
-    /// `clean` (dropping hints) makes the recorded hints empty — this turns red.
-    @Test
-    func fallbackCleanerForwardsHintsToTheWrappedCleaner() async throws {
-        let recording = FakeCleaner(outcome: .success("HI"))
-        let fallback = FallbackCleaner(cleaner: recording, statusReporter: { _ in })
-
-        _ = try await fallback.clean("raw", config: Self.config, context: Self.context, hints: Self.hints)
-
-        #expect(recording.calls.last?.hints == Self.hints,
-                "the fallback must forward hints unchanged; got \(String(describing: recording.calls.last?.hints))")
     }
 }

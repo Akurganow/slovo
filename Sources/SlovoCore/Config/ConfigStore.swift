@@ -94,10 +94,7 @@ public enum ConfigStore {
             preferredInputDevice = config.preferredInputDevice
             translationTargetLanguage = config.translationTargetLanguage
             automaticallyInstallsUpdates = config.automaticallyInstallsUpdates
-            asr = StoredAsr(
-                model: config.asrModel,
-                vocabularyBias: config.usesVocabularyBias
-            )
+            asr = StoredAsr(model: config.asrModel)
             cleanup = StoredCleanup(
                 enabled: config.cleanupEnabled,
                 openRouterModel: config.openRouterModel,
@@ -109,7 +106,6 @@ public enum ConfigStore {
     private struct StoredAsr: Encodable {
         let backend = ConfigStore.whisperKitBackend
         let model: String
-        let vocabularyBias: Bool
     }
 
     private struct StoredCleanup: Encodable {
@@ -165,18 +161,14 @@ public enum ConfigStore {
             )
             let usesDefaultModel = backend != .whisperKit || storedModel == ConfigStore.legacyAppleSpeechModel
 
-            // Cleanup sends text off the machine, so a provider this build does not
-            // know and a switch it cannot read both leave it off; the stored model id
+            // Cleanup sends text off the machine, so a stored provider other than OpenRouter
+            // and a switch this build cannot read both leave it off; the stored model id
             // still belongs to the user. A missing switch is the default, on.
-            // The value is itself optional, so `convert` returns a doubly optional:
-            // an unknown tag must be `nil` there, or it would pass as read and go unrecorded.
-            let storedProvider: CleanupProviderID? = cleanup.value(
-                "provider", String.self, default: CleanupProviderID.openRouter, whenUnreadable: .some(nil)
-            ) {
-                CleanupProviderID(rawValue: $0).map(Optional.some)
+            let usesOpenRouter = cleanup.value("provider", String.self, default: true, whenUnreadable: false) {
+                $0 == "openrouter" ? true : nil
             }
             let cleanupEnabled = cleanup.value("enabled", default: defaults.cleanupEnabled, whenUnreadable: false)
-                && storedProvider != nil
+                && usesOpenRouter
 
             config = Config(
                 language: top.value("language", Language.self, default: defaults.language) {
@@ -188,8 +180,6 @@ public enum ConfigStore {
                     "translateKeyIsAdditional", default: defaults.translateKeyIsAdditional
                 ),
                 asrModel: usesDefaultModel ? defaults.asrModel : storedModel,
-                usesVocabularyBias: asr.value("vocabularyBias", default: defaults.usesVocabularyBias),
-                cleanupProvider: storedProvider ?? .openRouter,
                 openRouterModel: ConfigStore.migratedOpenRouterModel(
                     cleanup.value(
                         "openRouterModel", String.self, default: defaults.openRouterModel,

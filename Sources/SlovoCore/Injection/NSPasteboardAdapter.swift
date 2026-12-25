@@ -38,9 +38,14 @@ public struct NSPasteboardAdapter: Pasteboard, Sendable {
         NSPasteboard.general.clearContents()
     }
 
+    /// Host-only, so Universal Clipboard does not offer the dictated text to the user's
+    /// other devices. The option holds until the next clear (`NSPasteboard.h`, macOS 27.3
+    /// SDK), so what `restore` puts back is offered as usual. A write for iPhone Mirroring
+    /// has no option, because that offer may be how the text reaches the iPhone.
     public func write(_ item: PasteboardWriteItem) -> Bool {
         let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
+        let target = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        pasteboard.prepareForNewContents(with: target == "com.apple.ScreenContinuity" ? [] : .currentHostOnly)
 
         let pasteboardItem = NSPasteboardItem()
         guard pasteboardItem.setString(item.string, forType: .string) else { return false }

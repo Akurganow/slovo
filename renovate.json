@@ -5,6 +5,14 @@
   ],
   "minimumReleaseAge": "7 days",
   "internalChecksFilter": "strict",
+  "packageRules": [
+    {
+      "description": "A library linked into the app changes the release build, so its update carries a release header",
+      "matchManagers": ["swift"],
+      "matchPackageNames": ["!SimplyDanny/SwiftLintPlugins"],
+      "semanticCommitType": "fix"
+    }
+  ],
   "customManagers": [
     {
       "customType": "regex",

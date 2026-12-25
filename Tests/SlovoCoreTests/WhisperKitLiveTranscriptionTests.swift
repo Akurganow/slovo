@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import WhisperKit
 
 @testable import SlovoCore
 import SlovoTestSupport
@@ -16,7 +17,7 @@ struct WhisperKitLiveTranscriptionTests {
         let converter = FakeAudioConverter(outcomes: [.samples(TranscriberFixtures.samples(160))])
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine, converter: converter)
 
-        try await transcriber.begin(biasTerms: [], language: .auto)
+        try await transcriber.begin(language: .auto)
         try await transcriber.feed(TranscriberFixtures.chunk())
 
         #expect(engine.streamAppendCalls == [160])
@@ -30,7 +31,7 @@ struct WhisperKitLiveTranscriptionTests {
         let engine = FakeSpeechEngine()
         let transcriber = TranscriberFixtures.makeTranscriber(engine: engine)
 
-        try await transcriber.begin(biasTerms: [], language: .auto)
+        try await transcriber.begin(language: .auto)
 
         #expect(engine.streamStartCount == 1)
     }
@@ -72,8 +73,7 @@ struct WhisperKitLiveTranscriptionTests {
     /// Sensitivity: populating the fallback for a decodable tail lets an EMPTY
     /// final decode resurrect stale unconfirmed streaming text, weakening the
     /// empty-result invariant (an empty decode of decodable audio is the
-    /// decoder's verdict and must stay empty — once the bias-free retry has
-    /// ruled the prompt out).
+    /// decoder's verdict and must stay empty).
     @Test
     func decodableTailCarriesNoFallbackText() {
         let state = WhisperKitStreamState(
@@ -212,119 +212,32 @@ struct WhisperKitLiveTranscriptionTests {
         #expect(result == "привет мир и точка")
     }
 
-    /// Sensitivity: removing the retry, or issuing the retry with bias still on,
-    /// returns the empty biased outcome and never makes the second, bias-free call.
+    /// Sensitivity: catching the decode's error in `resolve` returns the confirmed text
+    /// without its tail, so no error is thrown and the user loses words with no failure
+    /// shown.
     @Test
-    func biasedEmptyDecodeRetriesExactlyOnceWithoutBias() async {
-        var calls: [Bool] = []
-        let rescued = WhisperKitTailDecode(text: "rescued-term", words: [])
-
-        let resolution = await WhisperKitTailFinalization.decodeRetryingWithoutBias(
-            isBiased: true
-        ) { withBias in
-            calls.append(withBias)
-            return withBias ? WhisperKitTailDecode(text: "", words: []) : rescued
-        }
-
-        #expect(calls == [true, false])
-        #expect(resolution.outcome == rescued)
-        #expect(resolution.retriedWithoutBias)
-    }
-
-    /// Sensitivity: an unconditional retry issues a second call even though the
-    /// biased decode produced text, and misreports the retry flag.
-    @Test
-    func biasedNonEmptyDecodeIsReturnedWithoutRetry() async {
-        var calls: [Bool] = []
-        let first = WhisperKitTailDecode(text: "spoken-term", words: [])
-
-        let resolution = await WhisperKitTailFinalization.decodeRetryingWithoutBias(
-            isBiased: true
-        ) { withBias in
-            calls.append(withBias)
-            return first
-        }
-
-        #expect(calls == [true])
-        #expect(resolution.outcome == first)
-        #expect(!resolution.retriedWithoutBias)
-    }
-
-    /// Sensitivity: keying the retry on emptiness alone (ignoring bias) re-decodes
-    /// an unbiased session's empty verdict — the empty-result invariant violation.
-    @Test
-    func unbiasedEmptyDecodeIsNotRetried() async {
-        var calls: [Bool] = []
-
-        let resolution = await WhisperKitTailFinalization.decodeRetryingWithoutBias(
-            isBiased: false
-        ) { withBias in
-            calls.append(withBias)
-            return WhisperKitTailDecode(text: "", words: [])
-        }
-
-        #expect(calls == [false])
-        #expect(resolution.outcome.text.isEmpty)
-        #expect(!resolution.retriedWithoutBias)
-    }
-
-    /// Sensitivity: a loop (retry-until-nonempty) makes a third call; returning the
-    /// first attempt instead of the second drops the retry's word timings.
-    @Test
-    func bothAttemptsEmptyReturnsTheRetryOutcomeAndStops() async {
-        var calls: [Bool] = []
-        let firstWords = [WhisperKitDecodedWord(text: "ghost-term", probability: 0.1, startSeconds: 0, endSeconds: 0.1)]
-        let retryOutcome = WhisperKitTailDecode(text: "", words: [])
-
-        let resolution = await WhisperKitTailFinalization.decodeRetryingWithoutBias(
-            isBiased: true
-        ) { withBias in
-            calls.append(withBias)
-            return withBias
-                ? WhisperKitTailDecode(text: "", words: firstWords)
-                : retryOutcome
-        }
-
-        #expect(calls == [true, false])
-        #expect(resolution.outcome == retryOutcome)
-        #expect(resolution.retriedWithoutBias)
-    }
-
-    /// Sensitivity: the propagating `try await decode(false)` version — without the
-    /// catch — lets the retry's error escape, so this test fails as a thrown error
-    /// instead of returning the first attempt's outcome. A rescue attempt must never
-    /// convert a survivable empty tail into total loss of the confirmed prefix.
-    @Test
-    func retryThrowKeepsTheFirstAttemptOutcome() async throws {
-        var calls: [Bool] = []
-        let firstOutcome = WhisperKitTailDecode(text: "", words: [])
-
-        let resolution = try await WhisperKitTailFinalization.decodeRetryingWithoutBias(
-            isBiased: true
-        ) { withBias in
-            calls.append(withBias)
-            guard withBias else { throw DecodeFailure() }
-            return firstOutcome
-        }
-
-        #expect(calls == [true, false])
-        #expect(resolution.outcome == firstOutcome)
-        #expect(resolution.retriedWithoutBias)
-    }
-
-    /// Sensitivity: widening the retry's `catch` to cover the FIRST attempt swallows
-    /// this error and returns a value instead, so no error is thrown and the
-    /// expectation fails. The first attempt is the only decode there ever was —
-    /// its failure must surface exactly as it does today.
-    @Test
-    func firstAttemptThrowStillPropagates() async {
+    func aFailedTailDecodeSurfaces() async {
         await #expect(throws: DecodeFailure.self) {
-            _ = try await WhisperKitTailFinalization.decodeRetryingWithoutBias(
-                isBiased: true
-            ) { _ in
-                throw DecodeFailure()
-            }
+            _ = try await WhisperKitTailFinalization.resolve(
+                plan: .decode(confirmedPrefix: "confirmed", liveTail: "", fromSeconds: 1.25)
+            ) { _ in throw DecodeFailure() }
         }
+    }
+
+    /// Sensitivity: starting from fresh options instead of the session's loses its
+    /// language, so the end of a dictation decodes in another one; dropping the clip
+    /// re-decodes confirmed audio; dropping the `if wordTimestamps` condition makes
+    /// every key-up decode compute word alignment; dropping the assignment silently
+    /// disarms the terminal-hallucination guard.
+    @Test(arguments: [true, false])
+    func tailOptionsAddTheBoundaryAndTheWordTimingsToTheSessionsOwn(wordTimestamps: Bool) {
+        let options = WhisperKitLiveSession.tailDecodingOptions(
+            base: DecodingOptions(language: "ru"), fromSeconds: 1.25, wordTimestamps: wordTimestamps
+        )
+
+        #expect(options.language == "ru")
+        #expect(options.clipTimestamps == [1.25])
+        #expect(options.wordTimestamps == wordTimestamps)
     }
 
     /// A decode whose terminal suffix is both anomalous and timed past the end of
@@ -344,17 +257,16 @@ struct WhisperKitLiveTranscriptionTests {
     /// dictations. The fixture WOULD be trimmed if the guard ran, so a body that
     /// ignores `shouldGuard` and guards anyway also goes RED here.
     @Test
-    func nonGuardedFinalizeReturnsTheDecodedTextVerbatim() async {
-        let resolution = await WhisperKitTailFinalization.finalizeTail(
-            isBiased: false,
+    func nonGuardedFinalizeReturnsTheDecodedTextVerbatim() {
+        let resolution = WhisperKitTailFinalization.finalizeTail(
+            Self.trimmableDecode,
             shouldGuard: false,
             liveTailText: "alpha-term beta-term",
             audioDurationSeconds: 1
-        ) { _ in Self.trimmableDecode }
+        )
 
         #expect(resolution.text == Self.trimmableDecode.text)
         #expect(!resolution.guardTrimmed)
-        #expect(!resolution.retriedWithoutBias)
     }
 
     /// Sensitivity: discarding the guard's result returns the hallucinated decode,
@@ -362,15 +274,15 @@ struct WhisperKitLiveTranscriptionTests {
     /// returns that same decode — both break the `liveTailText` expectation and the
     /// raised `guardTrimmed` flag.
     @Test
-    func guardedFinalizeTrimsTheAnomalousTerminalSuffix() async {
+    func guardedFinalizeTrimsTheAnomalousTerminalSuffix() {
         let liveTailText = "alpha-term beta-term"
 
-        let resolution = await WhisperKitTailFinalization.finalizeTail(
-            isBiased: false,
+        let resolution = WhisperKitTailFinalization.finalizeTail(
+            Self.trimmableDecode,
             shouldGuard: true,
             liveTailText: liveTailText,
             audioDurationSeconds: 1
-        ) { _ in Self.trimmableDecode }
+        )
 
         #expect(resolution.text == liveTailText)
         #expect(resolution.guardTrimmed)
@@ -381,7 +293,7 @@ struct WhisperKitLiveTranscriptionTests {
     /// trimmed out of a correct transcript — silent data loss, caught here as a
     /// shortened text and a raised flag.
     @Test
-    func guardedFinalizeKeepsABenignSuffixInsideTheAudio() async {
+    func guardedFinalizeKeepsABenignSuffixInsideTheAudio() {
         let decode = WhisperKitTailDecode(
             text: "alpha-term omega-term",
             words: [
@@ -390,12 +302,12 @@ struct WhisperKitLiveTranscriptionTests {
             ]
         )
 
-        let resolution = await WhisperKitTailFinalization.finalizeTail(
-            isBiased: false,
+        let resolution = WhisperKitTailFinalization.finalizeTail(
+            decode,
             shouldGuard: true,
             liveTailText: "alpha-term",
             audioDurationSeconds: 1
-        ) { _ in decode }
+        )
 
         #expect(resolution.text == decode.text)
         #expect(!resolution.guardTrimmed)
