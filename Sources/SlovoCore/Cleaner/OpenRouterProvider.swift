@@ -4,8 +4,8 @@ import os
 /// Reaches a cleanup model through OpenRouter's OpenAI-compatible Chat
 /// Completions API.
 struct OpenRouterProvider: CleanupProvider {
-    // Internal so a test calls the factory the production init chose. The provider invalidates
-    // each session it returns.
+    // Internal so a test calls the factory the production init chose. `OpenRouterTransport.post`
+    // invalidates each session it returns.
     let makeSession: @Sendable (TimeInterval) -> URLSession
     private let keyProvider: OpenRouterKeyProvider
 
@@ -26,25 +26,8 @@ struct OpenRouterProvider: CleanupProvider {
     // (https://openrouter.ai/docs/guides/best-practices/prompt-caching.md; no published revision).
     private static let sessionID = "slovo-cleanup"
 
-    // One session per request: the resource timer bounds the whole request, and it belongs to
-    // the session's configuration. An idle timer alone lets a trickling reply hold the
-    // pipeline, and every press is refused until it ends. Both timers take the one number so
-    // it states the request's deadline; the resource timer alone already fires first.
-    // Apple's NSURLSession.h (macOS 27.2 SDK),
-    // timeoutIntervalForResource: "This property determines the resource timeout interval for
-    // all tasks within sessions based on this configuration." and "The resource timer starts
-    // when the request is initiated and counts until either the request completes or this
-    // timeout interval is reached, whichever comes first."
-    // No disk cache: a cleanup reply holds the user's words.
-    private static func cleanupSession(deadline: TimeInterval) -> URLSession {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = deadline
-        configuration.timeoutIntervalForResource = deadline
-        return URLSession(configuration: configuration)
-    }
-
     init(keyProvider: OpenRouterKeyProvider) {
-        self.init(makeSession: Self.cleanupSession(deadline:), keyProvider: keyProvider)
+        self.init(makeSession: OpenRouterTransport.session(timeLimit:), keyProvider: keyProvider)
     }
 
     // Internal so tests can pass a stub session factory.
@@ -65,26 +48,15 @@ struct OpenRouterProvider: CleanupProvider {
 
         let body = OpenRouterRequest(
             model: prompt.model,
-            messages: [
-                OpenRouterRequest.Message(role: "system", content: Self.systemContent(for: prompt)),
-                OpenRouterRequest.Message(role: "user", content: .text(prompt.userText)),
-            ],
+            messages: Self.messages(for: prompt),
             temperature: 0,
             // Cleanup is a constrained rewrite; provider-default reasoning (on for
             // some catalog models) only adds key-up latency.
             reasoning: OpenRouterRequest.Reasoning(effort: "none"),
             sessionID: Self.sessionID
         )
-        var urlRequest = URLRequest(url: Self.endpoint)
-        urlRequest.httpMethod = "POST"
-        urlRequest.setValue("Bearer \(key)", forHTTPHeaderField: "authorization")
-        urlRequest.setValue("application/json", forHTTPHeaderField: "content-type")
-        urlRequest.setValue("https://github.com/Akurganow/slovo", forHTTPHeaderField: "HTTP-Referer")
-        urlRequest.setValue("Slovo", forHTTPHeaderField: "X-Title")
-        urlRequest.httpBody = try JSONEncoder().encode(body)
+        let encodedBody = try JSONEncoder().encode(body)
 
-        let session = makeSession(prompt.deadline)
-        defer { session.finishTasksAndInvalidate() }
         let data: Data
         let response: URLResponse
         // Latency mark: the OpenRouter round-trip — the network portion of the
@@ -92,7 +64,9 @@ struct OpenRouterProvider: CleanupProvider {
         // emitted once the request completes.
         let requestStartUptime = ProcessInfo.processInfo.systemUptime
         do {
-            (data, response) = try await session.data(for: urlRequest)
+            (data, response) = try await OpenRouterTransport.post(
+                encodedBody, to: Self.endpoint, key: key, over: makeSession(prompt.deadline)
+            )
         } catch let error as URLError {
             let failure = Self.transportFailure(error)
             Self.logFailure(
@@ -161,6 +135,18 @@ struct OpenRouterProvider: CleanupProvider {
     // (https://developers.openai.com/api/docs/guides/prompt-caching.md; no published revision).
     private static func sendsCacheMarker(_ model: String) -> Bool {
         model.hasPrefix("anthropic/") || model.hasPrefix("openai/")
+    }
+
+    private static func messages(for prompt: CleanupPrompt) -> [OpenRouterRequest.Message] {
+        let first = [
+            OpenRouterRequest.Message(role: "system", content: systemContent(for: prompt)),
+            OpenRouterRequest.Message(role: "user", content: .text(prompt.userText)),
+        ]
+        guard let revision = prompt.revision else { return first }
+        return first + [
+            OpenRouterRequest.Message(role: "assistant", content: .text(revision.previousAnswer)),
+            OpenRouterRequest.Message(role: "user", content: .text(revision.message)),
+        ]
     }
 
     /// The system message holds nothing of the dictation, so the whole of it is the marked part.

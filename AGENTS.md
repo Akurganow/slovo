@@ -31,7 +31,8 @@ no other word.
 | benchmark judge | The cleanup benchmark's scoring of a cleanup answer against its references | An agent's own grading |
 | cleanup | The model step that rewrites the raw transcript in the chosen writing style, and translates it when asked | Recognition |
 | raw transcript | The final transcript of recognition | A cleanup answer |
-| cleanup answer | The text cleanup returns for one dictation | A reference |
+| cleanup answer | The text one cleanup attempt returns for a dictation | A reference |
+| cleanup check | The comparison of a cleanup answer with the raw transcript, which the decision model Jev makes after each cleanup in the app | The benchmark judge |
 | raw mode | Cleanup effectively off: the Clean Up Dictation toggle is off, or no OpenRouter key is set | A cleanup failure |
 | cleanup failure | A provider, network, refusal or configuration error, after which Slovo inserts the raw transcript | A bad cleanup |
 | bad cleanup | A cleanup answer that responds to or acts on the dictation, or loses its meaning | A cleanup failure, or a change that keeps the meaning |
@@ -101,7 +102,11 @@ Slovo is a private, on-device push-to-talk dictation app for macOS. One dictatio
 3. **Key up** — recording ends with the audio buffer being filled, up to about
    0.1 s later, so the end of the last word is kept. The transcript is already
    ready, or nearly ready.
-4. **Immediately after key up** — cleanup runs (via OpenRouter).
+4. **Immediately after key up** — cleanup runs (via OpenRouter), and the cleanup
+   check compares the answer with the raw transcript. After a doubtful
+   answer the transcript is cleaned again, up to three attempts in all within one time
+   limit, and the best answer is inserted. Nothing on screen says that cleanup was
+   repeated, or that the answer stayed doubtful or went in unchecked.
 5. **Cleanup is always attempted while the cleanup setting is on (the default).**
    With cleanup on, the raw transcript is inserted directly only on a genuine
    cleanup failure (unavailable / refused / misconfigured / provider or network

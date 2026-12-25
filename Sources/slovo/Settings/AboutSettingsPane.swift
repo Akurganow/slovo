@@ -130,8 +130,8 @@ struct AboutSettingsPane: View {
     private var privacyNote: some View {
         Text(
             "Speech is recognized on your Mac, and your audio never leaves it. "
-                + "When Clean Up Dictation is on, each dictation's transcript, your vocabulary and your keyboard language "
-                + "go to your own OpenRouter account."
+                + "When Clean Up Dictation is on, each dictation's transcript and cleanup answer, "
+                + "your vocabulary and your keyboard language go to your own OpenRouter account."
         )
             .font(.system(size: 11))
             .foregroundStyle(.secondary)

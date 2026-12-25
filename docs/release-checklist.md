@@ -200,10 +200,11 @@ xcrun stapler validate .build/dist/Slovo.dmg
   too quiet to pass the gate ends as an empty result, which is accepted.
 - Secure-input fields fail closed without writing transcript text to the
   clipboard.
-- Offline, refused, unavailable, or misconfigured cleanup, a reply that broke off
-  or has nothing visible in it, or a request that runs past its time limit
-  (10 seconds for the shortest text, growing with its length up to a minute)
-  falls back to the raw transcript and preserves the user's words.
+- When the first cleanup request of a dictation is offline, refused, unavailable or
+  misconfigured, gets a reply that broke off or has nothing visible in it, or runs past
+  its time limit (10 seconds for the shortest text, growing with its length up to a
+  minute), Slovo falls back to the raw transcript and preserves the user's words. When a
+  repeat fails, it inserts the best answer so far, with no failure glyph and no Error cue.
 - An Error cue on a dictation that DID insert text means cleanup failed and the raw
   transcript was used. The same stream names the cause:
   `cleanup.failure kind=… status=… ms=…` for a provider failure, or

@@ -93,10 +93,10 @@ public enum WritingStyle: String, Codable, Equatable, Sendable, CaseIterable {
 public enum CleanupDefaults {
     public static let openRouterModel = "openai/gpt-6-luna"
 
-    /// The longest a cleanup request may take for a transcript. A press is refused until the
-    /// previous dictation ends, so a request that never answers must end by itself, and the
-    /// answer is not streamed, so it must arrive whole inside the deadline. Each provider's
-    /// transport enforces it.
+    /// The longest the cleanup of a transcript may take, its repeats and checks included. A press
+    /// is refused until the previous dictation ends, so a request that never answers must end by
+    /// itself, and the answer is not streamed, so it must arrive whole inside the deadline.
+    /// `CleanupRoute` gives each request what is left of it, and the transport enforces that.
     ///
     /// The base covers what every request costs whatever its length: the connection and the
     /// wait for the model to start. The rate gives a slow but live provider time to write an

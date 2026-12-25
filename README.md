@@ -172,19 +172,21 @@ on the Mac.
    so the transcript is already ready (or nearly ready) the moment you
    release.
 3. Release `fn` / Globe. Slovo records for up to about a tenth of a second more, so
-   the end of your last word is not lost. Cleanup runs immediately through OpenRouter, then
-   the cleanup answer is inserted into the focused field. With **Clean Up
+   the end of your last word is not lost. Cleanup runs immediately through OpenRouter, and
+   the cleanup answer is checked. A doubtful answer starts a new attempt, at most
+   twice, and the best one is inserted into the focused field. With **Clean Up
    Dictation** off (or no key saved), the raw transcript is inserted instead,
    near-instantly and with no cleanup request.
 4. If you held the key but only silence was captured, nothing is inserted and
    the menu-bar icon briefly shows the red failure glyph `Ⱁ`. With Sound Cues
    on you hear End at key-up, since recording did end, and then Error — no
    alert dialog or persistent notice.
-5. If cleanup itself fails (unavailable, refused, misconfigured, a
+5. If the first cleanup request of a dictation fails (unavailable, refused, misconfigured, a
    provider/network error, a reply that broke off or has nothing visible in it,
    or a request that runs past its time limit, which grows with the length of
    the text from 10 seconds to a minute), the raw transcript is inserted instead
-   and the menu-bar icon briefly shows the failure glyph `Ⱁ`. Raw mode is not a cleanup
+   and the menu-bar icon briefly shows the failure glyph `Ⱁ`. If a later attempt fails,
+   the best answer so far is inserted, with no glyph. Raw mode is not a cleanup
    failure — it inserts silently, with no failure glyph.
 
 To translate a dictation, use the **Translate Key** — ⌃ out of the box, and
@@ -268,8 +270,9 @@ Slovo has two different data paths:
   third-party asset, cached under Application Support. Transcription itself
   makes no network call.
 - Cleanup path: while cleanup is on, each dictation's transcript goes to
-  OpenRouter, which routes the request to the selected model id;
-  [docs/privacy.md](docs/privacy.md), "Data Paths", lists the rest of what Slovo
+  OpenRouter, which routes the request to the selected model id. The transcript and the
+  cleanup answer then go through OpenRouter to Jev, a model of TypeSafe, which checks
+  the answer; [docs/privacy.md](docs/privacy.md), "Data Paths", lists the rest of what Slovo
   sends. In raw mode, nothing is sent to OpenRouter, and
   the raw transcript is inserted once at key-up.
 

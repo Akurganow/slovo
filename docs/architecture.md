@@ -112,7 +112,8 @@ standalone WhisperKit package). What leaves the Mac is listed in
   token.
 - `Cleaner` rewrites the transcript into final prose. `CleanupRoute` is the one
   the app and the cleanup benchmark build: it reaches a model through the
-  `CleanupProvider` port ("Cleanup Mechanism"). When it throws, the orchestrator
+  `CleanupProvider` port ("Cleanup Mechanism"). The app builds it with a `CleanupCheck`,
+  the benchmark without one. It throws when the first attempt fails; the orchestrator then
   reports the failure and inserts the raw transcript. It hands a `CleanupError` to the
   observer the app wires, and logs any other error as unexpected.
 - `Injector` inserts the final text into the focused field with an atomic paste.
@@ -161,8 +162,8 @@ the copy, and a failed save or a successful removal drops it. The key-scope
 request (`/models/user`) is not tied to a dictation. `CleanupScopeReducer`
 decides when it is sent: every occasion but one goes through `fetchIfReady`,
 which needs cleanup effectively on, the pipeline started, the scope unknown and
-no fetch in flight. A cleanup call that fails with `CleanupError.modelUnavailable`
-(the adapter's mapping of HTTP status 404) starts a fetch directly, with cleanup
+no fetch in flight. A dictation whose first cleanup request fails with
+`CleanupError.modelUnavailable` (the adapter's mapping of HTTP status 404) starts a fetch directly, with cleanup
 on and the pipeline started. The reducer reads that case and no HTTP status. It
 keeps the old scope until the answer replaces it; a failed fetch resets the
 scope to unknown. The occasions are listed in [docs/privacy.md](privacy.md),
@@ -205,8 +206,37 @@ The files in the repository are the single source of truth for the examples,
 and `Lint/schemas/prompt-examples.xsd` fixes their format; no prompt text is
 assembled from string literals scattered in code.
 
-A translate hold reuses the same single cleanup request (it also translates into
-the configured target language) — there is no second pass.
+A translate hold reuses the cleanup request, which also translates into the
+configured target language.
+
+### The cleanup check
+
+`CleanupRoute.clean` compares every answer with the raw transcript when it was built with a
+`CleanupCheck`. The check gives a risk from 0 to 1. An answer is inserted at once when the
+check accepts it, when the check gave no result, or when no time was left to check it.
+After a doubtful answer the transcript is cleaned again, up to three attempts in all: the repeat sends the same
+system and user messages, the answer before it as an assistant message, and a user message that
+names what the check found (`CleanupPrompt.revision`). When no further attempt can follow, or a
+later attempt fails, the answer with the lowest risk is inserted, the earliest of equal ones.
+Nothing on screen says that cleanup was repeated or that the answer stayed doubtful. A failure of the first
+attempt is a cleanup failure; a later one is only logged.
+
+One clock covers all of it: it runs from the start of the first attempt to
+`CleanupDefaults.deadline(forTranscript:)`. Every attempt gets what is left, and a check gets
+what is left, 3 s at most.
+
+`JevCleanupCheck` sends one request to Jev through OpenRouter's Decisions API, and never
+repeats it. `CleanupCheckQuestions` is the one file that holds the model id, the questions, the
+thresholds and the text of the message. The risk of an answer is the highest
+risk of all its questions. A tag in the answer that the transcript does not hold is found by code
+and makes the risk 1. The questions,
+thresholds and message were measured together on `typesafe/jev-1.16-20261216`, with GPT-6 Luna
+and Claude Haiku 5.5 as the cleanup models, so a change to one of them needs a new measurement.
+
+`cleanup.checked` is the readable line of a checked cleanup, and `cleanup.checkFailure` that of
+a check without a result. What they hold is in [docs/privacy.md](privacy.md), "Logging".
+`CleanupRoute.cleanReportingCost`, which the benchmark calls, sends one attempt and no check, so
+the benchmark measures the model alone.
 
 ### The provider port
 
@@ -235,7 +265,7 @@ visible text broke off to `.incomplete`: its `finish_reason` is `error`, `length
 line is the error's `logToken`, except `undecodable` for a 200 reply it could read no
 text from, so the readable line tells an unreadable reply from a refusal.
 
-`CleanupPrompt` holds two texts. `systemText` is the instruction block, the same for
+`CleanupPrompt` holds two texts and, for a repeat, a `revision`. `systemText` is the instruction block, the same for
 every dictation of one style, mode and translation target. `userText` is the
 vocabulary block, the advisory block and the transcript in its tags, joined by blank
 lines; a block that does not exist is left out. The two per-dictation blocks stand
@@ -249,13 +279,15 @@ For Anthropic and OpenAI model ids, `OpenRouterProvider` sends `systemText` as o
 text part with the one-hour `cache_control` marker. Other models get the plain
 string. The constant `session_id` `slovo-cleanup` is OpenRouter's sticky-routing key.
 
-`CleanupDefaults.deadline(forTranscript:)` gives the deadline of a cleanup request: a
-base, plus a rate per UTF-8 byte of the raw transcript, up to a cap. The numbers stand
+`CleanupDefaults.deadline(forTranscript:)` gives the deadline of a cleanup with its
+repeats and checks: a base, plus a rate per UTF-8 byte of the raw transcript, up to a cap. The numbers stand
 beside the function, each with what it covers. `PromptBuilder` sets it on
-`CleanupPrompt.deadline` from the raw transcript alone, and each transport enforces it.
-`OpenRouterProvider` builds one ephemeral session per request with both timers set to it
-and invalidates the session when the request ends, so one cleanup request holds a
-dictation for at most that long.
+`CleanupPrompt.deadline` from the raw transcript alone, `CleanupRoute` lowers it for a repeat,
+and each transport enforces it.
+`OpenRouterTransport` sends the cleanup and the check requests: it sets the key and the app's
+headers, builds one ephemeral session per request with both timers set to the request's limit, and
+invalidates the session when the request ends. So the cleanup, with its repeats and checks, holds
+a dictation for at most that deadline.
 
 ### The provider tag
 

@@ -75,7 +75,8 @@ public extension Cleaner {
     }
 }
 
-/// Why a cleanup attempt gave no answer to insert. Every case falls back to the raw transcript.
+/// Why a cleanup attempt gave no answer to insert. On a first attempt every case falls back to the raw
+/// transcript. A repeat runs only after a checked answer, so its failure leaves the best of those to insert.
 public enum CleanupError: Error, Sendable {
     /// The provider cannot run yet: OpenRouter has no key.
     case missingKey

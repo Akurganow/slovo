@@ -10,7 +10,15 @@ public struct CleanupPrompt: Sendable, Equatable {
     /// joined by a blank line. A block that does not exist is left out.
     public let userText: String
     /// How long the request may take. The provider's transport enforces it.
-    public let deadline: TimeInterval
+    public internal(set) var deadline: TimeInterval
+    /// What a repeated cleanup adds to the first request; nil on a first attempt.
+    var revision: Revision?
+
+    /// The answer a check refused, and what it found in it.
+    struct Revision: Equatable {
+        let previousAnswer: String
+        let message: String
+    }
 
     public init(model: String, systemText: String, userText: String, deadline: TimeInterval) {
         self.model = model
@@ -464,11 +472,14 @@ public struct PromptBuilder: Sendable {
     ])
 }
 
-private extension Term {
+extension Term {
+    /// The term as the prompt and the cleanup check name it; empty when the row carries no usable term.
     var trimmedTerm: String {
         term.trimmingCharacters(in: .whitespacesAndNewlines)
     }
+}
 
+private extension Term {
     /// The recorded expansion travels with the term so the model can recognize the
     /// full form behind an abbreviation it would otherwise not connect to a
     /// mis-recognized rendering. Empty when the row carries no usable term, so the

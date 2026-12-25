@@ -4,9 +4,9 @@ name: Cleanup Benchmark
 # style, and keeps each style's result as that style's baseline: when every style
 # passes, one commit to `main` holds the changed baselines. When a style degrades
 # or has a stale or missing baseline, one pull request holds them. It runs after
-# a Release run that published a release which changed a file that can change a
-# cleanup answer, and on a manual dispatch on `main`. docs/release-ci.md,
-# "Cleanup benchmark", has the rest.
+# a Release run that published a release which changed a file that can change the
+# answer of a first cleanup attempt, and on a manual dispatch on `main`.
+# docs/release-ci.md, "Cleanup benchmark", has the rest.
 #
 # A workflow of its own, not a job of release.yml: the Release run stays as it is,
 # so the post-release run can neither delay a release nor turn it red. A `workflow_run`
@@ -60,8 +60,9 @@ jobs:
           # 801373e, src/webhooks/data/fpt/workflow_run.child-params.json).
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-        # The paths below are the one list of files that can change a cleanup
-        # answer. Other files point here.
+        # The paths below are the one list of files that can change the answer of a
+        # first cleanup attempt, which is what the benchmark measures. Other files
+        # point here.
         run: |
           set -euo pipefail
           emit() {
