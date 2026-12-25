@@ -33,7 +33,7 @@ public final class WhisperKitEngine: ModelLoading, SpeechStreamingSessionCreatin
     /// missing or whose upstream version changed; a file damaged in place is kept while
     /// the commit or etag stored for it at download still matches the server's
     /// (`Sources/ArgmaxCore/External/Hub/HubApi.swift:469-526`). Both citations are
-    /// source of argmax-oss-swift 1.1.1 at `1bbc57cb`.
+    /// source of argmax-oss-swift 1.2.0 at `a2e6e622`.
     ///
     /// Logged HERE rather than at the transcriber's single flight: this is the one
     /// place a model is really constructed (and, on a cold cache, downloaded), so a
@@ -115,8 +115,8 @@ public final class WhisperKitEngine: ModelLoading, SpeechStreamingSessionCreatin
     }
 
     /// The folder WhisperKit's download writes `model` into under `base`: the repository
-    /// folder plus the variant folder. Each citation is a source file of argmax-oss-swift 1.1.1
-    /// at `1bbc57cb7fe6410248a685b1c5a3c6d56adc2ed4` (`Package.resolved`) unless marked.
+    /// folder plus the variant folder. Each citation is a source file of argmax-oss-swift 1.2.0
+    /// at `a2e6e622cb6d26dda8df9f3182bd72575432e655` (`Package.resolved`) unless marked.
     /// - The default repository is the literal `argmaxinc/whisperkit-coreml`
     ///   (`Sources/WhisperKit/Core/WhisperKit.swift:327`).
     /// - The repository folder is `<base>/models/<repository id>`

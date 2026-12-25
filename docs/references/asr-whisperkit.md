@@ -81,7 +81,7 @@ public init(model: String? = nil,
             modelFolder: String? = nil,
             tokenizerFolder: URL? = nil,
             computeOptions: ModelComputeOptions? = nil,
-            audioInputConfig: AudioInputConfig? = nil,
+            audioInputConfig: AudioInputOptions? = nil,
             audioProcessor: (any AudioProcessing)? = nil,
             featureExtractor: (any FeatureExtracting)? = nil,
             audioEncoder: (any AudioEncoding)? = nil,
@@ -126,6 +126,7 @@ File-path variant (handy for tests / debugging):
 ```swift
 open func transcribe(
     audioPath: String,
+    audioInputOptions: AudioInputOptions? = nil,
     decodeOptions: DecodingOptions? = nil,
     callback: TranscriptionCallback? = nil
 ) async throws -> [TranscriptionResult]
@@ -213,11 +214,12 @@ let stream = AudioStreamTranscriber(
 try await stream.startStreamTranscription()
 ```
 
-`ModelComputeOptions` public init (verbatim from `Models.swift`):
+`ModelComputeOptions` public init (verbatim from `Models.swift`, `v1.2.0`, commit
+`a2e6e622`):
 
 ```swift
 public init(
-    melCompute: MLComputeUnits = .cpuAndGPU,
+    melCompute: MLComputeUnits = .cpuOnly,
     audioEncoderCompute: MLComputeUnits? = nil,
     textDecoderCompute: MLComputeUnits = .cpuAndNeuralEngine
 )
@@ -275,17 +277,17 @@ featureExtractor, segmentSeeker, textDecoder, tokenizer, audioProcessor) plus
 lock-protected `AudioProcessing` bridge so its hardened `AVAudioEngineRecorder`
 remains the only microphone owner. The callback tracks confirmed segments and
 the changeable tail. At key-up, Slovo stops the native loop, cancels its task and
-decodes only audio after the last confirmed segment. A recording of one second
-or less opens no decode window in the pinned WhisperKit, so nothing is decoded
-(source code, `TranscribeTask.swift`, the `windowClipTime` bound of the decoder
-loop, and `Configurations.swift`, its default of one second, `v1.1.1`, commit
-`1bbc57cb`).
+decodes only audio after the last confirmed segment. WhisperKit decodes that audio
+however short it is: `windowClipTime`, one second by default, skips only a
+remainder that an earlier window covered (source code, `TranscribeTask.swift`, the
+bound of the decoder loop, and `Configurations.swift`, `v1.2.0`, commit
+`a2e6e622`).
 
 The cancel interrupts the pass in flight at its next model call. WhisperKit
 checks for cancellation before the mel, the encoder and every decoder step, and
 `AudioStreamTranscriber.transcribeCurrentBuffer` writes the confirmed and
-unconfirmed segments only after its decode returns (source code, `v1.1.1`,
-commit `1bbc57cb`). An interrupted pass therefore leaves the state of the last
+unconfirmed segments only after its decode returns (source code, `v1.2.0`,
+commit `a2e6e622`). An interrupted pass therefore leaves the state of the last
 completed pass, and Slovo takes no text from it. Re-check both facts when the
 pinned version moves.
 
@@ -300,15 +302,15 @@ actual recorded duration. Missing or inconsistent timestamps, a credible word,
 a word that touches recorded audio, or any transcript disagreement keeps the
 final decode.
 
-WhisperKit does not yet populate `noSpeechProb` (source code,
-`TextDecoder.swift`, `let noSpeechProb: Float = 0`, `v1.1.1`, commit
-`1bbc57cb`); upstream tracks that work in
-[issue #27](https://github.com/argmaxinc/argmax-oss-swift/issues/27).
-Its `noSpeechThreshold` therefore cannot yet reject silence inside the decoder.
-Slovo does not fork or replace that mechanism: it only validates an impossible
-terminal suffix after the final decode. When upstream
-no-speech detection is implemented, it remains enabled and can prevent the
-suffix before Slovo's guard is needed.
+WhisperKit drops a window as silent when its `noSpeechProb` is above
+`noSpeechThreshold` and its average log probability is not above
+`logProbThreshold`. While `noSpeechThreshold` is set, it also drops text that starts
+with an improbable token and attends mostly to the same audio as the token before
+it (source code, `SegmentSeeker.swift` and `TextDecoder.swift`, `v1.2.0`, commit
+`a2e6e622`). Slovo keeps the default thresholds and does not fork or replace these
+rules. Each drops all the text of a window, so a suffix that shares a window with
+real words is left to Slovo's guard, which only validates an impossible terminal
+suffix after the final decode.
 
 ## slovo gotchas
 
@@ -329,8 +331,8 @@ suffix before Slovo's guard is needed.
   `.mlmodelc` and pass `modelFolder` + `download: false`.
 - **Compute units:** ANE (`.cpuAndNeuralEngine`) gives the best perf/Watt on
   Apple Silicon; default text-decoder compute is already
-  `.cpuAndNeuralEngine`, mel default is `.cpuAndGPU`. Pin via
-  `ModelComputeOptions` if you need determinism across machines.
+  `.cpuAndNeuralEngine`, mel default is `.cpuOnly` (source code, `Models.swift`,
+  `v1.2.0`). Pin via `ModelComputeOptions` if you need determinism across machines.
 - **Multilingual required for Russian:** pick a `large-v3*` (multilingual)
   model; `*.en` variants cannot do `language: "ru"`.
 - **Result is `[TranscriptionResult]`, text is mutable+locked:** join over the

@@ -323,9 +323,9 @@ actor WhisperKitLiveSession: SpeechStreamingSession {
         let plan = WhisperKitTailFinalization.plan(
             totalSampleCount: samples.count,
             tailSampleCount: tailSpan.sampleCount,
-            // Mirrors TranscribeTask's window-loop bound: a tail at or below
-            // windowClipTime opens zero decode windows, so its empty decode is
-            // structural, not a verdict that nothing was spoken.
+            // Up to this length the live text stands in for an empty decode.
+            // WhisperKit 1.2.0 decodes a tail this short too
+            // (docs/references/asr-whisperkit.md).
             minimumDecodableTailSampleCount: Int(decodingOptions.windowClipTime * Float(WhisperKit.sampleRate)),
             relativeEnergy: streamInput.relativeEnergy,
             state: streamState
@@ -426,7 +426,7 @@ actor WhisperKitLiveSession: SpeechStreamingSession {
     private func stopStream() async throws {
         await streamTranscriber.stopStreamTranscription()
         // Cuts the wait to the model call in flight. An interrupted pass writes no
-        // segments (WhisperKit 1.1.1 source, docs/references/asr-whisperkit.md), so
+        // segments (WhisperKit 1.2.0 source, docs/references/asr-whisperkit.md), so
         // `finish()` reads the state the last completed pass left.
         streamTask?.cancel()
         // Latency mark: how long key-up waits for the interrupted streaming-decode
