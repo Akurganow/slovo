@@ -70,7 +70,7 @@ let pipe = try await WhisperKit(config)
 resolves the model, optionally downloads, prewarms, and loads).
 
 `WhisperKitConfig` public init (verbatim from
-`Sources/WhisperKit/Core/Configurations.swift`):
+`Sources/WhisperKit/Core/Configurations.swift`, `v1.2.0`):
 
 ```swift
 public init(model: String? = nil,
@@ -110,7 +110,7 @@ Knobs slovo will care about:
 
 ### Transcribe (Float array — slovo's path)
 
-Verbatim from `Sources/WhisperKit/Core/WhisperKit.swift`:
+Verbatim from `Sources/WhisperKit/Core/WhisperKit.swift`, `v1.2.0`:
 
 ```swift
 open func transcribe(
@@ -121,7 +121,7 @@ open func transcribe(
 ) async throws -> [TranscriptionResult]
 ```
 
-File-path variant (handy for tests / debugging):
+File-path variant (same file and version; handy for tests / debugging):
 
 ```swift
 open func transcribe(
@@ -136,7 +136,8 @@ Both return **`[TranscriptionResult]`** (one element per audio clip / chunk).
 
 ### Result type
 
-`TranscriptionResult` is a reference type. Public properties (verbatim):
+`TranscriptionResult` is a reference type. Public properties (verbatim from
+`Models.swift`, `v1.2.0`):
 
 ```swift
 @TranscriptionPropertyLock public var text: String
@@ -153,7 +154,7 @@ already-confirmed segments. `TranscriptionSegment` carries per-segment
 
 ### Language & task (`DecodingOptions`)
 
-Verbatim public init from `Configurations.swift` (selected fields):
+Verbatim public init from `Configurations.swift`, `v1.2.0` (selected fields):
 
 ```swift
 public init(
