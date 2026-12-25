@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.44.4] - 2026-12-25
+
+### Fixed
+
+- Update dependency argmaxinc/argmax-oss-swift to from: "1.2.0" (#301)
+
 ## [0.44.3] - 2026-12-22
 
 ### Fixed
