@@ -23,6 +23,13 @@ extension AppDelegate {
         updaterCoordinator?.installDownloadedUpdateAndRelaunch()
     }
 
+    /// The user-initiated Install…: opens Sparkle's own window for an update that
+    /// cannot install silently.
+    @objc
+    func openUpdateInstaller() {
+        updaterCoordinator?.openInstaller()
+    }
+
     /// The manual "Check for Updates…" action from the idle update row → the
     /// coordinator's silent background check (never the alert-showing user-driver check).
     @objc
@@ -45,6 +52,9 @@ extension AppDelegate {
         case .restart:
             item.target = self
             item.action = #selector(restartToInstallUpdate)
+        case .openInstaller:
+            item.target = self
+            item.action = #selector(openUpdateInstaller)
         }
         item.apply(row, highlighted: false)
     }

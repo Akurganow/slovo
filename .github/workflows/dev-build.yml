@@ -75,10 +75,14 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
-          # Run-scoped dev stamp so the artifact never masquerades as a release
-          # (same idiom as release.yml's trunk-verification `-ci.N` stamp).
+          # The marketing version is run-scoped, so the artifact never masquerades as
+          # a release (same idiom as release.yml's trunk-verification `-ci.N` stamp).
+          # The build number stays the committed one, the last release's. Sparkle
+          # offers a release with a higher number (source code, `SUAppcastDriver.m`,
+          # `isItemNewer:`, Sparkle 2.10.1), and it would replace the dev build.
           current="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)"
-          Scripts/stamp-app-version.sh "${current}-dev.${RUN_NUMBER}" "$RUN_NUMBER"
+          build_number="$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" Resources/Info.plist)"
+          Scripts/stamp-app-version.sh "${current}-dev.${RUN_NUMBER}" "$build_number"
           echo "version=${current}-dev.${RUN_NUMBER}" >> "$GITHUB_OUTPUT"
       - name: Toolchain
         id: toolchain

@@ -2,9 +2,10 @@
 public enum ModelGate: Equatable, Sendable {
     /// Onboarding, or no composition yet: no gate task exists.
     case notGated
-    /// The speech model is not resident, and key presses are refused.
+    /// The speech model is still loading, or macOS has not answered the request for
+    /// its audio component list. Key presses are refused.
     case loading
-    /// The speech model is resident and dictation is accepted.
+    /// The speech model is loaded and that request has returned. Dictation is accepted.
     case open
 }
 

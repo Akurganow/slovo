@@ -5,6 +5,90 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.44.3] - 2026-12-22
+
+### Fixed
+
+- Keep Slovo running when an app reports an impossible caret position (#323)
+
+## [0.44.2] - 2026-12-22
+
+### Fixed
+
+- Do not show a recording while macOS keeps the microphone from opening (#321)
+
+## [0.44.1] - 2026-12-22
+
+### Fixed
+
+- Show in the menu, the icon and Settings only what is true now (#320)
+
+## [0.44.0] - 2026-12-22
+
+### Added
+
+- Remove the experimental vocabulary bias (#318)
+
+## [0.43.9] - 2026-12-22
+
+### Fixed
+
+- Offer a new check when a downloaded update fails to install (#317)
+
+## [0.43.8] - 2026-12-22
+
+### Fixed
+
+- Keep dictated text off the clipboard of your other devices (#314)
+
+## [0.43.7] - 2026-12-22
+
+### Fixed
+
+- Handle a failed cleanup in one place and drop unused cleanup settings code (#315)
+
+## [0.43.6] - 2026-12-22
+
+### Fixed
+
+- Let an update that needs an administrator be installed from the menu (#306)
+
+## [0.43.5] - 2026-12-22
+
+### Fixed
+
+- Keep the keyboard working when Accessibility is switched off for Slovo (#312)
+
+## [0.43.4] - 2026-12-22
+
+### Fixed
+
+- Insert the dictated text on Dvorak and Turkish F keyboards (#309)
+
+## [0.43.3] - 2026-12-22
+
+### Fixed
+
+- Insert the spoken text when the cleanup answer broke off (#307)
+
+## [0.43.2] - 2026-12-22
+
+### Fixed
+
+- Keep the last tenth of a second of a dictation (#308)
+
+## [0.43.1] - 2026-12-21
+
+### Fixed
+
+- Finish a manual update check when automatic updates are off (#305)
+
+## [0.43.0] - 2026-12-19
+
+### Added
+
+- Name the Accessibility permission keyboard control and offer it beside its denial (#296)
+
 ## [0.42.3] - 2026-12-19
 
 ### Fixed

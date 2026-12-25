@@ -15,10 +15,9 @@ everything Slovo sends off the Mac.
 | Key-scope request: `GET /api/v1/models/user`, carrying the API key and no dictated content | — | Sent to OpenRouter on each occasion listed under Cloud Cleanup |
 | Cleanup answer | Local process memory and target app field | Not logged |
 | OpenRouter API key | macOS Keychain | Only as the authorization header of the cleanup and key-scope requests |
-| Vocabulary miss events (the folded vocabulary term and the time, for each term a plain cleanup corrected; no transcript content) | Local SQLCipher-encrypted SQLite database | Never sent or logged; events older than 90 days are ignored, and deleted when the next event is written |
 | App settings (push-to-talk and translate keys, recognition language, cleanup model id, writing style, translation target, the chosen microphone's name and identifier, switches) | `UserDefaults` | Not sent, except the values the cleanup request names |
 | Update check and download | — | The GitHub update feed, hourly while **Automatically Install Updates** is on and at each **Check for Updates…** click; the release archive when the feed names a newer release — see Automatic Updates |
-| Clipboard snapshot | Local pasteboard restore path | Never sent |
+| Clipboard snapshot; the dictated text on the clipboard until the snapshot is put back | Local pasteboard restore path | Slovo sends neither. The dictated text is marked for this Mac only, so Universal Clipboard does not offer it to your other devices (Apple documentation, [`currentHostOnly`](https://developer.apple.com/documentation/appkit/nspasteboard/contentsoptions/currenthostonly); no published revision). Text dictated into iPhone Mirroring is not marked, because Universal Clipboard may carry it to the iPhone, so macOS can offer it to all of them. What you had copied is put back without that mark, so macOS can offer it to your other devices like any copy, even if the app it came from had kept it to this Mac |
 
 ## Keychain
 
@@ -37,9 +36,9 @@ frequently changing bundle identities can cause repeated prompts.
 ## Local Database Encryption
 
 The personalization database (`~/Library/Application Support/slovo/slovo.db`) is
-encrypted at rest with SQLCipher. It holds hand-entered vocabulary terms and
-vocabulary-miss events today; the provisioned `corrections` table would carry
-fragments of dictated text, and encryption landed before that table went live.
+encrypted at rest with SQLCipher. It holds hand-entered vocabulary terms today;
+the provisioned `corrections` table would carry fragments of dictated text, and
+encryption landed before that table went live.
 
 The key is stored nowhere. Slovo derives it on demand — at every database
 connection setup — from this Mac's hardware identifier (the IOKit
@@ -144,8 +143,9 @@ The tokenizer, read from disk when cached and requested again when the file is m
 ## Permissions
 
 First-run setup tracks only the blockers proven by the current runtime:
-Microphone and Accessibility. Input Monitoring is requested only as a targeted
-hotkey recovery path if the global event tap cannot start.
+Microphone and keyboard control (the Accessibility permission). Input
+Monitoring is requested only as a targeted hotkey recovery path if the global
+event tap cannot start.
 
 ## Logging
 
@@ -166,8 +166,7 @@ token. It also carries five numbers about each dictation: the transcript's
 length in characters, how many captured audio chunks recognition accepted and
 how many it refused, the captured audio's sample count, and how far into the
 recording, in seconds, recognition had confirmed text at key-up. The key-up
-decode adds two fixed tokens: its plan, one of four names, and a 0 or 1 flag for
-a retry without vocabulary bias. Five cue lines carry the
+decode adds one fixed token: its plan, one of three names. Five cue lines carry the
 cue's name (one of three), and two of them also its elapsed milliseconds. They
 carry dictation timing and no user text. A cleanup failure adds its kind and, for a
 provider failure, the provider's HTTP status. A failed mute of system output adds the name of its
@@ -179,7 +178,8 @@ settings damaged or in conflict logs how many it found, never their names or
 values; stored settings that are not a JSON object log one fixed line saying the
 defaults were used. A disable of the key tap by macOS logs one of two fixed lines,
 for a timeout or for user input, with a true or false flag saying whether an open
-key hold was released. A failed updater start or an aborted update check logs one
+key hold was released. Enabling the tap again and removing it log one fixed line each.
+A failed updater start or an aborted update check logs one
 fixed line with the updater's integer error code; a check that found no update
 logs nothing. Error text is logged privately; transcripts, cleanup answers
 and keys never reach the log.

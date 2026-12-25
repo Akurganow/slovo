@@ -19,23 +19,3 @@ public struct CleanupReply: Equatable, Sendable {
         self.costUSD = costUSD
     }
 }
-
-/// Every cleanup adapter of this build, one per provider tag. Built once per
-/// composition, so an adapter may hold a connection.
-public struct CleanupProviders: Sendable {
-    private let openRouter: any CleanupProvider
-
-    public init(openRouterKeys: any OpenRouterKeyProvider) {
-        self.init(openRouter: OpenRouterProvider(keyProvider: openRouterKeys))
-    }
-
-    init(openRouter: any CleanupProvider) {
-        self.openRouter = openRouter
-    }
-
-    func provider(for id: CleanupProviderID) -> any CleanupProvider {
-        switch id {
-        case .openRouter: openRouter
-        }
-    }
-}

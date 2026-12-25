@@ -30,7 +30,7 @@ struct GeneralSettingsPane: View {
                     get: { launchAtLogin },
                     set: { newValue in
                         actions.setLaunchAtLogin(newValue)
-                        launchAtLogin = actions.launchAtLoginEnabled()
+                        readLaunchAtLogin()
                     }
                 ))
             }
@@ -40,11 +40,19 @@ struct GeneralSettingsPane: View {
         }
         .formStyle(.grouped)
         .frame(width: 420)
-        .onAppear {
-            // The login item can be toggled off outside the app (System Settings),
-            // so re-read the live state rather than trust the cached value.
-            launchAtLogin = actions.launchAtLoginEnabled()
+        // The login item can be toggled off outside the app (System Settings), so the
+        // live state is re-read: on a pane switch, and when a window becomes key, which
+        // covers a return from System Settings and a window reopened on the same pane.
+        // The Settings package does not show that pane anew
+        // (`SettingsTabViewController.activateTab(index:animated:)`, Settings 3.1.2).
+        .onAppear(perform: readLaunchAtLogin)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            readLaunchAtLogin()
         }
+    }
+
+    private func readLaunchAtLogin() {
+        launchAtLogin = actions.launchAtLoginEnabled()
     }
 
     private var dictationSettings: some View {
@@ -69,10 +77,9 @@ struct GeneralSettingsPane: View {
                 Text("Recognition Language")
                 Text("Auto handles mixed speech best.")
             }
-            vocabularyBiasRow
             microphoneRow
             // Shows the stored preference even while disabled: availability never
-            // rewrites it. The hint is the label's second Text, as in vocabularyBiasRow.
+            // rewrites it. The hint is the label's second Text, as in additionalKeyRow.
             Toggle(isOn: store.binding(\.mutesSystemAudioWhileDictating)) {
                 Text("Mute Audio While Dictating")
                 if let hint = store.state.outputMuteAvailability.unavailableHint {
@@ -106,18 +113,6 @@ struct GeneralSettingsPane: View {
             if let line = store.state.inputDeviceChoice.fallbackLine {
                 Text(line)
             }
-        }
-    }
-
-    /// The experimental switch that also biases speech recognition toward the top
-    /// vocabulary terms. Its caption warns about the experiment itself rather than
-    /// explaining the mechanism — the Vocabulary pane is where the terms are
-    /// described. The caption is the label's SECOND Text (the documented
-    /// title-and-subtitle builder), as on `additionalKeyRow`.
-    private var vocabularyBiasRow: some View {
-        Toggle(isOn: store.binding(\.usesVocabularyBias)) {
-            Text("Vocabulary Bias (Experimental)")
-            Text("Experimental features may misbehave — use with care.")
         }
     }
 

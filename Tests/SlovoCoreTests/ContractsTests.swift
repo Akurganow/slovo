@@ -17,19 +17,17 @@ struct ContractsTests {
     // MARK: - Exact value-type memberwise inits + property access
 
     /// Stated sensitivity: drop/rename a stored property or change an init label
-    /// (e.g. `Term(term:expansion:lang:weight:)` → `Term(word:…)`) → this body
-    /// stops compiling → RED; `Term.init` stores `.auto` for `lang` → RED.
+    /// (e.g. `Term(term:expansion:weight:)` → `Term(word:…)`) → this body
+    /// stops compiling → RED.
     @Test
     func valueTypesHaveExactSpecShapes() {
-        let term = Term(term: "ExampleCorp", expansion: "corp", lang: .en, weight: 5)
+        let term = Term(term: "ExampleCorp", expansion: "corp", weight: 5)
         #expect(term.term == "ExampleCorp")
         #expect(term.expansion == "corp")
         #expect(term.weight == 5)
-        #expect(term.lang == .en)
         // `expansion` is OPTIONAL — nil must be constructible.
-        let noExpansion = Term(term: "slovo", expansion: nil, lang: .auto, weight: 1)
+        let noExpansion = Term(term: "slovo", expansion: nil, weight: 1)
         #expect(noExpansion.expansion == nil)
-        #expect(noExpansion.lang == .auto)
 
         // CleanupConfig: `writingStyle` is assignable (`var`).
         var config = CleanupConfig(writingStyle: .formal)
@@ -84,6 +82,7 @@ struct ContractsTests {
             .modelUnavailable,
             .refused,
             .noText,
+            .incomplete,
         ]
         let i: [InjectionError] = [.accessibilityDenied, .secureInputActive, .pasteFailed]
         for e in t {
@@ -94,7 +93,7 @@ struct ContractsTests {
         for e in c {
             switch e {
             case .missingKey, .timedOut, .offline, .tls, .transport, .badResponse,
-                 .rateLimited, .modelUnavailable, .refused, .noText: break
+                 .rateLimited, .modelUnavailable, .refused, .noText, .incomplete: break
             }
         }
         for e in i {

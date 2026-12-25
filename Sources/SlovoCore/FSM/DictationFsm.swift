@@ -36,9 +36,10 @@ public enum FsmLogEvent: Equatable, Sendable {
 }
 
 /// User-facing status notices surfaced during the pipeline. Each notice names
-/// the actual stage so the surface stays truthful.
+/// the actual stage so the surface stays truthful. Every notice is a failure: it
+/// flashes the one red glyph and queues one Error cue, so two failures in one
+/// dictation queue two.
 public enum StatusMessage: Equatable, Sendable {
-    case preparingSpeechModel
     case cleanupUnavailableInsertedAsSpoken
     case accessibilityDenied
     case transcriptionFailed
@@ -46,16 +47,18 @@ public enum StatusMessage: Equatable, Sendable {
     case injectionFailed
     case microphoneUnavailable
     /// A held key produced only silence. Surfaced as a brief glyph-only flash, never
-    /// a lingering notice (see `isNoSpeechNotice`).
+    /// a lingering notice.
     case noSpeechDetected
     /// Muting system output failed; the hold records on.
     case outputMuteFailed
     /// Restoring system output failed; output may stay muted.
     case outputRestoreFailed
 
+    /// The status line keeps this notice until the next dictation starts or another
+    /// persistent notice replaces it.
     public var isPersistentNotice: Bool {
         switch self {
-        case .preparingSpeechModel, .cleanupUnavailableInsertedAsSpoken, .noSpeechDetected:
+        case .cleanupUnavailableInsertedAsSpoken, .noSpeechDetected:
             return false
         case .accessibilityDenied,
              .transcriptionFailed,
@@ -69,52 +72,20 @@ public enum StatusMessage: Equatable, Sendable {
     }
 
     /// The glyph stays on this notice until the dictation settles. A failed mute or
-    /// restore leaves the dictation running, so its flash gives the glyph back.
+    /// restore leaves the dictation running, so its flash gives the glyph back. An
+    /// empty result is its flash alone.
     public var holdsGlyph: Bool {
         switch self {
-        case .outputMuteFailed, .outputRestoreFailed:
-            return false
-        case .preparingSpeechModel,
-             .cleanupUnavailableInsertedAsSpoken,
-             .noSpeechDetected,
-             .accessibilityDenied,
-             .transcriptionFailed,
-             .secureFieldActive,
-             .injectionFailed,
-             .microphoneUnavailable:
-            return isPersistentNotice || isSadToFailNotice
-        }
-    }
-
-    public var isSadToFailNotice: Bool {
-        self == .cleanupUnavailableInsertedAsSpoken
-    }
-
-    /// Every dictation failure shares one red glyph and queues one Error cue — two
-    /// distinct failures in one dictation therefore queue two. Model preparation is
-    /// progress, not failure.
-    public var isFailureNotice: Bool {
-        switch self {
-        case .preparingSpeechModel:
+        case .outputMuteFailed, .outputRestoreFailed, .noSpeechDetected:
             return false
         case .cleanupUnavailableInsertedAsSpoken,
              .accessibilityDenied,
              .transcriptionFailed,
              .secureFieldActive,
              .injectionFailed,
-             .microphoneUnavailable,
-             .noSpeechDetected,
-             .outputMuteFailed,
-             .outputRestoreFailed:
+             .microphoneUnavailable:
             return true
         }
-    }
-
-    /// The empty-result surface: a held key produced only silence. A brief glyph-only
-    /// notice — no status-line text, no persistence — so a silent hold flashes the red
-    /// glyph without leaving a lingering notice (spec: Empty result, "do not distract").
-    public var isNoSpeechNotice: Bool {
-        self == .noSpeechDetected
     }
 
     /// The case name, for the diagnostic log. Every case of this enum is a fixed
@@ -195,8 +166,8 @@ public enum DictationFsm {
         case (.idle, .startCueFinished), (.processing, .startCueFinished):
             return (state, [])
 
-        // End lands with the glyph change, and after the restore: queued into muted
-        // output it would not be heard.
+        // End follows the last buffer, and the restore: queued into muted output it
+        // would not be heard.
         case (.recording, .stopRequested):
             return (.processing, [.endCaptureAndFinalizeTranscript, .restoreSystemOutput, .enqueueCue(.end)])
 

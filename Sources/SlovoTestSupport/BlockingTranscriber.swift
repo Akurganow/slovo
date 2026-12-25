@@ -36,7 +36,7 @@ public actor BlockingTranscriber: Transcriber {
         releaseContinuation = nil
     }
 
-    public func begin(biasTerms: [Term], language: Language) async throws {}
+    public func begin(language: Language) async throws {}
 
     public func feed(_ chunk: AudioChunk) async throws {}
 

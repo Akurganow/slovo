@@ -18,7 +18,7 @@ struct VocabularyManagementTests {
     /// list-all returns every stored row, so the Settings table can never silently
     /// hide terms the user added.
     /// Stated sensitivity: add any `.limit(n)` with n < 60 to `allVocabulary()`'s
-    /// query → fewer than 60 rows come back → RED. The seed is 60 rows rather than 3
+    /// query → fewer than 61 rows come back → RED. The seed is 61 rows rather than 3
     /// so that a plausible round-number cap (10, 25, 50) reddens too; a 3-row seed
     /// would let every such cap survive.
     @Test
@@ -28,22 +28,25 @@ struct VocabularyManagementTests {
 
         let seeded = (1...60).map { index in
             VocabularyRecord(term: "term-\(index)", category: "tech", weight: 1)
-        }
+        } + [VocabularyRecord(term: "zulu", category: "tech", weight: 2)]
         try source.addVocabulary(seeded)
 
         let terms = try source.allVocabulary().map(\.term)
-        #expect(terms.count == 60,
-                "allVocabulary must return every stored row (60), not a capped subset; got \(terms.count)")
+        #expect(terms.count == 61,
+                "allVocabulary must return every stored row (61), not a capped subset; got \(terms.count)")
         #expect(Set(terms) == Set(seeded.map(\.term)),
                 "allVocabulary must return exactly the stored terms")
-        // Every row shares weight 1, so the term tie-break alone decides the order the
+        // The heavier row leads although it was added last and sorts last as a term.
+        // Stated sensitivity: drop `Column("weight").desc` from `allVocabulary()`'s ORDER BY
+        // → "zulu" comes last → RED.
+        // The other rows share weight 1, so the term tie-break alone decides the order the
         // Settings table renders. Lexicographic, not numeric: "term-10" precedes "term-2".
         // Stated sensitivity: drop `Column("term").asc` from `allVocabulary()`'s ORDER BY
         // → the equal-weight rows come back in an unspecified order, here
         // ["term-9", "term-8", "term-7"] → RED. Which order SQLite picks is a query-plan
         // detail and differs between fixtures, so the pin is on the term order alone.
-        #expect(Array(terms.prefix(3)) == ["term-1", "term-10", "term-11"],
-                "equal-weight rows must render in term order; got \(Array(terms.prefix(3)))")
+        #expect(Array(terms.prefix(4)) == ["zulu", "term-1", "term-10", "term-11"],
+                "rows must render by weight, then in term order; got \(Array(terms.prefix(4)))")
     }
 
     /// remove-by-id deletes exactly the identified row and leaves the rest.

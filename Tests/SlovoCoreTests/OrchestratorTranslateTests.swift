@@ -4,8 +4,7 @@ import Synchronization
 @testable import SlovoCore
 import SlovoTestSupport
 
-// Translate mode threaded through the REAL running composition
-// (`PipelineFactory.makeOrchestrator` + `Orchestrator`) over the seam fakes. The
+// Translate mode threaded through the REAL `Orchestrator` over the seam fakes. The
 // hotkey-layer latch decides the mode; here it arrives as `.stopRequested(mode)` and
 // must reach the cleanup step's `CleanupConfig`, per session, without a new failure
 // path.
@@ -43,7 +42,7 @@ struct OrchestratorTranslateTests {
     @Test
     func translateModeReachesCleanupAndResetsPerSession() async {
         let cleaner = FakeCleaner(outcome: .success("HI"))
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.deps(cleaner: cleaner, injector: FakeInjector(outcome: .success))
         )
 
@@ -64,7 +63,7 @@ struct OrchestratorTranslateTests {
     @Test
     func translateModeCarriesTheConfiguredTargetLanguageToTheCleaner() async {
         let cleaner = FakeCleaner(outcome: .success("HI"))
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.deps(
                 cleaner: cleaner,
                 injector: FakeInjector(outcome: .success),
@@ -81,9 +80,8 @@ struct OrchestratorTranslateTests {
     }
 
     /// A failing cleaner in TRANSLATE mode must degrade exactly like plain mode: the
-    /// RAW transcript is inserted and the existing sad-to-fail status is surfaced —
+    /// RAW transcript is inserted and the existing "Inserted as Spoken" notice is surfaced —
     /// no new status, no swallowed failure, no empty insertion.
-    /// Green now (`FallbackCleaner` returns the raw transcript regardless of the mode).
     /// Stated sensitivity: if the translate path swallowed the cleanup failure or
     /// inserted nothing → the raw-injection assert reddens; if it emitted a different
     /// status → the status assert reddens.
@@ -92,7 +90,7 @@ struct OrchestratorTranslateTests {
         let reported = Mutex<[StatusMessage]>([])
         let cleaner = FakeCleaner(outcome: .failure(.transport))
         let injector = FakeInjector(outcome: .success)
-        let orchestrator = PipelineFactory.makeOrchestrator(
+        let orchestrator = Orchestrator(
             dependencies: Self.deps(
                 cleaner: cleaner,
                 injector: injector,
@@ -105,6 +103,6 @@ struct OrchestratorTranslateTests {
         #expect(injector.calls.last == "hi",
                 "a failing cleaner in translate mode must still degrade to the RAW transcript; got \(String(describing: injector.calls.last))")
         #expect(reported.withLock { $0 }.contains(.cleanupUnavailableInsertedAsSpoken),
-                "the existing sad-to-fail status must surface in translate mode; got \(reported.withLock { $0 })")
+                "the existing Inserted as Spoken notice must surface in translate mode; got \(reported.withLock { $0 })")
     }
 }

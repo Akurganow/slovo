@@ -47,13 +47,14 @@ struct DictationMenuRowTests {
             $0.config.openRouterModel = "anthropic/claude-haiku-5.5"
             $0.config.translationTargetLanguage = Language(rawValue: "ru")
         }
-        let built = shell.buildMenu(statusLine: "Hold fn to talk")
+        let built = shell.buildMenu()
         let menu = built.menu
 
         // Separators have no title. The update row is told apart by identity.
         let titles = menu.items.map { $0 === shell.app.updateMenuItem ? "<update row>" : $0.title }
         #expect(titles == [
-            "Hold fn to talk", DictationMenu.fnConflictRemedy, "Add ⌃ to translate", "<update row>",
+            "Hold fn to talk", "Request Keyboard Control Access", DictationMenu.fnConflictRemedy,
+            "Add ⌃ to translate", "<update row>",
             "",
             "Clean Up Dictation", "Cleanup Model: Claude Haiku 5.5", "Translate to: Russian",
             "",
@@ -76,5 +77,40 @@ struct DictationMenuRowTests {
         let quit = try #require(menu.item(exactly: "Quit Slovo"))
         #expect(quit.action == #selector(NSApplication.terminate(_:)))
         #expect(quit.keyEquivalent == "q")
+    }
+
+    /// A build writes the rows that follow live state from the state it is built for:
+    /// the status line, the update row, the Mute row's availability and the Microphone
+    /// submenu. Their listeners write only a later change.
+    /// Stated sensitivity: the build seeds any of the four from a default instead of
+    /// the state, or skips its renderer → RED.
+    @Test
+    func aBuildSeedsItsLiveRowsFromState() throws {
+        let shell = AppShellFixture()
+        let builtIn = InputDevice(uid: "example-uid-1", name: "Example Built-in")
+        let chosen = InputDevice(uid: "example-uid-2", name: "Example Interface")
+        let mute = OutputMuteAvailability.unavailable(deviceName: "Example Output")
+        shell.store.update {
+            $0.updateIndication = .ready(version: "9.9.9")
+            $0.outputMuteAvailability = mute
+            $0.inputDevices = InputDevices(present: [builtIn, chosen], systemDefaultUID: builtIn.uid)
+            $0.config.preferredInputDevice = chosen
+        }
+
+        let built = shell.buildMenu(offersKeyboardControlRequest: true)
+
+        #expect(built.statusItem.title == "Keyboard Control Denied")
+
+        let update = try #require(built.menu.item(exactly: "Update Ready — v9.9.9"))
+        #expect(update === shell.app.updateMenuItem)
+        #expect(update.action == #selector(AppDelegate.restartToInstallUpdate))
+
+        let muteRow = try #require(built.menu.item(exactly: "Mute Audio While Dictating"))
+        #expect(!muteRow.isEnabled)
+        #expect(muteRow.toolTip == mute.unavailableHint)
+
+        let microphones = try #require(built.menu.item(exactly: "Microphone")?.submenu).items
+        #expect(microphones.map(\.title) == ["System Default", "Example Built-in", "Example Interface"])
+        #expect(microphones.filter { $0.state == .on }.map(\.title) == ["Example Interface"])
     }
 }

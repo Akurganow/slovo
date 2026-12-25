@@ -15,7 +15,7 @@ struct ConfigStoreTests {
 
         #expect(ConfigStore.load(from: defaults) == .defaults)
         #expect(Config.defaults.asrModel == "large-v3-v20240930_turbo_632MB")
-        #expect(Config.defaults.cleanupModel == Config.defaultOpenRouterModel)
+        #expect(Config.defaults.openRouterModel == Config.defaultOpenRouterModel)
     }
 
     /// Stated sensitivity: force-unwrap/decode directly or keep partially decoded
@@ -50,22 +50,21 @@ struct ConfigStoreTests {
         }
     }
 
-    /// Stated sensitivity: treat OpenRouter as an ad hoc string or forget its
-    /// model field -> stored routed-cloud cleanup selection is rejected or falls
-    /// back to a different provider.
+    /// Stated sensitivity: read the model under another key, or leave it out of
+    /// `cleanupConfig` -> the default model comes back -> RED.
     @Test
     func openRouterProviderAndModelDecodeFromCleanupConfig() throws {
         let defaults = FakeUserDefaults(dataByKey: [
             ConfigStore.defaultKey: try ConfigFixtures.configData(
                 cleanupProvider: "openrouter",
-                openRouterModel: "openai/gpt-6-luna"
+                openRouterModel: "anthropic/claude-haiku-5.5"
             ),
         ])
 
         let config = ConfigStore.load(from: defaults)
 
-        #expect(config.openRouterModel == "openai/gpt-6-luna")
-        #expect(config.cleanupConfig.model == "openai/gpt-6-luna")
+        #expect(config.openRouterModel == "anthropic/claude-haiku-5.5")
+        #expect(config.cleanupConfig.model == "anthropic/claude-haiku-5.5")
     }
 
     /// Stated sensitivity: require the provider field unconditionally -> a
@@ -75,14 +74,14 @@ struct ConfigStoreTests {
         let defaults = FakeUserDefaults(dataByKey: [
             ConfigStore.defaultKey: try ConfigFixtures.configData(
                 legacyEnabledField: false,
-                openRouterModel: "openai/gpt-6-luna"
+                openRouterModel: "anthropic/claude-haiku-5.5"
             ),
         ])
 
         let config = ConfigStore.load(from: defaults)
 
-        #expect(config.openRouterModel == "openai/gpt-6-luna")
-        #expect(config.cleanupConfig.model == "openai/gpt-6-luna")
+        #expect(config.openRouterModel == "anthropic/claude-haiku-5.5")
+        #expect(config.cleanupConfig.model == "anthropic/claude-haiku-5.5")
     }
 
     /// Stated sensitivity: omit `cleanup.openRouterModel` while saving -> load

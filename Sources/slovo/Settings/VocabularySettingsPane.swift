@@ -36,10 +36,7 @@ struct VocabularySettingsPane: View {
             Text(
                 """
                 Cleanup keeps these terms verbatim and fixes them when they come out \
-                misspelled — names, brands, jargon. An expansion tells cleanup what a \
-                term means; it is never inserted into your text. With the experimental \
-                vocabulary bias switch on, the highest-weighted terms that fit are also \
-                passed to the on-device speech recognizer.
+                misspelled — names, brands, jargon.
                 """
             )
             .font(.caption)
@@ -48,9 +45,11 @@ struct VocabularySettingsPane: View {
         }
         .padding()
         .frame(width: 420, height: 360)
-        .onAppear {
-            // A read that failed leaves the list unavailable, and the edits that
-            // re-read it are disabled then, so each appearance re-reads it.
+        // A read that failed leaves the list unavailable, and the edits that re-read it
+        // are disabled then. So a pane switch re-reads it, and so does a window that
+        // becomes key, for the reason `GeneralSettingsPane` gives.
+        .onAppear(perform: actions.reloadVocabulary)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             actions.reloadVocabulary()
         }
     }

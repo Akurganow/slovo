@@ -19,24 +19,6 @@ struct DictationSettingsTests {
         #expect(!settings.cleanup.translate, "translate is the hold's mode, set at clean time")
     }
 
-    /// Stated sensitivity: `usesVocabularyBias` taken from the mute switch, or
-    /// `mutesSystemAudio` from the bias switch → RED; the two differ here so a swap shows.
-    @Test
-    func muteAndBiasComeFromTheirOwnSwitches() {
-        var config = Config.defaults
-        config.mutesSystemAudioWhileDictating = false
-        config.usesVocabularyBias = true
-        let settings = AppState(config: config, isOpenRouterKeyPresent: true).dictationSettings
-        #expect(!settings.mutesSystemAudio)
-        #expect(settings.usesVocabularyBias)
-
-        config.mutesSystemAudioWhileDictating = true
-        config.usesVocabularyBias = false
-        let flipped = AppState(config: config, isOpenRouterKeyPresent: true).dictationSettings
-        #expect(flipped.mutesSystemAudio)
-        #expect(!flipped.usesVocabularyBias)
-    }
-
     /// Stated sensitivity: `recognitionLanguage` taken from `translationTargetLanguage`
     /// → RED (it would be `.en`).
     @Test

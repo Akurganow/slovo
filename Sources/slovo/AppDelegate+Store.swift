@@ -1,12 +1,12 @@
-import Foundation
+import AppKit
 import SlovoCore
 
 extension AppDelegate {
     /// Wires every effect of the store, once per launch. Called after `statusItem`
-    /// exists: earlier, the build subscriber's first build would write into a nil
-    /// status item. It runs before `startPipeline()`, whose menu-mode write the
-    /// build subscriber then draws.
+    /// exists, which gets its menu here. It runs before `startPipeline()`, whose
+    /// menu-mode write the build subscriber then draws.
     func startStoreEffects() {
+        statusItem?.menu = statusMenu
         let keyProvider = openRouterKeyProvider
         let scopeFetchConfiguration = URLSessionConfiguration.ephemeral
         // No URL cache: fetches under different keys must never share a cached response.
@@ -28,31 +28,25 @@ extension AppDelegate {
                 ).fetchScopeIds()
             }
         ))
-        // The build runs before the row listeners, so in one update that changes the
-        // structure and a row, the listener rewrites the value the build just set.
         store.subscribe(\.menuStructure) { [weak self] structure in
             guard let self else { return }
             switch structure.mode {
             case .dictation:
-                let state = store.state
-                statusItem?.menu = makeMenu(
-                    structure.input,
-                    rows: DictationMenuRows(statusLine: state.statusLineText, isFnKeySystemAssigned: state.isFnKeySystemAssigned),
-                    updateRow: state.updateRow,
-                    muteAvailability: state.outputMuteAvailability,
-                    inputDeviceChoice: state.inputDeviceChoice
-                )
+                statusMenu.items = makeDictationRows(store.state)
             case .onboarding(let steps):
-                statusItem?.menu = makeOnboardingMenu(for: steps)
+                statusMenu.items = makeOnboardingRows(for: steps)
             case .hotkeyRecovery:
-                statusItem?.menu = makeHotkeyRecoveryMenu()
+                statusMenu.items = makeHotkeyRecoveryRows()
             }
         }
         store.listen(\.statusLineText) { [weak self] text in
-            self?.statusTextItem?.title = text
+            self?.renderStatusLine(text)
+        }
+        store.listen(\.statusLine.offersKeyboardControlRequest) { [weak self] isOffered in
+            self?.renderKeyboardControlRequest(isOffered: isOffered)
         }
         store.listen(\.isFnKeySystemAssigned) { [weak self] isAssigned in
-            self?.fnConflictMenuItem?.isHidden = !isAssigned
+            self?.renderFnConflict(isFnKeySystemAssigned: isAssigned)
         }
         store.listen(\.updateRow) { [weak self] row in
             self?.renderUpdateRow(row)
@@ -63,5 +57,38 @@ extension AppDelegate {
         store.listen(\.inputDeviceChoice) { [weak self] choice in
             self?.renderMicrophoneMenu(choice)
         }
+        // For VoiceOver. The item's label stays "Slovo".
+        store.subscribe(\.menuTitle) { [weak self] title in
+            self?.statusItem?.button?.setAccessibilityValue(title)
+        }
+        // The recording glyph names the current cleanup switch, also during a hold.
+        store.listen(\.cleanupAvailability) { [weak self] _ in
+            self?.paintRestingGlyph()
+        }
+    }
+
+    /// Builds the dictation menu's rows and writes the live ones with the renderers
+    /// their listeners call.
+    func makeDictationRows(_ state: AppState) -> [NSMenuItem] {
+        let rows = DictationMenuBuilder(target: self).makeRows(state.dictationMenuInput)
+        renderStatusLine(state.statusLineText)
+        renderKeyboardControlRequest(isOffered: state.statusLine.offersKeyboardControlRequest)
+        renderFnConflict(isFnKeySystemAssigned: state.isFnKeySystemAssigned)
+        renderUpdateRow(state.updateRow)
+        renderMuteAvailability(state.outputMuteAvailability)
+        renderMicrophoneMenu(state.inputDeviceChoice)
+        return rows
+    }
+
+    private func renderStatusLine(_ text: String) {
+        statusTextItem?.title = text
+    }
+
+    private func renderKeyboardControlRequest(isOffered: Bool) {
+        keyboardControlRequestMenuItem?.isHidden = !isOffered
+    }
+
+    private func renderFnConflict(isFnKeySystemAssigned: Bool) {
+        fnConflictMenuItem?.isHidden = !isFnKeySystemAssigned
     }
 }

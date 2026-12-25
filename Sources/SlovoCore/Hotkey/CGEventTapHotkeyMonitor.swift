@@ -6,9 +6,11 @@ import Synchronization
 /// The push-to-talk key's `CGEventTap`. Observes `flagsChanged` (trigger edges)
 /// and `keyDown` (combo interrupts), reduces each event to a `HotkeyInputEvent`,
 /// and lets the tap-free `HotkeyDecisionCore` decide the action — emitting
-/// `.down`/`.up`/`.cancel` and suppressing or passing the event through. If the
-/// tap is disabled by timeout or user input it is re-enabled, the disable is
-/// logged, and a held trigger is released via a synthesized `.up`.
+/// `.down`/`.up`/`.cancel` and suppressing or passing the event through. If macOS
+/// disables the tap, a held trigger is released via a synthesized `.up`, the disable
+/// is logged, and `onDisable` reports it. The tap then stays disabled and holds no
+/// events until `enableIfDisabled()`: only the app knows whether Slovo may still run
+/// it (`docs/references/macos-fn-hotkey.md`, "slovo gotchas").
 ///
 /// The tap is active, so every key event in the session waits for its callback.
 /// The tap therefore runs on a thread of its own: a busy main thread never holds
@@ -16,8 +18,8 @@ import Synchronization
 /// lock, and the compiler refuses any other: the class is `Sendable`, so it can
 /// hold no unguarded mutable state.
 ///
-/// Exercised by the manual hotkey checks of `docs/development.md`, not in CI; its
-/// decision logic is unit-tested through `HotkeyDecisionCore`.
+/// The live tap is exercised by the manual hotkey checks of `docs/development.md`, not
+/// in CI; the decision logic is unit-tested through `HotkeyDecisionCore`.
 public final class CGEventTapHotkeyMonitor: Sendable {
     public struct HotkeyTapError: Error {
         public let reason: String
@@ -27,15 +29,19 @@ public final class CGEventTapHotkeyMonitor: Sendable {
     /// because Core Foundation does not mark these types `Sendable`, yet "the
     /// functions in Core Foundation are generally thread-safe and can be called from
     /// any thread" (archived guide, Threading Programming Guide, "Run Loop
-    /// Management", updated 2014-07-15). Only `stop()` calls them off the tap thread.
+    /// Management", updated 2014-07-15). Only `stop()` and `enableIfDisabled()` use
+    /// them off the tap thread.
     private struct InstalledTap: @unchecked Sendable {
         let port: CFMachPort
         let runLoop: CFRunLoop
+        /// Signalled once the thread has left its run loop, so no callback follows.
+        let ended = DispatchSemaphore(value: 0)
     }
 
     private struct State {
         var decisionCore: HotkeyDecisionCore
         var onTrigger: (@Sendable (HotkeyPhase) -> Void)?
+        var onDisable: (@Sendable () -> Void)?
         var tap: InstalledTap?
     }
 
@@ -47,11 +53,19 @@ public final class CGEventTapHotkeyMonitor: Sendable {
         state = Mutex(State(decisionCore: HotkeyDecisionCore(configuration: configuration)))
     }
 
-    /// Invoked on the tap thread for each hotkey edge, in the order the keys
-    /// moved; `.down` ⇒ Start, `.up` ⇒ Stop.
+    /// Invoked for each hotkey edge, in the order the keys moved; `.down` ⇒ Start,
+    /// `.up` ⇒ Stop. It runs on the tap thread, except for the release `stop()` sends
+    /// on its caller's thread.
     public var onTrigger: (@Sendable (HotkeyPhase) -> Void)? {
         get { state.withLock { $0.onTrigger } }
         set { state.withLock { $0.onTrigger = newValue } }
+    }
+
+    /// Invoked on the tap thread each time macOS disables the tap, after an open hold
+    /// was released.
+    public var onDisable: (@Sendable () -> Void)? {
+        get { state.withLock { $0.onDisable } }
+        set { state.withLock { $0.onDisable = newValue } }
     }
 
     /// Applies a live key change in place. The event mask is key-independent, so
@@ -82,18 +96,39 @@ public final class CGEventTapHotkeyMonitor: Sendable {
         }
     }
 
-    /// Removes the tap and ends its thread. Invalidating the port invalidates its
-    /// run-loop source, and `CFRunLoopRun` returns once every source is gone from
-    /// the run loop or `CFRunLoopStop` is called (documentation, the reference pages
-    /// `CFMachPortInvalidate(_:)` and `CFRunLoopRun()`; the pages carry no
-    /// revision). So the thread ends whether or not it has reached `CFRunLoopRun`.
+    /// Enables the installed tap again after macOS disabled it. The caller has checked
+    /// that Slovo may still run it.
+    public func enableIfDisabled() {
+        guard let tap = state.withLock({ $0.tap }), !CGEvent.tapIsEnabled(tap: tap.port) else { return }
+        CGEvent.tapEnable(tap: tap.port, enable: true)
+        Self.diagnosticLog.notice("key tap enabled again")
+    }
+
+    /// Removes the tap, waits for its thread to end and releases a hold still open: its
+    /// key-up will never arrive. No edge follows the return. Never call it from
+    /// `onTrigger` or `onDisable`, which run on the thread it waits for.
+    ///
+    /// Invalidating the port invalidates its run-loop source, and `CFRunLoopRun`
+    /// returns once every source is gone from the run loop or `CFRunLoopStop` is
+    /// called (documentation, the reference pages `CFMachPortInvalidate(_:)` and
+    /// `CFRunLoopRun()`; the pages carry no revision). So the thread ends whether or
+    /// not it has reached `CFRunLoopRun`.
     public func stop() {
         // The calls run outside the lock, so a callback waiting on it never waits on
         // the window server as well.
-        guard let tap = state.withLock({ $0.tap.take() }) else { return }
-        CGEvent.tapEnable(tap: tap.port, enable: false)
-        CFMachPortInvalidate(tap.port)
-        CFRunLoopStop(tap.runLoop)
+        if let tap = state.withLock({ $0.tap.take() }) {
+            CGEvent.tapEnable(tap: tap.port, enable: false)
+            CFMachPortInvalidate(tap.port)
+            CFRunLoopStop(tap.runLoop)
+            tap.ended.wait()
+            Self.diagnosticLog.notice("key tap removed")
+        }
+        // Only now: a release sent while a callback still ran could overtake the press
+        // that callback was sending, and leave the microphone open.
+        let (decision, onTrigger) = state.withLock { ($0.decisionCore.handle(.tapDisabled), $0.onTrigger) }
+        if case .resync(let mode?) = decision {
+            onTrigger?(.up(mode))
+        }
     }
 
     /// Creates the tap on the thread that serves it. The header documents only that
@@ -120,15 +155,18 @@ public final class CGEventTapHotkeyMonitor: Sendable {
         let runLoop: CFRunLoop = CFRunLoopGetCurrent()
         CFRunLoopAddSource(runLoop, CFMachPortCreateRunLoopSource(kCFAllocatorDefault, port, 0), .commonModes)
         CGEvent.tapEnable(tap: port, enable: true)
-        state.withLock { $0.tap = InstalledTap(port: port, runLoop: runLoop) }
+        let tap = InstalledTap(port: port, runLoop: runLoop)
+        state.withLock { $0.tap = tap }
         installed.signal()
         CFRunLoopRun()
+        tap.ended.signal()
     }
 
     // MARK: - Tap callback
 
-    /// Dispatched to from the top-level C callback via the `refcon` pointer.
-    fileprivate func process(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+    /// Dispatched to from the top-level C callback via the `refcon` pointer. Internal
+    /// so `CGEventTapHotkeyMonitorTests` can open a hold without a tap.
+    func process(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         let inputEvent: HotkeyInputEvent
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
@@ -148,8 +186,8 @@ public final class CGEventTapHotkeyMonitor: Sendable {
         }
 
         // The edge is sent outside the lock, so the receiver never runs under it.
-        let (decision, onTrigger, tap) = state.withLock { state in
-            (state.decisionCore.handle(inputEvent), state.onTrigger, state.tap)
+        let (decision, onTrigger, onDisable, isInstalled) = state.withLock { state in
+            (state.decisionCore.handle(inputEvent), state.onTrigger, state.onDisable, state.tap != nil)
         }
 
         switch decision {
@@ -169,9 +207,15 @@ public final class CGEventTapHotkeyMonitor: Sendable {
             // The real combo (e.g. Right ⌘ + C) must proceed untouched.
             return Unmanaged.passUnretained(event)
         case .resync(let synthesizedStop):
-            // No tap once `stop()` has run: nothing is re-enabled, so nothing is logged.
-            if let tap {
-                CGEvent.tapEnable(tap: tap.port, enable: true)
+            if let synthesizedStop {
+                // The emergency stop keeps the dead hold's mode, so a translate
+                // dictation is not silently downgraded on the way out.
+                onTrigger?(.up(synthesizedStop))
+            }
+            // `stop()` takes the tap before it disables it. That disable reaches this
+            // callback too (source code, `check_access` in handy-computer/handy-keys at
+            // `00e49cc0`) and is not reported.
+            if isInstalled {
                 // The unified log collects numbers automatically and treats dynamic
                 // strings as private (man page `os_log(3)`, revision "June 2, 2016").
                 // `Logger` passes a Bool as an `Int32` (source: the `os` module
@@ -179,15 +223,11 @@ public final class CGEventTapHotkeyMonitor: Sendable {
                 // literal of its own arm.
                 let releasedHold = synthesizedStop != nil
                 if type == .tapDisabledByTimeout {
-                    Self.diagnosticLog.notice("key tap disabled by timeout, re-enabled; open hold released: \(releasedHold)")
+                    Self.diagnosticLog.notice("key tap disabled by timeout; open hold released: \(releasedHold)")
                 } else {
-                    Self.diagnosticLog.notice("key tap disabled by user input, re-enabled; open hold released: \(releasedHold)")
+                    Self.diagnosticLog.notice("key tap disabled by user input; open hold released: \(releasedHold)")
                 }
-            }
-            if let synthesizedStop {
-                // The emergency stop keeps the dead hold's mode, so a translate
-                // dictation is not silently downgraded on the way out.
-                onTrigger?(.up(synthesizedStop))
+                onDisable?()
             }
             return Unmanaged.passUnretained(event)
         case .passThrough:

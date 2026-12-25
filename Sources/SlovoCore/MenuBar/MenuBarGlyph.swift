@@ -1,4 +1,4 @@
-public enum MenuBarGlyphTint: Equatable, Sendable {
+enum MenuBarGlyphTint: Equatable, Sendable {
     case normal
     case error
 }
@@ -34,17 +34,25 @@ public enum MenuBarGlyph {
     /// status and therefore never enters the Error-cue path.
     public static let failureGlyph: Character = "\u{2C11}"
 
-    /// Nash Ⱀ (U+2C10), the idle glyph shown while a downloaded update awaits
-    /// the user's Restart: the menu bar itself announces the staged update
+    /// Zhivete Ⰶ (U+2C06), the pulsing glyph while the gate is `ModelGate.loading`.
+    public static let loadingGlyph: Character = "\u{2C06}"
+
+    /// Nash Ⱀ (U+2C10), the idle glyph shown while an update awaits the user's
+    /// Restart or Install… click: the menu bar itself announces the staged update
     /// without opening the dropdown.
     public static let updateReadyGlyph: Character = "\u{2C10}"
 
-    /// The idle glyph is a projection of update state: while a downloaded update
-    /// awaits restart, idle shows Nash Ⱀ instead of the Slovo Ⱄ brand glyph.
+    /// The idle glyph is a projection of update state: while an update awaits the
+    /// user, idle shows Nash Ⱀ instead of the Slovo Ⱄ brand glyph.
     /// Only resting idle varies — every live dictation state outranks the update
     /// marker and restores it when settling.
-    public static func idleGlyph(isUpdateReady: Bool) -> Character {
-        isUpdateReady ? updateReadyGlyph : forState(.idle)
+    public static func idleGlyph(for indication: UpdateIndication) -> Character {
+        switch indication {
+        case .ready, .needsInstaller:
+            return updateReadyGlyph
+        case .idle, .checking, .downloading, .checkFailed:
+            return forState(.idle)
+        }
     }
 
     static func forState(_ state: DictationState) -> Character {
@@ -100,11 +108,8 @@ public enum MenuBarGlyph {
         }
     }
 
-    public static func forStatus(_ status: StatusMessage) -> Character {
-        status.isFailureNotice ? failureGlyph : "\u{2C06}"
-    }
-
-    public static func tint(forStatus status: StatusMessage) -> MenuBarGlyphTint {
-        status.isFailureNotice ? .error : .normal
+    /// The failure glyph is red. Every other glyph takes the menu bar's own color.
+    static func tint(for glyph: Character) -> MenuBarGlyphTint {
+        glyph == failureGlyph ? .error : .normal
     }
 }

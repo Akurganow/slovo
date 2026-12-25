@@ -34,8 +34,9 @@ is non-empty. A sample that lacks a style key or holds an empty list does not lo
 a key that is no style is ignored. A run reads only the list of its `--style`, `casual`
 by default. In a list, the first reference is the primary reference in that style. The
 others are equally valid forms of it in that style: the
-other script of an English term (`main` for `мейн`, `пиар` for `PR`), or a unit
-written as its symbol (`20 MB` for `20 megabytes`). Where the raw writes an English term in Cyrillic, another reference holds its
+other script of an English term (`main` for `мейн`, `пиар` for `PR`), a unit
+written as its symbol (`20 MB` for `20 megabytes`), a word's other common spelling
+(`दीजिए` for `दीजिये`), or Chinese text with spaces around its Latin words. Where the raw writes an English term in Cyrillic, another reference holds its
 Latin form. Where it writes one in Latin and the recognizer, run on the sample's
 spoken text, rendered it in Cyrillic, another reference holds that rendering. A
 misheard word is not a rendering. Either script is accepted. These rules hold in every
@@ -124,8 +125,8 @@ A sample of `languages`, `mixed-languages` or `translation` is made so:
    Lekha for hi, Majed for ar, Samantha for en, Milena for ru. A mixed sample uses
    the voice of its first language.
 3. Transcribe it once through the app's live session path and model, as above, with
-   the decoding the app uses: language `.auto`, no bias terms, audio in 100 ms
-   chunks at real-time pace, then `finish()`.
+   the decoding the app uses: language `.auto`, audio in 100 ms chunks at real-time
+   pace, then `finish()`.
 4. The recognizer's output is the `raw`, verbatim. A raw is never edited. If the
    recognizer garbled a content word that no cleanup could repair, rewrite the
    spoken text and transcribe again, and drop the earlier output.
@@ -257,7 +258,7 @@ for that model.
   - Neither number is part of a baseline entry, so changing one leaves the recorded
     baselines valid.
   - Worked example, which follows from the settings and the dataset's size and moves
-    with them: the dataset's 106 samples allow 10 misses overall. A row of four allows
+    with them: the dataset's 108 samples allow 10 misses overall. A row of four allows
     two misses and fails on three. A row of three allows one miss and fails on two.
 
   A language row holds the samples of that `language` in `languages` and

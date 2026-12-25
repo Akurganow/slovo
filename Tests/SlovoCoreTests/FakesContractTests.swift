@@ -40,7 +40,7 @@ struct FakesContractTests {
             case .transport:
                 break  // correct — exactly the programmed case
             case .missingKey, .timedOut, .offline, .tls, .badResponse,
-                 .rateLimited, .modelUnavailable, .refused, .noText:
+                 .rateLimited, .modelUnavailable, .refused, .noText, .incomplete:
                 Issue.record("FakeCleaner threw the wrong CleanupError case: \(error)")
             }
         } catch {
@@ -72,9 +72,9 @@ struct FakesContractTests {
     /// stays green; no new `import GRDB`).
     @Test
     func portReturnsTermsUnchanged() {
-        let t1 = Term(term: "alpha", expansion: nil, lang: .en, weight: 1)
-        let t2 = Term(term: "beta", expansion: "b", lang: .ru, weight: 2)
-        let t3 = Term(term: "gamma", expansion: nil, lang: .auto, weight: 3)
+        let t1 = Term(term: "alpha", expansion: nil, weight: 1)
+        let t2 = Term(term: "beta", expansion: "b", weight: 2)
+        let t3 = Term(term: "gamma", expansion: nil, weight: 3)
 
         // The consumer sees only the protocol — it never touches persistence.
         let source: PersonalizationSource = FakePersonalizationSource(terms: [t1, t2, t3])
@@ -83,8 +83,8 @@ struct FakesContractTests {
         #expect(received.count == 3, "expected 3 terms, got \(received.count)")
         // Compare by identifying fields (Term is not Equatable) to prove
         // order AND values are preserved exactly.
-        let projection = received.map { "\($0.term)|\($0.expansion ?? "∅")|\($0.lang)|\($0.weight)" }
-        #expect(projection == ["alpha|∅|en|1", "beta|b|ru|2", "gamma|∅|auto|3"],
+        let projection = received.map { "\($0.term)|\($0.expansion ?? "∅")|\($0.weight)" }
+        #expect(projection == ["alpha|∅|1", "beta|b|2", "gamma|∅|3"],
                 "terms must come back unchanged in order; got \(projection)")
     }
 }

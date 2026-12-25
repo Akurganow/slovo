@@ -11,7 +11,7 @@ import SlovoCore
 // Contract under test — `HotkeyEdgeSequencer`'s externally visible surface:
 //   - init(sink: @escaping @Sendable (HotkeyEdge) async -> Void)
 //   - func send(_ phase: HotkeyPhase)   // synchronous, thread-safe, non-isolated
-//                                        // (called from the CGEventTap run-loop thread)
+//                                        // (called by the hotkey monitor)
 //   - func stop() async                 // teardown: drains, ends with one .cancel, consumer stops,
 //                                        // later sends are dropped
 //

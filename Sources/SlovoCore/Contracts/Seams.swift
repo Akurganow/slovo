@@ -4,19 +4,19 @@ import Foundation
 // pipeline — transcribe, clean, inject — is an async seam with a closed error
 // enum so callers can switch exhaustively over every failure mode (no `default`).
 
-/// A live-streaming speech recognition session, biased toward the given terms.
+/// A live-streaming speech recognition session.
 ///
 /// One session at a time: `begin` (key-down) opens the recognizer, `feed` pushes
-/// each captured chunk during the hold, `finish` (key-up) finalizes and returns
+/// each captured chunk until the capture ends, `finish` then finalizes and returns
 /// the transcript, and `cancel` tears down without a result.
 ///
 /// `Sendable` so the `actor Orchestrator` can hold it across suspension points
 /// without a data race.
 public protocol Transcriber: Sendable {
-    /// Opens a recognition session biased toward `biasTerms` on the loaded model;
-    /// the session decodes in `language`. Throws if the session cannot open,
-    /// `backendUnavailable` when no model is loaded.
-    func begin(biasTerms: [Term], language: Language) async throws
+    /// Opens a recognition session on the loaded model; the session decodes in
+    /// `language`. Throws if the session cannot open, `backendUnavailable` when no
+    /// model is loaded.
+    func begin(language: Language) async throws
 
     /// Feeds one live audio chunk into the open session.
     func feed(_ chunk: AudioChunk) async throws
@@ -75,7 +75,7 @@ public extension Cleaner {
     }
 }
 
-/// Why a cleanup attempt gave no text. Every case falls back to the raw transcript.
+/// Why a cleanup attempt gave no answer to insert. Every case falls back to the raw transcript.
 public enum CleanupError: Error, Sendable {
     /// The provider cannot run yet: OpenRouter has no key.
     case missingKey
@@ -97,6 +97,8 @@ public enum CleanupError: Error, Sendable {
     case refused
     /// The provider answered with no text to insert.
     case noText
+    /// The answer broke off: the provider failed, the text hit a limit, or a filter ended it.
+    case incomplete
 }
 
 extension CleanupError {
@@ -114,6 +116,7 @@ extension CleanupError {
         case .badResponse: "badResponse"
         case .rateLimited: "rateLimited"
         case .modelUnavailable, .refused, .noText: "apiError"
+        case .incomplete: "incomplete"
         }
     }
 }
@@ -133,25 +136,11 @@ public enum InjectionError: Error, Equatable, Sendable {
 
 /// Read-port over the user's personalization store.
 ///
-/// v1 exposes only the bias vocabulary. The v1.x members (`recentCorrections`
+/// v1 exposes only the vocabulary. The v1.x members (`recentCorrections`
 /// and `profileFacts`, plus a `Correction` value type) are deferred; the real
 /// GRDB adapter will define their exact shapes.
 public protocol PersonalizationSource: Sendable {
-    /// The user's whole bias vocabulary, bias-rank descending (manual weight plus
-    /// decayed miss boost; weight then term break ties — identical to weight order
-    /// when no misses are stored) — consumers budget it themselves, so the order
-    /// must be stable. The
-    /// ordering is load-bearing only on the ASR path, where arrival order alone
-    /// decides which terms reach the bias prompt's token budget; the cleanup builder
-    /// re-sorts defensively, and fakes may hand back plain arrival order.
+    /// The user's whole vocabulary, weight descending, the term breaking ties.
+    /// `PromptBuilder` sorts what it receives, so a fake may hand back any order.
     func vocabulary() -> [Term]
-}
-
-/// Sink for one dictation's detected vocabulary misses (folded term keys).
-/// Non-throwing by contract: recording is fire-and-forget off the hot path —
-/// a failure is logged coarsely inside the adapter and never disturbs the
-/// injection pipeline (a throwing signature would force a swallowed `try?`
-/// at the single call site).
-public protocol TermMissRecording: Sendable {
-    func recordMisses(_ termKeys: [String]) async
 }

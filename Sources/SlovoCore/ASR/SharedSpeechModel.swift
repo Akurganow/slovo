@@ -12,8 +12,8 @@
 /// joins the transcriber's single-flight load, so a rebuild during a load still
 /// means one download, and each retries a failed load by itself with growing
 /// pauses until the model loads. The task succeeds only when the model has loaded
-/// and fails only when cancelled, so the gate that awaits it opens only on a
-/// loaded model.
+/// and the work started beside the load has returned, and it fails only when
+/// cancelled, so the gate that awaits it opens only on a loaded model.
 public struct SharedSpeechModel: Sendable {
     public let transcriber: WhisperKitTranscriber
     private let sleep: @Sendable (Duration) async throws -> Void
@@ -46,13 +46,17 @@ public struct SharedSpeechModel: Sendable {
         .seconds(min(60, 1 << min(attempts - 1, 6)))
     }
 
-    /// Starts this composition's preload and hands back the task its model gate
-    /// awaits. The task succeeds only when the model has loaded: a failed load
-    /// (each one logs `asr.modelLoad state=failed`) is retried after a pause that
-    /// doubles from one second up to a minute. Cancelling the task makes the pause
-    /// throw, so the task fails and never reports a model it did not load.
-    public func startWarmUp() -> Task<Void, any Error> {
+    /// Starts this composition's preload, with `preparation` running at the same time,
+    /// and hands back the task its model gate awaits. The task succeeds only when the
+    /// model has loaded and `preparation` has returned. The load does not wait for
+    /// `preparation`: a failed load (each one logs `asr.modelLoad state=failed`) is
+    /// retried after a pause that doubles from one second up to a minute. Cancelling
+    /// the task makes the pause throw, so the task fails, once `preparation` has
+    /// returned, and never reports a model it did not load.
+    @preconcurrency // required by the strict SwiftLint rule incompatible_concurrency_annotation
+    public func startWarmUp(alongside preparation: @escaping @Sendable () async -> Void) -> Task<Void, any Error> {
         Task { [transcriber, sleep] in
+            async let prepared: Void = preparation()
             // Each pass ends the task or follows a failed attempt, so the count of
             // attempts made is the count of failures the pause is sized by.
             var attempts = 0
@@ -62,7 +66,7 @@ public struct SharedSpeechModel: Sendable {
                 }
                 attempts += 1
                 if (try? await transcriber.warmUp()) != nil {
-                    return
+                    return await prepared
                 }
             }
         }

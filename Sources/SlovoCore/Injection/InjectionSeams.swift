@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// A snapshot of one pasteboard item: every readable type, in its order, with its
@@ -57,7 +58,11 @@ public protocol SecureInput: Sendable {
 /// Synthesizes the paste keystroke (⌘V). Behind a seam so the
 /// accessibility/paste failure mapping is testable without `CGEvent`.
 public protocol PasteKeystroke: Sendable {
-    func paste() throws
+    /// The key that means ⌘V in the keyboard layout in use now. Async, so the real one
+    /// can read the layout on the main actor.
+    func currentKeyCode() async -> CGKeyCode
+    /// Presses `keyCode` with Command.
+    func paste(keyCode: CGKeyCode) throws
 }
 
 /// Which element a reading came from: any `Hashable` value the reader can compare.
@@ -95,9 +100,10 @@ public struct CaretReading: Sendable {
     /// began. A paste that replaced a selection lands there too. No character count is
     /// compared: an empty field with a placeholder reports one character, so a count
     /// missed the first paste, and typing grows a count too. A mismatch is never
-    /// widened, it falls back to the pause.
+    /// widened, it falls back to the pause. The app may report any location, `Int.max`
+    /// included. The sum then wraps to a negative number, where no caret sits.
     public func followsInsertion(of insertedLength: Int, since baseline: CaretReading) -> Bool {
-        element == baseline.element && length == 0 && location == baseline.location + insertedLength
+        element == baseline.element && length == 0 && location == baseline.location &+ insertedLength
     }
 }
 

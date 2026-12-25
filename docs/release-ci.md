@@ -103,6 +103,12 @@ hold by default (Renovate's documentation,
 `docs/usage/key-concepts/minimum-release-age.md`, "Recommended settings" and
 "What happens to security updates?", tag `45.43.8`).
 
+A `packageRules` entry titles an update of a library linked into the app
+`fix(deps): …`, so its merge publishes a release. Every other update keeps the
+preset's `chore(deps): …` and publishes nothing (Renovate's
+`semanticPrefixFixDepsChoreOthers` preset, which a later package rule overrides:
+`docs/usage/configuration-options.md`, "`packageRules`", tag `45.41.4`).
+
 Three limits of that setup. The first two were read in Renovate's source at tag
 `44.257.9`:
 
@@ -193,8 +199,12 @@ is **not** a distribution channel.
   version for a release; for a non-release trunk build it is the last released
   version marked `-ci.<run-number>` so a dev artifact never masquerades as a
   release.
-- **Build number** (`CFBundleVersion`): `git rev-list --count HEAD` for a release
-  — deterministic and monotonic — and the unique CI run number for a dev build.
+- **Build number** (`CFBundleVersion`): `git rev-list --count HEAD`, deterministic
+  and monotonic, for a release and a non-release trunk build. A dev build keeps the
+  committed number, which is the last release's. Sparkle offers a release whose
+  build number is higher than the app's own (source code, `SUAppcastDriver.m`,
+  `isItemNewer:`, Sparkle 2.10.1). So a dev build of a branch that holds the last
+  release is not replaced until the next one is published.
 - The version is stamped into `Resources/Info.plist` on the runner at build time
   by [`Scripts/stamp-app-version.sh`](../Scripts/stamp-app-version.sh); the
   `package` and `publish` jobs call it with identical arguments so the signed
@@ -511,8 +521,8 @@ commit's own message on a one-commit branch.
 
 The file's header must stay identical to `[changelog] header` in
 [`cliff.toml`](../cliff.toml): `--prepend` finds the header by exact text, and a
-header that no longer matches is written a second time. `ChangelogHeaderTests`
-fails a pull request that lets the two drift.
+header that no longer matches is written a second time. A reviewer checks the
+match (`.agents/rules/review-contracts-build-release.md`, "Release automation").
 
 Sections from 0.10.0 to 0.32.1 were filled once from history with the same
 rules; 0.9.0 and older were written by hand and are kept as they are. The GitHub
@@ -602,11 +612,10 @@ packaging job can read them.
 | `SPARKLE_ED_PRIVATE_KEY` | the Sparkle EdDSA private key that signs the appcast feed |
 
 Restrict the `release` environment to **Deployment branches → Selected
-branches → `main`** (the packaging job runs on every push to `main`, not only on
-tags, so `main` must be allowed). This rule is what stops a manual
-`workflow_dispatch` of the release pipeline on a side branch from reaching the
-signing secrets — and, if the commits qualified, pushing a version bump and tag
-from that branch.
+branches → `main`**, with no other policy: the pipeline packages from `main`, and
+no tag triggers it. This rule is what stops a manual `workflow_dispatch` of the
+release pipeline on a side branch from reaching the signing secrets — and, if the
+commits qualified, pushing a version bump and tag from that branch.
 
 ### 4. Create the `dev-signing` environment and secrets
 
