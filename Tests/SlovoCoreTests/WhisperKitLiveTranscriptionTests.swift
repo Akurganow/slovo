@@ -70,9 +70,9 @@ struct WhisperKitLiveTranscriptionTests {
         )
     }
 
-    /// Sensitivity: populating the fallback for a decodable tail lets an EMPTY
-    /// final decode resurrect stale unconfirmed streaming text, weakening the
-    /// empty-result invariant (an empty decode of decodable audio is the
+    /// Sensitivity: populating the fallback for a tail above the minimum lets an
+    /// EMPTY final decode resurrect stale unconfirmed streaming text, weakening
+    /// the empty-result invariant (an empty decode of such a tail is the
     /// decoder's verdict and must stay empty).
     @Test
     func decodableTailCarriesNoFallbackText() {
@@ -201,8 +201,8 @@ struct WhisperKitLiveTranscriptionTests {
     }
 
     /// Sensitivity: dropping the empty-tail fallback silently loses the final
-    /// unconfirmed words whenever the post-boundary tail is shorter than
-    /// WhisperKit's minimum decode window and the tail decode returns nothing.
+    /// unconfirmed words whenever the post-boundary tail is no longer than
+    /// `minimumDecodableTailSampleCount` and the tail decode returns nothing.
     @Test
     func emptyTailDecodeFallsBackToTheLiveUnconfirmedText() async {
         let result = await WhisperKitTailFinalization.resolve(

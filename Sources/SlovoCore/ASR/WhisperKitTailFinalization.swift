@@ -245,10 +245,10 @@ enum WhisperKitTailFinalization {
         ) else { return .silent }
         return .decode(
             confirmedPrefix: state.confirmedText,
-            // An empty decode of a DECODABLE tail is the decoder's verdict —
-            // nothing spoken there — and must stay empty. Only a tail too
-            // short to open one decode window cannot testify, so only then
-            // does live unconfirmed text stand in.
+            // An empty decode of a longer tail is the decoder's verdict — nothing
+            // spoken there — and must stay empty. Up to the minimum the live
+            // unconfirmed text stands in, though WhisperKit 1.2.0 decodes that
+            // tail too (docs/references/asr-whisperkit.md).
             liveTail: tailSampleCount <= minimumDecodableTailSampleCount
                 ? state.unconfirmedText
                 : "",
@@ -265,9 +265,9 @@ enum WhisperKitTailFinalization {
             return ""
         case .decode(let confirmedPrefix, let liveTail, let fromSeconds):
             let tail = try await decode(fromSeconds)
-            // WhisperKit decodes zero windows for a sub-second tail and returns
-            // nothing; the live unconfirmed text is then the only record of the
-            // final words, so an empty decode must not erase them.
+            // `plan` fills `liveTail` only for a tail up to the minimum length.
+            // When that tail decodes to nothing, the live text is the only record
+            // of the final words, so an empty decode must not erase them.
             return WhisperKitTranscriptText.compose([
                 confirmedPrefix,
                 tail.isEmpty ? liveTail : tail,

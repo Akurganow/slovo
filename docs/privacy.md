@@ -127,18 +127,18 @@ what is missing or changed. The first run downloads the model files and a
 tokenizer. A local load reads the cached tokenizer from disk. The requests name
 the model's repository and files and carry no dictated content.
 
-Source: `argmax-oss-swift` 1.1.1 at commit `1bbc57cb`, read, not run. The local
+Source: `argmax-oss-swift` 1.2.0 at commit `a2e6e622`, read, not run. The local
 load's setup, with no request when a model folder is given:
-[`WhisperKit.setupModels`](https://github.com/argmaxinc/argmax-oss-swift/blob/1bbc57cb7fe6410248a685b1c5a3c6d56adc2ed4/Sources/WhisperKit/Core/WhisperKit.swift#L322-L325).
+[`WhisperKit.setupModels`](https://github.com/argmaxinc/argmax-oss-swift/blob/a2e6e622cb6d26dda8df9f3182bd72575432e655/Sources/WhisperKit/Core/WhisperKit.swift#L322-L325).
 The first file list and the call to `snapshot`:
-[`WhisperKit.download`](https://github.com/argmaxinc/argmax-oss-swift/blob/1bbc57cb7fe6410248a685b1c5a3c6d56adc2ed4/Sources/WhisperKit/Core/WhisperKit.swift#L262-L303).
+[`WhisperKit.download`](https://github.com/argmaxinc/argmax-oss-swift/blob/a2e6e622cb6d26dda8df9f3182bd72575432e655/Sources/WhisperKit/Core/WhisperKit.swift#L262-L303).
 The second file list:
-[`HubApi.snapshot`](https://github.com/argmaxinc/argmax-oss-swift/blob/1bbc57cb7fe6410248a685b1c5a3c6d56adc2ed4/Sources/ArgmaxCore/External/Hub/HubApi.swift#L640).
+[`HubApi.snapshot`](https://github.com/argmaxinc/argmax-oss-swift/blob/a2e6e622cb6d26dda8df9f3182bd72575432e655/Sources/ArgmaxCore/External/Hub/HubApi.swift#L640).
 The metadata request for each file, and the return without a download when the
 file is unchanged:
-[`HubFileDownloader.download`](https://github.com/argmaxinc/argmax-oss-swift/blob/1bbc57cb7fe6410248a685b1c5a3c6d56adc2ed4/Sources/ArgmaxCore/External/Hub/HubApi.swift#L486-L515).
+[`HubFileDownloader.download`](https://github.com/argmaxinc/argmax-oss-swift/blob/a2e6e622cb6d26dda8df9f3182bd72575432e655/Sources/ArgmaxCore/External/Hub/HubApi.swift#L486-L515).
 The tokenizer, read from disk when cached and requested again when the file is missing or its load fails:
-[`ModelUtilities.loadTokenizer`](https://github.com/argmaxinc/argmax-oss-swift/blob/1bbc57cb7fe6410248a685b1c5a3c6d56adc2ed4/Sources/WhisperKit/Utilities/ModelUtilities.swift#L17-L77).
+[`ModelUtilities.loadTokenizer`](https://github.com/argmaxinc/argmax-oss-swift/blob/a2e6e622cb6d26dda8df9f3182bd72575432e655/Sources/WhisperKit/Utilities/ModelUtilities.swift#L17-L77).
 
 ## Permissions
 
