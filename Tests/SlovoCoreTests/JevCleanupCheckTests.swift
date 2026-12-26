@@ -101,7 +101,8 @@ struct JevCleanupCheckTests {
         #expect(!sent.contains("\"translated#"))
     }
 
+    /// Drops the space between the tokens and keeps every string as it stands.
     private static func withoutSpace(_ json: String) -> String {
-        json.filter { !$0.isWhitespace }
+        json.replacing(/("(?:\\.|[^"\\])*")|\s+/) { $0.output.1 ?? "" }
     }
 }
