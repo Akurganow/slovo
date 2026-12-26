@@ -90,7 +90,9 @@
     "prefix": "Instruct: Retrieve semantically similar text.\nQuery:",
     "provider": {
       "order": [
-        "nebius"
+        "primeintellect",
+        "siliconflow",
+        "deepinfra"
       ],
       "allow_fallbacks": false
     }
