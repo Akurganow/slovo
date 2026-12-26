@@ -6,8 +6,9 @@ public struct CleanupPrompt: Sendable, Equatable {
     /// The system message: the instruction block. It is the same for every dictation of one
     /// style and mode and, for a translation, one target.
     public let systemText: String
-    /// The user message: the vocabulary block, the advisory block and the transcript in its tags,
-    /// joined by a blank line. A block that does not exist is left out.
+    /// The user message: the vocabulary block, the advisory block, the transcript in its tags
+    /// and, for a translation, the line that names the target language, joined by a blank line.
+    /// A block that does not exist is left out.
     public let userText: String
     /// How long the request may take. The provider's transport enforces it.
     public internal(set) var deadline: TimeInterval
@@ -86,14 +87,18 @@ public struct PromptBuilder: Sendable {
         let vocabularyLines = vocabularyCollisionLines(raw: raw, terms: terms) + soundAlikeLines(raw: raw, terms: sortedTerms)
         let advisory = advisoryBlock(for: hints, vocabularyLines: vocabularyLines)
             .map { "<advisory>\n\($0)\n</advisory>" }
+        // Repeats the system message's rule after the transcript; docs/architecture.md, "The provider port", says why.
+        let targetReminder = config.translate
+            ? Self.wholeOutputRule(into: Self.translationTargetName(for: config.translationTargetLanguage.rawValue))
+            : nil
 
         return CleanupPrompt(
             model: config.model,
             systemText: instructions(for: config),
-            userText: [vocabulary, advisory, "<transcript>\(raw)</transcript>"]
+            userText: [vocabulary, advisory, "<transcript>\(raw)</transcript>", targetReminder]
                 .compactMap(\.self)
                 .joined(separator: "\n\n"),
-            // From the raw transcript alone: the vocabulary and advisory blocks add input, not output.
+            // From the raw transcript alone: the rest of the user message adds input, not output.
             deadline: CleanupDefaults.deadline(forTranscript: raw)
         )
     }
@@ -416,9 +421,14 @@ public struct PromptBuilder: Sendable {
         )
     }
 
+    /// The first translation rule, which also ends a translation's user message.
+    private static func wholeOutputRule(into target: String) -> String {
+        "Write the output entirely in \(target), except what the other rules keep verbatim."
+    }
+
     private static func translationRules(into target: String, englishYouLine: String) -> PromptSection {
         PromptSection(tag: "translation_rules", lines: [
-            "Write the output entirely in \(target), except what the other rules keep verbatim.",
+            wholeOutputRule(into: target),
             "Produce a faithful, complete rendering in \(target) of what the speaker said, idea for idea.",
             "Preserve meaning over literalness.",
             "The result must read naturally to a native speaker of \(target).",

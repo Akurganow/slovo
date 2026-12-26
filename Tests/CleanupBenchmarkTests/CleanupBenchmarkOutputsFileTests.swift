@@ -8,7 +8,8 @@ import SlovoCore
 struct CleanupBenchmarkOutputsFileTests {
     /// Stated sensitivity: a prompt digest over the plain prompt only lets a file resume under a
     /// changed translate prompt, so it must change once a translation sample is added and
-    /// differ per target → RED.
+    /// differ per target → RED; a digest without the user message lets it resume under a changed
+    /// line after the transcript → RED.
     @Test
     func promptDigestFollowsTheTranslateTargets() {
         let plain = CleanupBenchmarkSample(id: "a", raw: "x", references: ["x"])
@@ -22,6 +23,12 @@ struct CleanupBenchmarkOutputsFileTests {
         }
         #expect(digest([plain, translated("de")]) != digest([plain]))
         #expect(digest([plain, translated("de")]) != digest([plain, translated("es")]))
+        let prompt = PromptBuilder().buildPrompt(
+            raw: "",
+            config: translated("de").cleanupConfig(model: CleanupDefaults.openRouterModel, style: .casual),
+            context: PersonalizationContext(vocabulary: [])
+        )
+        #expect(digest([translated("de")]) == CleanupBenchmarkDigest.sha256(of: [prompt.systemText, prompt.userText]))
     }
 
     /// Stated sensitivity: a dataset digest over ids and raws only keeps the cleanup answers of a
@@ -45,7 +52,7 @@ struct CleanupBenchmarkOutputsFileTests {
     /// Stated sensitivity: a prompt digest that ignores a sample's vocabulary or hints lets a resume
     /// keep outputs made under other vocabularies or hints, so each must change it, a changed
     /// expansion or locale included (the vocabulary and advisory blocks are part of the user
-    /// message); a sample with neither keeps the plain prompt digest, so no earlier file is refused → RED.
+    /// message); a sample with neither keeps the plain prompt digest, whatever its id and raw → RED.
     /// The ids-and-raws digest carries no vocabulary or hints: every variant has the digest of
     /// `["t", "x"]`, so a vocabulary folded into it → RED. A vocabulary moved from one sample to another
     /// with the same raw sends the same user message from another sample, so a digest of the messages alone,

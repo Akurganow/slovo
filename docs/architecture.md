@@ -288,14 +288,19 @@ text from, so the readable line tells an unreadable reply from a refusal.
 
 `CleanupPrompt` holds two texts and, for a repeat, a `revision`. `systemText` is the instruction block, the same for
 every dictation of one style, mode and translation target. `userText` is the
-vocabulary block, the advisory block and the transcript in its tags, joined by blank
-lines; a block that does not exist is left out. The two per-dictation blocks stand
-beside the transcript, and the instruction block's dictation block is sent under the
-tag `<context>`. Both were chosen by measurement: with the two blocks in the system
-message, or with that block tagged `<dictation>`, `anthropic/claude-haiku-5.5` answered
-some dictations addressed to an agent instead of cleaning them (runs through
+vocabulary block, the advisory block, the transcript in its tags and, for a translation,
+the line that names the target language, joined by blank lines; a block that does not
+exist is left out. The line is the first translation rule of the instruction block,
+repeated after the transcript: with only the instruction block naming the target,
+`anthropic/claude-haiku-5.5` answered many long dictations in the transcript's language
+(a run through OpenRouter with the prompt of `6fd892c`). The vocabulary and advisory
+blocks stand beside the transcript, and the instruction block's dictation block is sent
+under the tag `<context>`. Both were chosen by measurement: with the two blocks in the
+system message, or with that block tagged `<dictation>`, `anthropic/claude-haiku-5.5`
+answered some dictations addressed to an agent instead of cleaning them (runs through
 OpenRouter; pull request 276 holds the record). The benchmark's prompt hash covers
-`systemText` and, for a sample that carries a vocabulary or language hints, its whole request.
+both texts with an empty transcript and, for a sample that carries a vocabulary or language
+hints, its whole request.
 For Anthropic and OpenAI model ids, `OpenRouterProvider` sends `systemText` as one
 text part with the one-hour `cache_control` marker. Other models get the plain
 string. The constant `session_id` `slovo-cleanup` is OpenRouter's sticky-routing key.

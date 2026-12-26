@@ -303,8 +303,8 @@ repetition (from 1), output (`null` after a provider error), duration, the cost 
 cleanup call (`null` after a provider error or when the reply named none; a line written
 before the key existed has none), the three coefficients, each Jev question's repeats, the models that answered, the failure
 codes, the writing style, the SHA-256 of the ids, raws and `translateTo` targets of
-the dataset, the SHA-256 of the cleanup prompts (the system message sent for the
-style, one translate message per target in the
+the dataset, the SHA-256 of the cleanup prompts (the system and user message, with an empty
+transcript, of the style's plain request and of one request per target in the
 dataset, and the id, system message and user message of each sample that carries a vocabulary or hints), the SHA-256 of what scored the line (the benchmark judge's settings
 and the sample's references for the run's style) and the SHA-256 of what Jev scored it under (the
 benchmark judge's settings and the sample's first reference for the run's style); the last two are empty without
