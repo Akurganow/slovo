@@ -362,9 +362,11 @@ release that changes a file able to change a cleanup answer,
 
 `judge.json` holds the benchmark judge's settings: the Jev model, path, repeats and
 questions, the embedding model, prefix and provider-routing object, and the bar's
-floors, `overallAllowance`, `groupAllowance`, repetitions and `dropWorst`. `embedding.provider.order` names the one provider every
-embeddings request goes to, with fallbacks off, so every run scores with the same
-weights.
+floors, `overallAllowance`, `groupAllowance`, repetitions and `dropWorst`. `embedding.provider.order` lists the
+providers an embeddings request may go to. Each request tries them in that order, and
+`allow_fallbacks` off keeps every other public provider out, so a run goes on when one
+of them stops serving the model. Before you add a provider, compare its scores for the saved
+answers of an earlier run with the scores recorded there.
 
 Sources for what the settings name, all documentation: the Jev request and response
 shapes are those of OpenRouter's decisions tutorial
@@ -372,7 +374,10 @@ shapes are those of OpenRouter's decisions tutorial
 revision; read 2026-11-24); the embeddings request and its `provider` field are
 those of OpenRouter's embeddings reference
 (<https://openrouter.ai/docs/api/api-reference/embeddings/create-embeddings.md>;
-no published revision; read 2026-11-24); the instruction prefix follows the pattern
+no published revision; read 2026-11-24); the provider order and the fallbacks are
+those of its provider guide
+(<https://openrouter.ai/docs/guides/routing/provider-selection.md>; no published
+revision; read 2026-12-26); the instruction prefix follows the pattern
 of the Qwen3-Embedding-8B model card, `Instruct: {task_description}\nQuery:{query}`, whose task text the card says to
 customize
 (<https://huggingface.co/Qwen/Qwen3-Embedding-8B/blob/1d8ad4ca9b3dd8059ad90a75d4983776a23d44af/README.md>,
