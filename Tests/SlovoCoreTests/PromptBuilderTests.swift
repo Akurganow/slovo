@@ -406,6 +406,20 @@ struct PromptBuilderTests {
         ].joined(separator: "\n"))
     }
 
+    /// Stated sensitivity: keep the pronunciation from the search → no advisory → RED; write it into the
+    /// vocabulary block or the line → RED.
+    @Test
+    func aPronunciationDrawsTheHintAndStaysOutOfThePrompt() {
+        let prompt = PromptBuilder().buildPrompt(
+            raw: "запусти кей пи уай",
+            config: CleanupConfig(writingStyle: .casual),
+            context: PersonalizationContext(vocabulary: [Term(term: "KPY", expansion: nil, weight: 1, pronunciation: "keɪ pi waɪ")])
+        )
+
+        #expect(Self.advisory(of: prompt)?.contains(Self.soundAlikeLine(words: "кей пи уай", term: "KPY")) == true)
+        #expect(!(prompt.systemText + prompt.userText).contains("waɪ"))
+    }
+
     /// Stated sensitivity: build the sound-alike lines only for a plain dictation → RED.
     @Test
     func aTranslateRequestCarriesTheSameLine() {

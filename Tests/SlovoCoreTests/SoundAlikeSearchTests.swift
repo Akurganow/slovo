@@ -2,23 +2,44 @@ import Testing
 
 @testable import SlovoCore
 
-// Contract: `SoundAlikeSearch.candidates` returns the runs of transcript words whose Double Metaphone
-// codes, over a Latin transliteration, share a code with a listed term, minus the runs that are the term
-// itself or another listed term, one per place, and minus what the script rule rules out. The words
-// are invented or public; a result reads `term<-words`, the words as the range reads them.
+// Contract: `SoundAlikeSearch.candidates` returns the runs of transcript words that sound like the
+// spelling of a listed term or like its pronunciation, minus the runs that are the term itself or another
+// listed term, one per place, and minus what the script rule rules out. The words are invented or
+// public; a result reads `term<-words`, the words as the range reads them.
 @Suite("Sound-alike search")
 struct SoundAlikeSearchTests {
-    private static func found(_ raw: String, _ terms: [String]) -> [String] {
-        SoundAlikeSearch.candidates(inRaw: raw, terms: terms).map { "\($0.term)<-\(raw[$0.range])" }
+    private static func found(_ raw: String, _ terms: [String], pronunciation: String? = nil) -> [String] {
+        let terms = terms.map { Term(term: $0, expansion: nil, weight: 1, pronunciation: pronunciation) }
+        return SoundAlikeSearch.candidates(inRaw: raw, terms: terms).map { "\($0.term)<-\(raw[$0.range])" }
     }
 
-    /// Stated sensitivity: match a window when its codes share none with the term's (negate the
-    /// `isDisjoint` test in `matchingWindows`) → the unrelated sentence yields candidates and the
-    /// near word none → RED.
+    /// `me` and `Moewi` share a code, and three of their five letters differ.
+    /// Stated sensitivity: accept a window for its code alone (drop the letter limit) → `me` is read as
+    /// Moewi → RED; count `j` as `i` in a spelling too → `it` is read as JWT → RED.
     @Test
     func aTermHeardAsAnotherWordIsFoundAndAnUnrelatedSentenceIsNot() {
         #expect(Self.found("deploy it with kubernetis today", ["Kubernetes"]) == ["Kubernetes<-kubernetis"])
         #expect(Self.found("we met at noon for lunch", ["Kubernetes", "Claude"]).isEmpty)
+        #expect(Self.found("call me later", ["Moewi"]).isEmpty)
+        #expect(Self.found("put it there", ["JWT"]).isEmpty)
+    }
+
+    /// Stated sensitivity: compare the spelling alone, give the pronunciation the spelling's one word, or count
+    /// the `j` of `й` and the `i` of `ɪ` as two letters → nothing is found → RED. Treat an entry in capitals
+    /// differently → the rows differ → RED. Compare the pronunciation with words in the term's own script →
+    /// `keep away` is read as the term → RED.
+    @Test(arguments: ["KPY", "kpy"])
+    func aTermHeardAsItsPronunciationReadsIsFoundInAnyLetterCase(term: String) {
+        #expect(Self.found("запусти кей пи уай снова", [term], pronunciation: "keɪ pi waɪ") == ["\(term)<-кей пи уай"])
+        #expect(Self.found("запусти кей пи уай снова", [term]).isEmpty)
+        #expect(Self.found("keep away from it", [term], pronunciation: "keɪ pi waɪ").isEmpty)
+    }
+
+    /// The transliteration writes the soft sign as a letter of its own.
+    /// Stated sensitivity: keep the modifier letters in the sound key → RED.
+    @Test
+    func aWordWithASilentSignIsFound() {
+        #expect(Self.found("открой таковольт сейчас", ["TakoWolt"]) == ["TakoWolt<-таковольт"])
     }
 
     /// Stated sensitivity: stop the window sizes at the term's word count (`...words`) → three words
@@ -27,7 +48,7 @@ struct SoundAlikeSearchTests {
     @Test
     func aMultiWordTermHeardAsOneWordAndAsThreeWordsIsFound() {
         #expect(Self.found("note openai here", ["Open AI"]) == ["Open AI<-openai"])
-        #expect(Self.found("we use oh pea no daily", ["Open AI"]) == ["Open AI<-oh pea no"])
+        #expect(Self.found("we use oh pea nai daily", ["Open AI"]) == ["Open AI<-oh pea nai"])
     }
 
     /// Stated sensitivity: drop the first half of `isTerm` (`bounds.encloses($0)`) → `gite` and
@@ -56,11 +77,12 @@ struct SoundAlikeSearchTests {
         #expect(Self.found("We use \"Open AI\" daily", ["Open AI"]).isEmpty)
     }
 
-    /// Stated sensitivity: take the windows of one term from the longest down (iterate `matched`
-    /// reversed) → `open a i` is kept in place of `open` → RED.
+    /// `open` and `си ай си` are close enough to be found alone, and the whole runs differ in no letter.
+    /// Stated sensitivity: keep the run with the fewest words → a piece is kept in place of the whole → RED.
     @Test
-    func ofOverlappingWindowsTheShorterIsKept() {
-        #expect(Self.found("see open a i now", ["Open AI"]) == ["Open AI<-open"])
+    func ofOverlappingWindowsTheClosestIsKept() {
+        #expect(Self.found("see open a i now", ["Open AI"]) == ["Open AI<-open a i"])
+        #expect(Self.found("настрой си ай си ди сегодня", ["CI/CD"], pronunciation: "si aɪ si di") == ["CI/CD<-си ай си ди"])
     }
 
     /// `ta ta` and the next `ta ta` overlap, and neither `ta` alone sounds like Tata.
@@ -69,7 +91,7 @@ struct SoundAlikeSearchTests {
     @Test
     func ofOverlappingWindowsOfOneSizeTheEarlierIsKept() {
         let raw = "ta ta ta"
-        let found = SoundAlikeSearch.candidates(inRaw: raw, terms: ["Tata"])
+        let found = SoundAlikeSearch.candidates(inRaw: raw, terms: [Term(term: "Tata", expansion: nil, weight: 1)])
 
         #expect(found.count == 1)
         #expect(found.first?.range.lowerBound == raw.startIndex)
@@ -132,7 +154,7 @@ struct SoundAlikeSearchTests {
     @Test
     func candidatesComeInTranscriptOrderThenInTheOrderOfTheTerms() {
         #expect(Self.found("claud then kubernetis", ["Kubernetes", "Claude"]) == ["Claude<-claud", "Kubernetes<-kubernetis"])
-        #expect(Self.found("kid", ["Kit", "Git"]) == ["Kit<-kid", "Git<-kid"])
-        #expect(Self.found("kid", ["Git", "Kit"]) == ["Git<-kid", "Kit<-kid"])
+        #expect(Self.found("kid", ["Kit", "Kite"]) == ["Kit<-kid", "Kite<-kid"])
+        #expect(Self.found("kid", ["Kite", "Kit"]) == ["Kite<-kid", "Kit<-kid"])
     }
 }

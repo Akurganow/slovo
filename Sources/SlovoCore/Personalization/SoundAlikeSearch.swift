@@ -9,21 +9,21 @@ struct SoundAlike: Equatable {
 }
 
 /// Finds the transcript words that sound like a vocabulary term: the recognizer's spelling of a
-/// term as one other word, as several, or in another script. Words are compared by their Double
-/// Metaphone codes over a Latin transliteration, so one pass reads every script the
-/// transliteration covers. A pure function of the transcript and the terms.
+/// term as one other word, as several, or in another script. Words are compared over a Latin
+/// transliteration, so one pass reads every script the transliteration covers, and by one rule for
+/// every term, whatever its letters. A pure function of the transcript and the terms.
 enum SoundAlikeSearch {
     /// Ordered by place in the transcript, then by the order of `terms`.
-    static func candidates(inRaw raw: String, terms: [String]) -> [SoundAlike] {
+    static func candidates(inRaw raw: String, terms: [Term]) -> [SoundAlike] {
         guard !terms.isEmpty else {
             return []
         }
         var transcript = Transcript(raw)
-        let listed = Set(terms.map(TermSearch.fold))
+        let listed = Set(terms.map { TermSearch.fold($0.term) })
         let found = terms.enumerated().flatMap { index, term -> [Candidate] in
-            let termScripts = scripts(of: term)
-            return transcript.windows(of: term, listed: listed).map {
-                Candidate(termIndex: index, term: term, termScripts: termScripts, window: $0, in: transcript)
+            let termScripts = scripts(of: term.term)
+            return transcript.windows(of: term, writtenIn: termScripts, listed: listed).map {
+                Candidate(termIndex: index, term: term.term, termScripts: termScripts, window: $0, in: transcript)
             }
         }
         return applyScriptRule(to: found)
@@ -41,14 +41,71 @@ enum SoundAlikeSearch {
         let offsets: Range<Int>
     }
 
-    /// The tokens of a raw transcript, its folded text, and the codes of the windows computed so far.
+    /// What two texts are compared by: the letters of their sound keys, and the keys' Double Metaphone codes.
+    private struct Sound {
+        let letters: [Unicode.Scalar]
+        let codes: Set<String>
+
+        init(key: String) {
+            self.init(letters: Array(key.unicodeScalars), codes: DoubleMetaphone.codes(of: key))
+        }
+
+        private init(letters: [Unicode.Scalar], codes: Set<String>) {
+            self.letters = letters
+            self.codes = codes
+        }
+
+        /// The same codes, and `j` and `y` as `i` among the letters. For a pronunciation: the transliteration
+        /// writes `й` as `j` (run on macOS 27.0.1), and a pronunciation writes the same sound as `ɪ`. Not for a
+        /// spelling: `JWT` would then sound like the English "it".
+        var joiningGlides: Sound {
+            Sound(letters: letters.map { $0 == "j" || $0 == "y" ? "i" : $0 }, codes: codes)
+        }
+
+        /// The share of the letters that differ. Nil when that is more than half of them or, when the codes do
+        /// not meet, more than one in `lettersPerDifference`.
+        func difference(from other: Sound, lettersPerDifference: Int) -> Double? {
+            let longer = max(letters.count, other.letters.count)
+            let limit = longer / (codes.isDisjoint(with: other.codes) ? lettersPerDifference : 2)
+            guard abs(letters.count - other.letters.count) <= limit else {
+                return nil
+            }
+            let distance = distance(to: other)
+            return distance <= limit ? Double(distance) / Double(longer) : nil
+        }
+
+        /// The Levenshtein distance. No dependency fits: the standard library's `CollectionDifference`
+        /// has no replacement, so it counts a changed letter twice, and rapidfuzz-cpp, which the
+        /// benchmark links, would put a C++ library into the app for this one loop.
+        private func distance(to other: Sound) -> Int {
+            var row = Array(0...other.letters.count)
+            for (index, letter) in letters.enumerated() {
+                var diagonal = row[0]
+                row[0] = index + 1
+                for (column, otherLetter) in other.letters.enumerated() {
+                    let replaced = diagonal + (letter == otherLetter ? 0 : 1)
+                    diagonal = row[column + 1]
+                    row[column + 1] = min(replaced, diagonal + 1, row[column] + 1)
+                }
+            }
+            return row[other.letters.count]
+        }
+    }
+
+    /// The tokens of a raw transcript, its folded text, and the sounds of the windows computed so far.
     /// A window is a run of consecutive tokens, written as a range of token indices.
     private struct Transcript {
         let raw: String
         let tokens: [Token]
         /// The folded pieces joined by single spaces, which the token offsets and the written occurrences index.
         let folded: [Unicode.Scalar]
-        private var codeCache: [Range<Int>: Set<String>] = [:]
+        /// The sounds of all windows of one size, in the order of their starts.
+        private var soundCache: [SoundKind: [Sound]] = [:]
+
+        private struct SoundKind: Hashable {
+            let size: Int
+            let joinsGlides: Bool
+        }
 
         init(_ raw: String) {
             var tokens: [Token] = []
@@ -77,36 +134,46 @@ enum SoundAlikeSearch {
         }
 
         /// The windows of `term` that sound like it and are not the term itself, one per place.
-        mutating func windows(of term: String, listed: Set<String>) -> [Range<Int>] {
-            let matched = matchingWindows(of: term)
+        mutating func windows(of term: Term, writtenIn termScripts: Set<String>, listed: Set<String>) -> [Range<Int>] {
+            var matched = matchingWindows(of: term.term, lettersPerDifference: 5)
+            if let pronunciation = term.pronunciation {
+                // Not in the term's own script: there the pronunciation adds mostly ordinary words to
+                // what the spelling finds.
+                matched += matchingWindows(of: IPATransliteration.latin(of: pronunciation), lettersPerDifference: 4, joinsGlides: true)
+                    .filter { SoundAlikeSearch.scripts(of: String(raw[rawRange(of: $0.window)])) != termScripts }
+            }
             guard !matched.isEmpty else {
                 return []
             }
-            let written = writtenOccurrences(of: Array(TermSearch.fold(term).unicodeScalars))
+            let written = writtenOccurrences(of: Array(TermSearch.fold(term.term).unicodeScalars))
             var kept: [Range<Int>] = []
-            // Fewer tokens first, then the earlier start: the overlap a pick leaves out is the longer or later one.
-            for window in matched.sorted(by: { ($0.count, $0.lowerBound) < ($1.count, $1.lowerBound) })
+            // The closest first, so a run that holds the whole term wins over a piece of it.
+            let ordered = matched.sorted {
+                ($0.difference, $0.window.count, $0.window.lowerBound) < ($1.difference, $1.window.count, $1.window.lowerBound)
+            }
+            for window in ordered.map(\.window)
             where !isTerm(window, written: written, listed: listed) && !kept.contains(where: { $0.overlaps(window) }) {
                 kept.append(window)
             }
             return kept
         }
 
-        /// Every run of one fewer to one more tokens than the term has words, whose codes share a
-        /// code with the term's. The codes are tested before any string is compared, so the
-        /// comparisons run only on the few windows that match.
-        private mutating func matchingWindows(of term: String) -> [Range<Int>] {
-            let termCodes = DoubleMetaphone.codes(of: SoundAlikeSearch.soundKey(of: term))
-            guard !termCodes.isEmpty else {
+        /// Every run of one fewer to one more tokens than `text` has words that sounds like `text`, with the
+        /// share of its letters that differ.
+        private mutating func matchingWindows(
+            of text: String, lettersPerDifference: Int, joinsGlides: Bool = false
+        ) -> [(window: Range<Int>, difference: Double)] {
+            let written = Sound(key: SoundAlikeSearch.soundKey(of: text))
+            let sound = joinsGlides ? written.joiningGlides : written
+            guard !sound.letters.isEmpty else {
                 return []
             }
-            let words = term.split(whereSeparator: \.isWhitespace).count
-            var matched: [Range<Int>] = []
+            let words = text.split(whereSeparator: \.isWhitespace).count
+            var matched: [(window: Range<Int>, difference: Double)] = []
             for size in max(1, words - 1)...(words + 1) where size <= tokens.count {
-                for start in 0...(tokens.count - size) {
-                    let window = start..<(start + size)
-                    if !codes(of: window).isDisjoint(with: termCodes) {
-                        matched.append(window)
+                for (start, heard) in sounds(ofSize: size, joinsGlides: joinsGlides).enumerated() {
+                    if let difference = sound.difference(from: heard, lettersPerDifference: lettersPerDifference) {
+                        matched.append((start..<(start + size), difference))
                     }
                 }
             }
@@ -121,13 +188,20 @@ enum SoundAlikeSearch {
             tokens[window.lowerBound].range.lowerBound..<tokens[window.upperBound - 1].range.upperBound
         }
 
-        private mutating func codes(of window: Range<Int>) -> Set<String> {
-            if let cached = codeCache[window] {
+        private mutating func sounds(ofSize size: Int, joinsGlides: Bool) -> [Sound] {
+            let kind = SoundKind(size: size, joinsGlides: joinsGlides)
+            if let cached = soundCache[kind] {
                 return cached
             }
-            let codes = DoubleMetaphone.codes(of: tokens[window].map(\.key).joined())
-            codeCache[window] = codes
-            return codes
+            let sounds = if joinsGlides {
+                sounds(ofSize: size, joinsGlides: false).map(\.joiningGlides)
+            } else {
+                (0...(tokens.count - size)).map { start in
+                    Sound(key: tokens[start..<(start + size)].map(\.key).joined())
+                }
+            }
+            soundCache[kind] = sounds
+            return sounds
         }
 
         /// Every occurrence of the term's folded text in the folded transcript, word-bounded or
@@ -169,9 +243,15 @@ enum SoundAlikeSearch {
     }
 
     /// The text a word is compared by: folded, transliterated to Latin, without spaces and
-    /// hyphens, so `git hub`, `git-hub` and `github` read alike.
+    /// hyphens, so `git hub`, `git-hub` and `github` read alike. Modifier letters, apostrophes and full
+    /// stops go too, since they stand for no sound: the transliteration writes the soft sign as the modifier
+    /// letter `ʹ` (run on macOS 27.0.1).
     private static func soundKey(of text: String) -> String {
-        TermSearch.latinFold(TermSearch.fold(text)).filter { $0 != " " && $0 != "-" }
+        var key = TermSearch.latinFold(TermSearch.fold(text))
+        key.unicodeScalars.removeAll { scalar in
+            [" ", "-", "'", "\u{2019}", "."].contains(scalar) || scalar.properties.generalCategory == .modifierLetter
+        }
+        return key
     }
 
     private static let letterCategories: Set<Unicode.GeneralCategory> = [

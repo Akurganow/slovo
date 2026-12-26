@@ -15,6 +15,7 @@ Components bundled in the release build:
 | --- | --- |
 | WhisperKit (argmax-oss-swift) | MIT (with an Apache-2.0 portion, swift-transformers) |
 | Apache Commons Codec `DoubleMetaphone` (rewritten in Swift) | Apache-2.0 |
+| AnyAscii (the letters of the phonetic alphabet from its table) | ISC |
 | GRDB.swift (Zetetic SQLCipher distribution) | MIT |
 | SQLCipher Community Edition | BSD-3-Clause |
 | Settings | MIT |
@@ -340,6 +341,35 @@ to in writing, software distributed under the License is distributed on an "AS I
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. The full text of
 the Apache License, Version 2.0 is reproduced once in this file, under "swift-transformers"
 above.
+
+---
+
+## AnyAscii
+
+Source: <https://github.com/anyascii/anyascii>, commit
+`5c50752d60c272696632aee9c64245e12ec31dfc`.
+
+Slovo does not link AnyAscii. It ships the lines of `table.tsv` for the letters of the
+International Phonetic Alphabet (`Sources/SlovoCore/Personalization/IPATransliteration.swift`),
+with the changes that the file's comment lists.
+
+```
+ISC License
+
+Copyright (c) 2020-2025, Hunter WB <hunterwb.com>
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
 
 ---
 
