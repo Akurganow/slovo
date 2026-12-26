@@ -253,16 +253,24 @@ struct AppStoreEffectsTests {
         #expect(requests.withLock { $0 } == 3)
     }
 
+    enum Change: CaseIterable {
+        case replacedKey, anotherModel, newEntry
+    }
+
     /// The pause here lasts until its task is cancelled.
-    /// Stated sensitivity: watch only whether an entry waits → the pause goes on → RED.
-    @Test
-    func aReplacedKeyEndsAPause() async {
+    /// Stated sensitivity: leave the key generation, the model or the entry count out of the watched value → the
+    /// pause goes on in its row → RED; hand the request another model than the chosen one → the models are RED.
+    @Test(arguments: Change.allCases)
+    func aChangeThatARequestDependsOnEndsAPause(change: Change) async {
         let store = Self.makeStore()
-        let requests = Mutex(0)
+        let chosen = "qwen/qwen3.8-flash"
+        let other = "anthropic/claude-haiku-5.5"
+        store.update { $0.config.openRouterModel = chosen }
+        let models = Mutex<[String]>([])
         let isPausing = Mutex(false)
         AppStoreEffects.wire(store, to: Self.targets(
-            pronounce: { _, _ in
-                if requests.withLock({ $0 += 1; return $0 }) == 1 { throw URLError(.userAuthenticationRequired) }
+            pronounce: { _, model in
+                if models.withLock({ $0.append(model); return $0.count }) == 1 { throw URLError(.userAuthenticationRequired) }
                 return "ɑ"
             },
             storePronunciation: Self.storing(in: store)
@@ -273,9 +281,17 @@ struct AppStoreEffectsTests {
         store.update(Self.startsWithEntries(1))
         #expect(await waitUntil { isPausing.withLock { $0 } })
 
-        store.update { $0.applyScope(.keySaved) }
+        store.update {
+            switch change {
+            case .replacedKey: $0.applyScope(.keySaved)
+            case .anotherModel: $0.config.openRouterModel = other
+            case .newEntry: $0.vocabulary = Self.vocabulary([nil, nil])
+            }
+        }
 
         #expect(await waitUntil { store.state.pronunciationConditions == nil })
+        #expect(models.withLock { $0.first } == chosen)
+        #expect(models.withLock { $0.last } == (change == .anotherModel ? other : chosen))
     }
 
     /// The request is the real one, and its key provider gives no key.

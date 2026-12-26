@@ -11,13 +11,14 @@ struct TermPronunciationRequestTests {
             let content: String
         }
 
+        let model: String
         let messages: [Message]
     }
 
     /// A nil result stands for a thrown error, after which the entry is asked about again.
     /// Stated sensitivity: decode the whole text, or up to its last brace → row 1 RED; throw when the text holds
     /// no reading → rows 2 and 3 RED; answer empty when no whole answer came → rows 4 to 6 RED; send
-    /// the term without its tags, or anything beside it → every row RED.
+    /// the term without its tags, or anything beside it, or ask another model → every row RED.
     @Test(arguments: [
         (#"{"choices":[{"message":{"content":"{\"ipa\": [\"keɪ pi waɪ\", \"kəpi\"]}\n\nThe set {K, P, Y} is spelled."}}]}"#, "keɪ pi waɪ"),
         (#"{"choices":[{"message":{"content":"Nobody says this aloud."}}]}"#, ""),
@@ -36,5 +37,6 @@ struct TermPronunciationRequestTests {
         #expect(received == pronunciation)
         let sent = try JSONDecoder().decode(Body.self, from: #require(scenario.recordedRequests.first).body)
         #expect(sent.messages.last?.content == "<term>KPY</term>")
+        #expect(sent.model == "example/model")
     }
 }

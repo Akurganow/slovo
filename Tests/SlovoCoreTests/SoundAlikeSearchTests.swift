@@ -15,24 +15,28 @@ struct SoundAlikeSearchTests {
 
     /// `me` and `Moewi` share a code, and three of their five letters differ.
     /// Stated sensitivity: accept a window for its code alone (drop the letter limit) → `me` is read as
-    /// Moewi → RED; count `j` as `i` in a spelling too → `it` is read as JWT → RED.
+    /// Moewi → RED; count `j` as `i` in a spelling too → `it` is read as JWT → RED; compare the pronunciation
+    /// with words in the term's own script → `keep away` is read as KPY → RED.
     @Test
     func aTermHeardAsAnotherWordIsFoundAndAnUnrelatedSentenceIsNot() {
         #expect(Self.found("deploy it with kubernetis today", ["Kubernetes"]) == ["Kubernetes<-kubernetis"])
         #expect(Self.found("we met at noon for lunch", ["Kubernetes", "Claude"]).isEmpty)
         #expect(Self.found("call me later", ["Moewi"]).isEmpty)
         #expect(Self.found("put it there", ["JWT"]).isEmpty)
+        #expect(Self.found("keep away from it", ["KPY"], pronunciation: "keɪ pi waɪ").isEmpty)
+        #expect(Self.found("запусти кей пи уай снова", ["KPY"]).isEmpty)
     }
 
     /// Stated sensitivity: compare the spelling alone, give the pronunciation the spelling's one word, or count
     /// the `j` of `й` and the `i` of `ɪ` as two letters → nothing is found → RED. Treat an entry in capitals
-    /// differently → the rows differ → RED. Compare the pronunciation with words in the term's own script →
-    /// `keep away` is read as the term → RED.
-    @Test(arguments: ["KPY", "kpy"])
-    func aTermHeardAsItsPronunciationReadsIsFoundInAnyLetterCase(term: String) {
-        #expect(Self.found("запусти кей пи уай снова", [term], pronunciation: "keɪ pi waɪ") == ["\(term)<-кей пи уай"])
-        #expect(Self.found("запусти кей пи уай снова", [term]).isEmpty)
-        #expect(Self.found("keep away from it", [term], pronunciation: "keɪ pi waɪ").isEmpty)
+    /// differently → the rows differ → RED. Strip the marks of `dž` and `š` before they are spelled out → the
+    /// last three rows find nothing → RED.
+    @Test(arguments: [
+        ("KPY", "keɪ pi waɪ", "кей пи уай"), ("kpy", "keɪ pi waɪ", "кей пи уай"),
+        ("GPT", "dʒi pi ti", "джи пи ти"), ("JSON", "ˈdʒeɪsən", "джейсон"), ("cache", "kæʃ", "кэш"),
+    ])
+    func aTermHeardAsItsPronunciationReadsIsFoundInAnyLetterCase(term: String, pronunciation: String, heard: String) {
+        #expect(Self.found("запусти \(heard) снова", [term], pronunciation: pronunciation) == ["\(term)<-\(heard)"])
     }
 
     /// The transliteration writes the soft sign as a letter of its own.
