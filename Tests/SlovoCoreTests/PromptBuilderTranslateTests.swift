@@ -158,11 +158,12 @@ struct PromptBuilderTranslateTests {
                 "a target outside the verified core must not inherit another language's pairs")
     }
 
-    /// The input wrapping is built at one shared site for both modes; this pins the
-    /// translate mode's user message to the same <transcript> format as plain mode.
-    /// Stated sensitivity: gating the wrapping on plain mode reddens here.
+    /// A translate hold's user message is the same <transcript> wrapping as a plain
+    /// hold's, followed by the line that names the target language.
+    /// Stated sensitivity: gating the wrapping on plain mode, leaving the line out,
+    /// or putting it before the transcript or inside its tags reddens here.
     @Test
-    func translateInputUsesTheTranscriptTags() {
+    func translateInputEndsWithTheTargetLanguageLine() {
         let raw = "прибери мусор and clean up the code"
         let prompt = PromptBuilder().buildPrompt(
             raw: raw,
@@ -174,7 +175,7 @@ struct PromptBuilderTranslateTests {
             context: PersonalizationContext(vocabulary: [])
         )
 
-        #expect(prompt.userText == "<transcript>\(raw)</transcript>",
-                "translate mode shares the single input-wrapping site with plain mode")
+        #expect(prompt.userText == "<transcript>\(raw)</transcript>\n\n"
+            + "Write the output entirely in Russian, except what the other rules keep verbatim.")
     }
 }

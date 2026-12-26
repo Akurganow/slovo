@@ -119,7 +119,7 @@ struct OpenRouterProvider: CleanupProvider {
     }
 
     // Anthropic models cache only at a cache_control marker. An OpenAI model's implicit
-    // breakpoint ends after the transcript, so without a marker it writes a new entry on every
+    // breakpoint stands at the end of the user message, so without a marker it writes a new entry on every
     // dictation and reads none. OpenRouter turns the marker into an explicit breakpoint after
     // the system message (explicit OpenAI caching covers GPT-5.6 and later). Other vendors get
     // no marker. In a run through OpenRouter with the vocabulary still in the system message,
