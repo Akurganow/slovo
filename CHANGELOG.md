@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.46.0] - 2026-12-26
+
+### Added
+
+- Weigh how alike vocabulary terms sound and learn how each is said (#329)
+
 ## [0.45.0] - 2026-12-26
 
 ### Added
