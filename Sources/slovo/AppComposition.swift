@@ -62,7 +62,8 @@ enum AppComposition {
         let cleaner = CleanupRoute(
             openRouterKeys: openRouterKeyProvider,
             promptBuilder: PromptBuilder(examples: .bundled),
-            log: log
+            log: log,
+            check: JevCleanupCheck(openRouterKeys: openRouterKeyProvider)
         )
         let cueController = AudioServicesDictationCueController(
             isEnabled: config.playsDictationSoundCues

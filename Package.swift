@@ -100,14 +100,17 @@ let package = Package(
             // instead of mutating the binary in the packaging scripts.
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
-        // Unit/behavioral tests for the core library. The database fixture is
-        // read from disk via `#filePath`, not loaded as a SwiftPM resource, so
-        // it is excluded from the build graph. The exclusion names the file, not
+        // Unit/behavioral tests for the core library. The data fixtures are
+        // read from disk via `#filePath`, not loaded as SwiftPM resources, so
+        // they are excluded from the build graph. The exclusion names the files, not
         // the directory, because `Fixtures/` also holds Swift sources.
         .testTarget(
             name: "SlovoCoreTests",
             dependencies: ["SlovoCore", "SlovoTestSupport", "SlovoObjC"],
-            exclude: ["Fixtures/personalization-sqlcipher-4.17.0.sqlite"],
+            exclude: [
+                "Fixtures/cleanup-check-request.json",
+                "Fixtures/personalization-sqlcipher-4.17.0.sqlite",
+            ],
             swiftSettings: strictSwiftSettings
         ),
         // Tests the app shell by running the `slovo` target's code.

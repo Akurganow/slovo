@@ -13,7 +13,8 @@ public enum CleanupBenchmarkCandidateFactory {
             )
             let cleaner = CleanupRoute(
                 openRouterKeys: keyProvider,
-                promptBuilder: PromptBuilder()
+                promptBuilder: PromptBuilder(),
+                check: nil
             )
             return CleanupBenchmarkCandidate(
                 provider: spec.provider.rawValue, model: spec.model, lane: spec.lane, width: spec.width

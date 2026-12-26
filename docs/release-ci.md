@@ -48,8 +48,8 @@ this way — a one-commit branch whose commit carried `docs:`.
 | pushing a `v*` tag | — the workflow has no tag trigger; tags are created only by the pipeline | | | |
 | `workflow_dispatch` of [dev-build.yml](../.github/workflows/dev-build.yml) on any branch, or labeling a PR `dev-build` | yes | signed app & DMG — no notarization, no staple | yes (`slovo-dev`, 7-day retention) | no |
 
-A release that changes a file that can change a cleanup answer, and a manual
-dispatch on `main`, also start the [post-release run](#cleanup-benchmark), a workflow
+A release that changes a file that can change the answer of a first cleanup attempt, and a
+manual dispatch on `main`, also start the [post-release run](#cleanup-benchmark), a workflow
 of its own.
 
 The gate is the reusable [swift.yml](../.github/workflows/swift.yml) workflow,
@@ -328,7 +328,7 @@ it nor depends on it.
 
 - After a Release run completes on `main` (a `workflow_run` trigger), only when that
   run concluded `success`, published a release, and the release changed a file that can
-  change a cleanup answer. A Release run whose publish failed after its tag has the
+  change the answer of a first cleanup attempt. A Release run whose publish failed after its tag has the
   tag too, so only the success of its re-run starts the benchmark. The run published
   a release when a `v*` tag has the Release run's commit as its parent, the test
   `publish` applies before it tags. The files are compared with

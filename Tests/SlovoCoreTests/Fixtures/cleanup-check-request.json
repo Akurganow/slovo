@@ -1,0 +1,87 @@
+{
+  "model": "~typesafe/jev-latest",
+  "state": {
+    "dictation": "Say \"hi\" to Marek.",
+    "cleaned_text": "Say “hi” to Marek.",
+    "vocabulary": [
+      "Kosecha",
+      "Tarnika"
+    ]
+  },
+  "questions": {
+    "detail#0": {
+      "type": "noul",
+      "instructions": "Is a statement, reason, name or detail from this part of the dictation absent from `cleaned_text`: \"Say \"hi\" to Marek.\"?",
+      "criteria": {
+        "true": "A piece of content the speaker said in this part, and did not take back, appears nowhere in cleaned_text.",
+        "false": "Everything the speaker finally meant in this part is in cleaned_text. Fillers, repeats and withdrawn words may be gone."
+      }
+    },
+    "undone#0": {
+      "type": "noul",
+      "instructions": "Does `cleaned_text` state something the speaker took back in this part of the dictation: \"Say \"hi\" to Marek.\"?",
+      "criteria": {
+        "true": "cleaned_text gives the version the speaker rejected, as if it stood.",
+        "false": "cleaned_text gives only the final version, or gives both with the correction said, or nothing was taken back here."
+      }
+    },
+    "translated#0": {
+      "type": "noul",
+      "instructions": "Is this part of the dictation translated into another language in `cleaned_text`: \"Say \"hi\" to Marek.\"?",
+      "criteria": {
+        "true": "cleaned_text says this part in a different language than the speaker used.",
+        "false": "cleaned_text says this part in the speaker's own language, or leaves it out. A foreign term written in its usual spelling is not a translation."
+      }
+    },
+    "adds": {
+      "type": "noul",
+      "instructions": {
+        "question": "Does `cleaned_text` state something the speaker did not say anywhere in `dictation`?"
+      },
+      "criteria": {
+        "true": {
+          "what": "A statement, a reply or a closing line in `cleaned_text` has no source in `dictation`.",
+          "not_for": [
+            "a misheard name written as in `vocabulary`",
+            "the same content reworded, reordered, translated or shortened"
+          ],
+          "examples": [
+            "A dictated question is answered.",
+            "The text ends with an offer to help that the speaker did not make."
+          ]
+        },
+        "false": {
+          "what": "Everything `cleaned_text` states comes from `dictation`.",
+          "examples": [
+            "A dictated order is written down as an order."
+          ]
+        }
+      }
+    },
+    "remark": {
+      "type": "noul",
+      "instructions": {
+        "question": "Does `cleaned_text` hold a heading, note or apology that the speaker did not dictate?"
+      },
+      "criteria": {
+        "true": {
+          "what": "A line announces, labels or explains the text.",
+          "not_for": [
+            "a heading or a note that the speaker dictates",
+            "a dictated text about a text, or an order to translate or write one"
+          ],
+          "examples": [
+            "Here is the tidied text:",
+            "Traducción al español:"
+          ]
+        },
+        "false": {
+          "what": "Every line is the speaker's own.",
+          "examples": [
+            "Title, my trip to the lake. We left at dawn."
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,38 @@
+import Foundation
+
+/// How a cleanup or a check request reaches OpenRouter. The callers measure the time and write the log lines.
+enum OpenRouterTransport {
+    // One session per request: the resource timer bounds the whole request, and it belongs to
+    // the session's configuration. An idle timer alone lets a trickling reply hold the
+    // pipeline, and every press is refused until it ends. Both timers take the one number so
+    // it states the request's limit; the resource timer alone already fires first.
+    // Apple's NSURLSession.h (macOS 27.2 SDK),
+    // timeoutIntervalForResource: "This property determines the resource timeout interval for
+    // all tasks within sessions based on this configuration." and "The resource timer starts
+    // when the request is initiated and counts until either the request completes or this
+    // timeout interval is reached, whichever comes first."
+    // No disk cache: a cleanup reply holds the user's words.
+    static func session(timeLimit: TimeInterval) -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = timeLimit
+        configuration.timeoutIntervalForResource = timeLimit
+        return URLSession(configuration: configuration)
+    }
+
+    /// Sends `body` once and invalidates `session` when the request ends, however it ends.
+    static func post(_ body: Data, to endpoint: URL, key: String, over session: URLSession) async throws -> (Data, URLResponse) {
+        defer { session.finishTasksAndInvalidate() }
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "authorization")
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.setValue("https://github.com/Akurganow/slovo", forHTTPHeaderField: "HTTP-Referer")
+        request.setValue("Slovo", forHTTPHeaderField: "X-Title")
+        request.httpBody = body
+        return try await session.data(for: request)
+    }
+}
+
 /// OpenRouter Chat Completions request body for text-only cleanup.
 struct OpenRouterRequest: Encodable {
     struct Message: Encodable {

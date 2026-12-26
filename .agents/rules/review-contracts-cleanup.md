@@ -68,14 +68,15 @@ Every reviewer of a change that touches the listed paths reads the change agains
   ends every key save or removal. The delegate's live default provider is the
   Keychain provider, `makeLive` receives that same provider, and the composition
   exposes none.
-- The OpenRouter provider builds one network session for each cleanup request it sends
-  and invalidates it when the request ends, however it ends.
+- Each cleanup request and each check request gets one network session of its own,
+  which is invalidated when the request ends, however it ends.
 - The app reads the OpenRouter key only from the Keychain. Only the benchmark
   tool reads it from the environment.
 - The `changes` job of `.github/workflows/cleanup-benchmark.yml` lists every file
-  whose content reaches the cleanup prompt: the prompt builder, the examples, the
-  vocabulary hint search and the language names. A change that makes another file
-  reach the prompt adds that file to the list in the same change.
+  whose content reaches the prompt of a first cleanup attempt: the prompt builder, the
+  examples, the vocabulary hint search and the language names. A change that makes another
+  file reach that prompt adds that file to the list in the same change. The benchmark
+  builds its route without a check, so the check's files are not on the list.
 
 ## At most once
 
