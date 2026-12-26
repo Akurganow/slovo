@@ -13,13 +13,17 @@ struct SoundAlikeSearchTests {
         return SoundAlikeSearch.candidates(inRaw: raw, terms: terms).map { "\($0.term)<-\(raw[$0.range])" }
     }
 
-    /// `me` and `Moewi` share a code, and three of their five letters differ.
+    /// `me` and `Moewi` share a code, and three of their five letters differ. A Latin word is often written
+    /// without its marks.
     /// Stated sensitivity: accept a window for its code alone (drop the letter limit) → `me` is read as
     /// Moewi → RED; count `j` as `i` in a spelling too → `it` is read as JWT → RED; compare the pronunciation
-    /// with words in the term's own script → `keep away` is read as KPY → RED.
+    /// with words in the term's own script → `keep away` is read as KPY → RED;
+    /// spell out the `ž` of a Latin word as that of a transliterated one → Žižek and Zizek miss each other → RED.
     @Test
     func aTermHeardAsAnotherWordIsFoundAndAnUnrelatedSentenceIsNot() {
         #expect(Self.found("deploy it with kubernetis today", ["Kubernetes"]) == ["Kubernetes<-kubernetis"])
+        #expect(Self.found("a book by Zizek today", ["Žižek"]) == ["Žižek<-Zizek"])
+        #expect(Self.found("a book by Žižek today", ["Zizek"]) == ["Zizek<-Žižek"])
         #expect(Self.found("we met at noon for lunch", ["Kubernetes", "Claude"]).isEmpty)
         #expect(Self.found("call me later", ["Moewi"]).isEmpty)
         #expect(Self.found("put it there", ["JWT"]).isEmpty)
@@ -29,11 +33,12 @@ struct SoundAlikeSearchTests {
 
     /// Stated sensitivity: compare the spelling alone, give the pronunciation the spelling's one word, or count
     /// the `j` of `й` and the `i` of `ɪ` as two letters → nothing is found → RED. Treat an entry in capitals
-    /// differently → the rows differ → RED. Strip the marks of `dž` and `š` before they are spelled out → the
-    /// last three rows find nothing → RED.
+    /// differently → the rows differ → RED. Strip the marks of `dž`, `š` or `č` before they are spelled out →
+    /// the rows of the last four find nothing → RED.
     @Test(arguments: [
         ("KPY", "keɪ pi waɪ", "кей пи уай"), ("kpy", "keɪ pi waɪ", "кей пи уай"),
         ("GPT", "dʒi pi ti", "джи пи ти"), ("JSON", "ˈdʒeɪsən", "джейсон"), ("cache", "kæʃ", "кэш"),
+        ("Chat", "tʃæt", "чат"),
     ])
     func aTermHeardAsItsPronunciationReadsIsFoundInAnyLetterCase(term: String, pronunciation: String, heard: String) {
         #expect(Self.found("запусти \(heard) снова", [term], pronunciation: pronunciation) == ["\(term)<-\(heard)"])

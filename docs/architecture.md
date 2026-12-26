@@ -181,18 +181,19 @@ and tells the model to write the term where the sentence uses it as that term an
 keep the ordinary word where it does not. `SoundAlikeSearch` finds them: it compares
 runs of consecutive transcript words with the term's spelling, all in Latin letters
 without marks (`TermSearch.latinFold`): the system's Any-Latin transform writes them,
-and its `š`, `č`, `ž` and `dž` become `sh`, `ch`, `zh` and `j`. A run sounds like the
-spelling when their Double Metaphone codes meet and at most half of the letters differ,
-or when at most a fifth of the letters differ, whatever the codes. The rule is the same
-for every term. A run in another script than the term's is also compared with the term's
-pronunciation, how the term is said in the International Phonetic Alphabet, which
-`IPATransliteration` writes in Latin letters; without a common code a quarter of the
-letters may differ there, and `j` and `y` count as `i`, since the transform writes `й`
-as `j` (run on macOS 27.0.1) where the pronunciation has `ɪ`. Of overlapping runs the
-one with the smallest share of differing letters is kept. A word is the text between two
-spaces, so in a script written without spaces between words (Chinese or Japanese, for
-example) a whole run is compared as one word: a short run can match a term, a phrase
-matches only when all of it sounds like the term.
+and the `š`, `č`, `ž` and `dž` that it writes, never those of a word in Latin letters,
+become `sh`, `ch`, `zh` and `j`. A run sounds like the spelling when their Double
+Metaphone codes meet and at most half of the letters differ, or when at most a fifth of
+the letters differ, whatever the codes. The rule is the same for every term. A run in
+another script than the term's is also compared with the term's pronunciation, how the
+term is said in the International Phonetic Alphabet, which `IPATransliteration` writes
+in Latin letters; without a common code a quarter of the letters may differ there, and
+`j` and `y` count as `i`, since the transform writes `й` as `j` (run on macOS 27.0.1)
+where the pronunciation has `ɪ`. Of overlapping runs the one with the smallest share of
+differing letters is kept. A word is the text between two spaces, so in a script written
+without spaces between words (Chinese or Japanese, for example) a whole run is compared
+as one word: a short run can match a term, a phrase matches only when all of it sounds
+like the term.
 Words the transcript already spells as the term are no find.
 The search only advises; the model decides, and a dictation with no such word gets
 no sound-alike line. The advisory holds
