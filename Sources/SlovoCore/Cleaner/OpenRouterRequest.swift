@@ -1,6 +1,6 @@
 import Foundation
 
-/// How a cleanup or a check request reaches OpenRouter. The callers measure the time and write the log lines.
+/// How a cleanup, a check or a pronunciation request reaches OpenRouter. The callers write the log lines.
 enum OpenRouterTransport {
     // One session per request: the resource timer bounds the whole request, and it belongs to
     // the session's configuration. An idle timer alone lets a trickling reply hold the
@@ -33,7 +33,7 @@ enum OpenRouterTransport {
     }
 }
 
-/// OpenRouter Chat Completions request body for text-only cleanup.
+/// OpenRouter Chat Completions request body for text alone.
 struct OpenRouterRequest: Encodable {
     struct Message: Encodable {
         let role: String
@@ -84,7 +84,8 @@ struct OpenRouterRequest: Encodable {
     let messages: [Message]
     let temperature: Double
     let reasoning: Reasoning
-    let sessionID: String
+    /// The sticky-routing key; nil sends none.
+    let sessionID: String?
 
     private enum CodingKeys: String, CodingKey {
         case model, messages, temperature, reasoning

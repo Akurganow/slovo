@@ -1,3 +1,4 @@
+import Foundation
 import Synchronization
 import Testing
 
@@ -21,7 +22,9 @@ struct AppStoreEffectsTests {
         cueController: (any DictationCueController)? = nil,
         updaterSwitch: (any UpdaterSwitch)? = nil,
         updateInputDevice: @escaping (InputDevice?) -> Void = { _ in },
-        fetchScopeIds: @escaping @Sendable () async throws -> Set<String> = { [] }
+        fetchScopeIds: @escaping @Sendable () async throws -> Set<String> = { [] },
+        pronounce: @escaping @Sendable (_ term: String, _ model: String) async throws -> String = { _, _ in "" },
+        storePronunciation: @escaping (_ pronunciation: String, _ id: Int64) throws -> Void = { _, _ in }
     ) -> AppStoreEffectTargets {
         AppStoreEffectTargets(
             defaults: defaults,
@@ -29,7 +32,9 @@ struct AppStoreEffectsTests {
             cueController: { cueController },
             updaterSwitch: { updaterSwitch },
             updateInputDevice: updateInputDevice,
-            fetchScopeIds: fetchScopeIds
+            fetchScopeIds: fetchScopeIds,
+            pronounce: pronounce,
+            storePronunciation: storePronunciation
         )
     }
 
@@ -175,6 +180,159 @@ struct AppStoreEffectsTests {
         }))
         #expect(await waitUntil { store.state.cleanupScope.scope == .known(ids) })
         #expect(fetches.withLock { $0 } == 1)
+    }
+
+    /// Stated sensitivity: drop any one of the three conditions, or let an empty answer wait again → its row is RED.
+    @Test(arguments: [
+        (true, true, [nil, "ɑ"], true), (false, true, [nil], false), (true, false, [nil], false), (true, true, ["", "ɑ"], false),
+    ] as [(Bool, Bool, [String?], Bool)])
+    func aPronunciationIsAskedForOnlyWhileCleanupIsOnAndThePipelineStarted(
+        cleanupIsOn: Bool, hasStarted: Bool, pronunciations: [String?], isAskedFor: Bool
+    ) {
+        let store = Self.makeStore()
+        store.update {
+            $0.config.cleanupEnabled = cleanupIsOn
+            if hasStarted { $0.applyScope(.pipelineStarted) }
+            $0.vocabulary = Self.vocabulary(pronunciations)
+        }
+        #expect((store.state.pronunciationConditions != nil) == isAskedFor)
+    }
+
+    /// Requests 1, 2 and 4 fail.
+    /// Stated sensitivity: ask for several entries at once → the waiting counts are RED; pause alike every
+    /// time, or go on doubling after a success → the pauses are RED.
+    @Test
+    func theWaitingEntriesAreAskedForOneByOneAndAFailureIsAskedAgainAfterAPause() async {
+        let store = Self.makeStore()
+        let waiting = Mutex<[Int]>([])
+        let pauses = Mutex<[Duration]>([])
+        AppStoreEffects.wire(store, to: Self.targets(
+            pronounce: { _, _ in
+                let count = await store.state.vocabulary.records.count { $0.pronunciation == nil }
+                let request = waiting.withLock {
+                    $0.append(count)
+                    return $0.count
+                }
+                if [1, 2, 4].contains(request) { throw URLError(.timedOut) }
+                return "ɑ"
+            },
+            storePronunciation: Self.storing(in: store)
+        ), pause: { duration in pauses.withLock { $0.append(duration) } })
+
+        store.update(Self.startsWithEntries(3))
+
+        #expect(await waitUntil { store.state.pronunciationConditions == nil })
+        #expect(waiting.withLock { $0 } == [3, 3, 3, 2, 2, 1])
+        #expect(pauses.withLock { $0 } == [1, 2, 1].map { .seconds($0) })
+    }
+
+    /// Requests 1 and 2 fail, and the second switches cleanup off while it runs.
+    /// Stated sensitivity: keep the task when cleanup goes off → its second pause is not cancelled → RED.
+    @Test
+    func theAskingEndsWhenCleanupGoesOffAndGoesOnWhenItIsBack() async {
+        let store = Self.makeStore()
+        let requests = Mutex(0)
+        let cancelled = Mutex<[Bool]>([])
+        AppStoreEffects.wire(store, to: Self.targets(
+            pronounce: { _, _ in
+                #expect(await store.state.cleanupAvailability.isOn)
+                let request = requests.withLock { $0 += 1; return $0 }
+                if request == 2 { await store.update { $0.config.cleanupEnabled = false } }
+                if request < 3 { throw URLError(.timedOut) }
+                return "ɑ"
+            },
+            storePronunciation: Self.storing(in: store)
+        ), pause: { _ in cancelled.withLock { $0.append(Task.isCancelled) } })
+        store.update(Self.startsWithEntries(1))
+        #expect(await waitUntil { cancelled.withLock { $0.count } == 2 })
+
+        store.update { $0.config.cleanupEnabled = true }
+
+        #expect(await waitUntil { store.state.pronunciationConditions == nil })
+        #expect(cancelled.withLock { $0 } == [false, true])
+        #expect(requests.withLock { $0 } == 3)
+    }
+
+    /// The pause here lasts until its task is cancelled.
+    /// Stated sensitivity: watch only whether an entry waits → the pause goes on → RED.
+    @Test
+    func aReplacedKeyEndsAPause() async {
+        let store = Self.makeStore()
+        let requests = Mutex(0)
+        let isPausing = Mutex(false)
+        AppStoreEffects.wire(store, to: Self.targets(
+            pronounce: { _, _ in
+                if requests.withLock({ $0 += 1; return $0 }) == 1 { throw URLError(.userAuthenticationRequired) }
+                return "ɑ"
+            },
+            storePronunciation: Self.storing(in: store)
+        ), pause: { _ in
+            isPausing.withLock { $0 = true }
+            while !Task.isCancelled { await Task.yield() }
+        })
+        store.update(Self.startsWithEntries(1))
+        #expect(await waitUntil { isPausing.withLock { $0 } })
+
+        store.update { $0.applyScope(.keySaved) }
+
+        #expect(await waitUntil { store.state.pronunciationConditions == nil })
+    }
+
+    /// The request is the real one, and its key provider gives no key.
+    /// Stated sensitivity: treat the missing key like any other failure → a pause and more reads → RED.
+    @Test
+    func anUnreadableKeyIsReadOnceUntilTheKeyIsReplaced() async {
+        let store = Self.makeStore()
+        let keys = UnreadableKeyProvider()
+        let pauses = Mutex(0)
+        AppStoreEffects.wire(store, to: Self.targets(pronounce: { term, model in
+            try await TermPronunciationRequest(openRouterKeys: keys).pronunciation(of: term, model: model)
+        }), pause: { _ in pauses.withLock { $0 += 1 } })
+
+        store.update(Self.startsWithEntries(2))
+        #expect(await waitUntil { keys.reads.withLock { $0 } == 1 })
+
+        store.update { $0.applyScope(.keySaved) }
+
+        #expect(await waitUntil { keys.reads.withLock { $0 } == 2 })
+        #expect(pauses.withLock { $0 } == 0)
+    }
+
+    private static func vocabulary(_ pronunciations: [String?]) -> VocabularyList {
+        .available(pronunciations.enumerated().map { index, pronunciation in
+            var record = VocabularyRecord(term: "term-\(index)", category: "term")
+            record.id = Int64(index)
+            record.pronunciation = pronunciation
+            return record
+        })
+    }
+
+    private static func startsWithEntries(_ count: Int) -> (inout AppState) -> Void {
+        { state in
+            state.vocabulary = vocabulary(Array(repeating: nil, count: count))
+            state.applyScope(.pipelineStarted)
+        }
+    }
+
+    private static func storing(in store: AppStore) -> (String, Int64) -> Void {
+        { pronunciation, id in
+            store.update { state in
+                state.vocabulary = .available(state.vocabulary.records.map { record in
+                    var stored = record
+                    if stored.id == id { stored.pronunciation = pronunciation }
+                    return stored
+                })
+            }
+        }
+    }
+}
+
+private final class UnreadableKeyProvider: OpenRouterKeyProvider {
+    let reads = Mutex(0)
+
+    func apiKey() throws -> String {
+        reads.withLock { $0 += 1 }
+        throw CleanupError.missingKey
     }
 }
 

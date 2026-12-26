@@ -103,6 +103,21 @@ public extension AppState {
         cleanupScope.fetchInFlight ? cleanupScope.generation : nil
     }
 
+    /// What a request for a pronunciation depends on, or nil while no entry waits for one or none may be
+    /// asked for. The pipeline has started by then, so the request that reads the key never races the key tap.
+    var pronunciationConditions: PronunciationConditions? {
+        guard cleanupAvailability.isOn, cleanupScope.pipelineHasStarted,
+              vocabulary.records.contains(where: { $0.pronunciation == nil })
+        else {
+            return nil
+        }
+        return PronunciationConditions(
+            keyGeneration: cleanupScope.generation,
+            model: cleanupModelSelection.effective,
+            entryCount: vocabulary.records.count
+        )
+    }
+
     var dictationMenuInput: DictationMenuInput {
         DictationMenuInput(
             hotkeyConfiguration: config.hotkeyConfiguration,
@@ -137,6 +152,14 @@ public extension AppState {
         case .hotkeyRecovery: "Slovo Hotkey Setup Required"
         }
     }
+}
+
+/// What a request for a pronunciation depends on. A change starts the asking again at once.
+public struct PronunciationConditions: Equatable, Sendable {
+    /// The key-scope generation: it moves with every saved or removed key and when cleanup turns on or off.
+    let keyGeneration: Int
+    let model: String
+    let entryCount: Int
 }
 
 /// The values the dictation menu is built from. The menu rebuilds
