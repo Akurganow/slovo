@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.45.0] - 2026-12-26
+
+### Added
+
+- Check every cleanup answer and clean again after a doubtful one (#326)
+
 ## [0.44.6] - 2026-12-25
 
 ### Fixed
