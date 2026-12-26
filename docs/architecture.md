@@ -299,7 +299,8 @@ under the tag `<context>`. Both were chosen by measurement: with the two blocks 
 system message, or with that block tagged `<dictation>`, `anthropic/claude-haiku-5.5`
 answered some dictations addressed to an agent instead of cleaning them (runs through
 OpenRouter; pull request 276 holds the record). The benchmark's prompt hash covers
-`systemText` and, for a sample that carries a vocabulary or language hints, its whole request.
+both texts with an empty transcript and, for a sample that carries a vocabulary or language
+hints, its whole request.
 For Anthropic and OpenAI model ids, `OpenRouterProvider` sends `systemText` as one
 text part with the one-hour `cache_control` marker. Other models get the plain
 string. The constant `session_id` `slovo-cleanup` is OpenRouter's sticky-routing key.
