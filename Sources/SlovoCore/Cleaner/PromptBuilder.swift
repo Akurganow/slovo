@@ -83,7 +83,7 @@ public struct PromptBuilder: Sendable {
 
         let vocabulary = keptEntries.isEmpty ? nil : vocabularyBlock(entries: keptEntries)
         let terms = sortedTerms.map(\.trimmedTerm)
-        let vocabularyLines = vocabularyCollisionLines(raw: raw, terms: terms) + soundAlikeLines(raw: raw, terms: terms)
+        let vocabularyLines = vocabularyCollisionLines(raw: raw, terms: terms) + soundAlikeLines(raw: raw, terms: sortedTerms)
         let advisory = advisoryBlock(for: hints, vocabularyLines: vocabularyLines)
             .map { "<advisory>\n\($0)\n</advisory>" }
 
@@ -154,7 +154,7 @@ public struct PromptBuilder: Sendable {
 
     /// One line per run of transcript words that sounds like a vocabulary term (`SoundAlikeSearch`),
     /// in the order the runs appear; a line equal to an earlier one is dropped.
-    private func soundAlikeLines(raw: String, terms: [String]) -> [String] {
+    private func soundAlikeLines(raw: String, terms: [Term]) -> [String] {
         var lines: [String] = []
         for candidate in SoundAlikeSearch.candidates(inRaw: raw, terms: terms) {
             let words = TermSearch.normalize(String(raw[candidate.range]))

@@ -10,7 +10,8 @@ import GRDB
 /// `corrections` and `profile` tables are created for migration stability but are
 /// INERT in v1 — no v1 code reads or writes them.
 ///
-/// v2 creates `term_misses` and v3 drops it with its rows: no code reads them.
+/// v2 creates `term_misses` and v3 drops it with its rows: no code reads them. v4 adds the
+/// pronunciation, null in every row that is already there.
 public enum PersonalizationMigrations {
     public static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
@@ -56,6 +57,11 @@ public enum PersonalizationMigrations {
         }
         migrator.registerMigration("v3.dropTermMisses") { db in
             try db.drop(table: "term_misses")
+        }
+        migrator.registerMigration("v4.pronunciation") { db in
+            try db.alter(table: "vocabulary") { t in
+                t.add(column: "pronunciation", .text)
+            }
         }
         return migrator
     }

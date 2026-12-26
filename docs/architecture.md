@@ -179,18 +179,39 @@ transcript words sound like a term (the recognizer's spelling of it as another w
 as several, or in another script), the advisory quotes those words beside the term
 and tells the model to write the term where the sentence uses it as that term and to
 keep the ordinary word where it does not. `SoundAlikeSearch` finds them: it compares
-the Double Metaphone codes of the term and of runs of consecutive transcript words,
-both transliterated to Latin letters by the system's Any-Latin transform
-(`TermSearch.latinFold`). A word the transform leaves without Latin letters gets no
-code. A word is the text between two spaces, so in a script written without spaces
-between words (Chinese or Japanese, for example) a whole run is compared as one
-word: a short run can match a term, a phrase matches only when all of it sounds
-like the term. Words the transcript already spells as the term are no find.
+runs of consecutive transcript words with the term's spelling, all in Latin letters
+without marks (`TermSearch.latinFold`): the system's Any-Latin transform writes them,
+and the `š`, `č`, `ž` and `dž` that it writes, never those of a word in Latin letters,
+become `sh`, `ch`, `zh` and `j`. A run sounds like the spelling when their Double
+Metaphone codes meet and at most half of the letters differ, or when at most a fifth of
+the letters differ, whatever the codes. The rule is the same for every term. A run in
+another script than the term's is also compared with the term's pronunciation, how the
+term is said in the International Phonetic Alphabet, which `IPATransliteration` writes
+in Latin letters; without a common code a quarter of the letters may differ there, and
+`j` and `y` count as `i`, since the transform writes `й` as `j` (run on macOS 27.0.1)
+where the pronunciation has `ɪ`. Of overlapping runs the one with the smallest share of
+differing letters is kept. A word is the text between two spaces, so in a script written
+without spaces between words (Chinese or Japanese, for example) a whole run is compared
+as one word: a short run can match a term, a phrase matches only when all of it sounds
+like the term.
+Words the transcript already spells as the term are no find, nor is a run in Latin letters
+for a term in others (`git` with `гит` listed). Where two finds overlap, a term in the
+run's own script wins over a term in another one.
 The search only advises; the model decides, and a dictation with no such word gets
 no sound-alike line. The advisory holds
 the keyboard-language lines first, then the letter-case lines, then the
 sound-alike lines. What the request carries is listed in
 [docs/privacy.md](privacy.md), "Data Paths".
+
+The cleanup model writes each pronunciation, once per term. `AppState.pronunciationConditions`
+holds what a request for one depends on: the key-scope generation, the cleanup model and
+the number of terms. It is nil while no term waits, cleanup is off or the pipeline has not
+started. For each new value `AppStoreEffects` cancels the task before it and starts one, which
+takes a waiting term at random, asks for it with `TermPronunciationRequest`, stores the
+first reading and reads the vocabulary again. After a failed request the task pauses, from
+one second doubling to an hour, and a success resets the pause. It ends when no key can be
+read, since each read can raise the Keychain dialog. So a launch, a new term and a saved key
+are one case. The pronunciation reaches only the search, never a prompt or a check request.
 
 Both prompts (cleanup and translate) are built by `PromptBuilder` as one
 concatenation: the shared dictation block, the shared cleanup rules, the style
@@ -284,7 +305,7 @@ repeats and checks: a base, plus a rate per UTF-8 byte of the raw transcript, up
 beside the function, each with what it covers. `PromptBuilder` sets it on
 `CleanupPrompt.deadline` from the raw transcript alone, `CleanupRoute` lowers it for a repeat,
 and each transport enforces it.
-`OpenRouterTransport` sends the cleanup and the check requests: it sets the key and the app's
+`OpenRouterTransport` sends the cleanup, the check and the pronunciation requests: it sets the key and the app's
 headers, builds one ephemeral session per request with both timers set to the request's limit, and
 invalidates the session when the request ends. So the cleanup, with its repeats and checks, holds
 a dictation for at most that deadline.
@@ -307,7 +328,9 @@ old build reads.
 
 Slovo uses SQLite through GRDB for local personalization data:
 
-- `vocabulary` stores spelling anchors and term weights.
+- `vocabulary` stores spelling anchors, term weights and pronunciations. A null
+  pronunciation means that no answer is stored yet, and an empty one that the answer
+  held none.
 - `corrections` and `profile` exist for migration stability; no current code
   reads or writes them.
 - `vocabulary.created_at`, `vocabulary.source` and `vocabulary.lang` are written and
@@ -366,8 +389,8 @@ nothing.
 
 Effects are subscribers keyed on slices of the state. `AppStoreEffects.wire` in
 SlovoCore registers them: saving `Config`, the hotkey tap and the cue
-controller. It also registers the recorder's input device, the updater switch
-and the scope fetch. The app target adds only what needs AppKit: the menu's
+controller. It also registers the recorder's input device, the updater switch,
+the scope fetch and the pronunciations. The app target adds only what needs AppKit: the menu's
 build subscriber and its row listeners, described below, a listener on cleanup
 availability that repaints the glyph, and a subscriber that gives VoiceOver the
 menu's first row as the status item's value.
@@ -376,7 +399,7 @@ An effect that is not a function of state stays reducer output, as in
 `DictationFsm`, or an explicit trigger, as the idle-glyph repaint below.
 No subscriber writes to the store while it is being notified.
 Work a subscriber starts may write later through `update`, as the scope fetch
-does when it completes.
+and the pronunciations do.
 
 The eight runtime fields are never persisted:
 

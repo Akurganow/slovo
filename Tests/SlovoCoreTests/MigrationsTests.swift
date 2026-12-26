@@ -53,9 +53,10 @@ struct MigrationsTests {
     }
 
     /// A database an earlier version left with recorded corrections opens, loses
-    /// that table with its rows, and keeps its vocabulary.
+    /// that table with its rows, and keeps its vocabulary, whose terms wait for a pronunciation.
     /// Stated sensitivity: drop the `v3.dropTermMisses` migration → the table and its
-    /// row stay → RED; drop `vocabulary` with it → the terms query throws → RED.
+    /// row stay → RED; drop `vocabulary` with it → the read throws → RED; drop the
+    /// `v4.pronunciation` migration → the read throws → RED; give its column a default → RED.
     @Test
     func openingAnOlderDatabaseDropsTermMissesAndKeepsTheVocabulary() throws {
         let path = TempDatabase.freshPath()
@@ -73,11 +74,13 @@ struct MigrationsTests {
         try older.close()
 
         let pool = try PersonalizationDatabase.open(at: path, passphrase: TempDatabase.passphrase)
-        let (hasTermMisses, terms) = try pool.read { db in
-            (try db.tableExists("term_misses"), try String.fetchAll(db, sql: "SELECT term FROM vocabulary"))
+        // Named columns: a record reads a missing column as nil.
+        let (hasTermMisses, rows) = try pool.read { db in
+            (try db.tableExists("term_misses"), try Row.fetchAll(db, sql: "SELECT term, pronunciation FROM vocabulary"))
         }
 
         #expect(!hasTermMisses)
-        #expect(terms == ["GitHub"])
+        #expect(rows.map { $0["term"] as String } == ["GitHub"])
+        #expect(rows.map { $0["pronunciation"] as String? } == [nil])
     }
 }

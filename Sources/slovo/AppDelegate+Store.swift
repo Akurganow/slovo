@@ -26,6 +26,13 @@ extension AppDelegate {
                     session: scopeFetchSession,
                     keyProvider: keyProvider
                 ).fetchScopeIds()
+            },
+            pronounce: { term, model in
+                try await TermPronunciationRequest(openRouterKeys: keyProvider).pronunciation(of: term, model: model)
+            },
+            storePronunciation: { [weak self] pronunciation, id in
+                try self?.personalization?.storePronunciation(pronunciation, id: id)
+                self?.reloadVocabulary()
             }
         ))
         store.subscribe(\.menuStructure) { [weak self] structure in

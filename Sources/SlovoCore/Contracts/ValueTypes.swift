@@ -56,11 +56,14 @@ public struct Term: Sendable {
     public let term: String
     public let expansion: String?
     public let weight: Int
+    /// How the term is said, in the International Phonetic Alphabet. Only `SoundAlikeSearch` reads it.
+    public let pronunciation: String?
 
-    public init(term: String, expansion: String?, weight: Int) {
+    public init(term: String, expansion: String?, weight: Int, pronunciation: String? = nil) {
         self.term = term
         self.expansion = expansion
         self.weight = weight
+        self.pronunciation = pronunciation
     }
 }
 

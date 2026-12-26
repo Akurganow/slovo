@@ -16,7 +16,7 @@ struct OpenRouterProvider: CleanupProvider {
     // redaction-safe log carries the outcome.
     private static let diagnosticLog = Logger(subsystem: "com.slovo.app", category: "dictation")
 
-    private static let endpoint = URL(string: "https://openrouter.ai/api/v1/chat/completions")!
+    static let endpoint = URL(string: "https://openrouter.ai/api/v1/chat/completions")!
 
     // OpenRouter's sticky routing hashes the first system and first non-system message,
     // here the transcript, so without a key each dictation starts a new route and a cache

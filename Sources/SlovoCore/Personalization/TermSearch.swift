@@ -54,10 +54,19 @@ enum TermSearch {
         character.isLetter || character.isNumber
     }
 
-    /// Script-agnostic fold: ICU Any-Latin transliteration, diacritics
-    /// stripped, lowercased. "РСВ" → "rsv", "гитхаб" → "githab".
+    /// Script-agnostic fold for text in lower case: ICU Any-Latin transliteration,
+    /// diacritics stripped. "рсв" → "rsv", "гитхаб" → "githab".
+    /// The transliteration writes `ш`, `ч`, `ж` and `дж` as `š`, `č`, `ž` and `dž` (run on
+    /// macOS 27.0.1). Without its mark `š` would read as `s`, so the four are spelled out
+    /// first, as a pronunciation spells the same sounds: "джейсон" → "jejson". The text's
+    /// own `š`, `č` and `ž` lose their marks before that, since a word in Latin letters is
+    /// often written without them ("Žižek" as "Zizek").
     static func latinFold(_ text: String) -> String {
-        let latin = text.applyingTransform(.toLatin, reverse: false) ?? text
-        return latin.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+        let unmarked = text.replacing("š", with: "s").replacing("č", with: "c").replacing("ž", with: "z")
+        let latin = (unmarked.applyingTransform(.toLatin, reverse: false) ?? unmarked).precomposedStringWithCanonicalMapping
+        // `dž` goes before the `ž` it holds.
+        return [("dž", "j"), ("š", "sh"), ("č", "ch"), ("ž", "zh")]
+            .reduce(latin) { $0.replacing($1.0, with: $1.1) }
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
     }
 }

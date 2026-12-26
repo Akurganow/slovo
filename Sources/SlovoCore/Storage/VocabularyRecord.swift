@@ -11,6 +11,9 @@ public struct VocabularyRecord: Codable, Equatable, FetchableRecord, MutablePers
     public var category: String
     public var source: String
     public var weight: Int
+    /// How the term is said, in the International Phonetic Alphabet. Nil while no answer of the
+    /// cleanup model is stored, empty when its answer held no pronunciation.
+    public var pronunciation: String?
 
     public static let databaseTableName = "vocabulary"
 
@@ -19,7 +22,7 @@ public struct VocabularyRecord: Codable, Equatable, FetchableRecord, MutablePers
     public static let persistenceConflictPolicy = PersistenceConflictPolicy(insert: .ignore)
 
     enum CodingKeys: String, CodingKey {
-        case id, term, expansion, lang, category, source, weight
+        case id, term, expansion, lang, category, source, weight, pronunciation
     }
 
     public init(

@@ -12,11 +12,12 @@ everything Slovo sends off the Mac.
 | Whisper ASR model | App-owned cache under `~/Library/Application Support/slovo/models` | Loaded from the app cache with no request, except that a tokenizer file missing from the cache, or one that cannot be loaded, is fetched from Hugging Face inside that load; the download path asks Hugging Face only when the local load fails — see Speech Model |
 | Cleanup request: the transcript; every vocabulary term, with its expansion; the language hint (the active keyboard input-source language), when macOS reports one (no setting turns it off); the cleanup model id and the writing style; when translating, the target language; a fixed session tag, `slovo-cleanup`, the same for every install, with no dictated content. A repeat after a doubtful answer adds that answer and what the check found in it, with the sentences of the transcript it concerns | Local process memory; the language hint is read at each dictation and not stored | Sent to OpenRouter for each dictation whose transcript has a non-whitespace character, when cleanup was on as the dictation's recording began, and at most twice more when the check finds the answer doubtful — see Cloud Cleanup |
 | Cleanup check request: the transcript, whole and sentence by sentence; the cleanup answer; every vocabulary term, without its expansion; when translating, the target language | Local process memory | Sent to OpenRouter for Jev, a model of TypeSafe, once after each cleanup answer, unless the time for the cleanup is up — see Cloud Cleanup |
-| Vocabulary | Local SQLCipher-encrypted SQLite database | Only in the cleanup and check requests; never logged |
+| Pronunciation request: one vocabulary term, without its expansion; the cleanup model id | The reply, how the term is said in phonetic letters, is stored beside the term | Sent to OpenRouter while cleanup is on, for each term until its pronunciation is stored, also when you do not dictate — see Cloud Cleanup |
+| Vocabulary | Local SQLCipher-encrypted SQLite database | The terms only in the cleanup, check and pronunciation requests, their pronunciations in none; never logged |
 | Key-scope request: `GET /api/v1/models/user`, carrying the API key and no dictated content | — | Sent to OpenRouter on each occasion listed under Cloud Cleanup |
 | Cleanup answer | Local process memory and target app field | Only in the check request and in the cleanup request that follows a doubtful answer; not logged |
-| OpenRouter API key | macOS Keychain | Only as the authorization header of the cleanup, check and key-scope requests |
-| App settings (push-to-talk and translate keys, recognition language, cleanup model id, writing style, translation target, the chosen microphone's name and identifier, switches) | `UserDefaults` | Not sent, except the values the cleanup and check requests name |
+| OpenRouter API key | macOS Keychain | Only as the authorization header of the cleanup, check, pronunciation and key-scope requests |
+| App settings (push-to-talk and translate keys, recognition language, cleanup model id, writing style, translation target, the chosen microphone's name and identifier, switches) | `UserDefaults` | Not sent, except the values the cleanup, check and pronunciation requests name |
 | Update check and download | — | The GitHub update feed, hourly while **Automatically Install Updates** is on and at each **Check for Updates…** click; the release archive when the feed names a newer release — see Automatic Updates |
 | Clipboard snapshot; the dictated text on the clipboard until the snapshot is put back | Local pasteboard restore path | Slovo sends neither. The dictated text is marked for this Mac only, so Universal Clipboard does not offer it to your other devices (Apple documentation, [`currentHostOnly`](https://developer.apple.com/documentation/appkit/nspasteboard/contentsoptions/currenthostonly); no published revision). Text dictated into iPhone Mirroring is not marked, because Universal Clipboard may carry it to the iPhone, so macOS can offer it to all of them. What you had copied is put back without that mark, so macOS can offer it to your other devices like any copy, even if the app it came from had kept it to this Mac |
 
@@ -37,7 +38,7 @@ frequently changing bundle identities can cause repeated prompts.
 ## Local Database Encryption
 
 The personalization database (`~/Library/Application Support/slovo/slovo.db`) is
-encrypted at rest with SQLCipher. It holds hand-entered vocabulary terms today;
+encrypted at rest with SQLCipher. It holds hand-entered vocabulary terms and their pronunciations today;
 the provisioned `corrections` table would carry fragments of dictated text, and
 encryption landed before that table went live.
 
@@ -174,7 +175,8 @@ provider failure, the provider's HTTP status. A checked cleanup adds one line: h
 attempts ran, which one was inserted, its risk, one fixed word for why the attempts ended,
 the elapsed milliseconds, the lengths of the transcript and of the inserted text in
 characters, and the version of Jev that answered. A check without a result adds its HTTP
-status, when there was a reply, and its milliseconds. A failed mute of system output adds the name of its
+status, when there was a reply, and its milliseconds. A failed pronunciation request adds its HTTP
+status, when there was a reply. A failed mute of system output adds the name of its
 failing step (one of six) and the CoreAudio status number. A failed restore adds
 that status number alone. A failed microphone start adds the name of its failing
 step (one of two) and, where one exists, the CoreAudio status number or the
@@ -210,7 +212,7 @@ and drops them once the restore runs or is skipped.
 Cleanup is text-only and runs through OpenRouter while cleanup is on (the
 default): **Clean Up Dictation** in the menu bar and in Settings → Cleanup.
 What each cleanup request carries is the cleanup-request row
-of Data Paths. The cleanup and check requests also name the app in two headers, `X-Title: Slovo`
+of Data Paths. The cleanup, check and pronunciation requests also name the app in two headers, `X-Title: Slovo`
 and `HTTP-Referer: https://github.com/Akurganow/slovo`. The setting is read once
 per dictation, when its recording begins. In raw mode at that moment, whether from the Clean Up Dictation toggle off
 or from no OpenRouter key stored, the
@@ -274,7 +276,7 @@ which one serves a check is unknown. Jev "is not trained on customer requests or
 (TypeSafe documentation, "Models", "Data handling", https://docs.typesafe.ai/models.md; no
 published revision).
 
-OpenRouter stores no prompt and no response of a request, cleanup or check, except in the cases its
+OpenRouter stores no prompt and no response of a request, cleanup, check or pronunciation, except in the cases its
 page lists: you opted in to its logging or to its use of them, the content is flagged as
 potential child sexual abuse material, or the endpoint is one marked for Safety Retention. It
 puts a small sample of prompts into categories and stores the category anonymously. It stores
@@ -291,6 +293,13 @@ unusable response for the first cleanup request of a dictation, or that request
 fails in any other way, Slovo falls back to the direct, untranslated transcript and
 shows a transient failure glyph instead of dropping the dictation. If a repeat
 fails, Slovo inserts the best answer so far and shows no glyph.
+
+Slovo asks the cleanup model how each vocabulary term is said, so that it can find the term under
+another spelling in a transcript. The pronunciation request holds fixed instructions and the one
+term, nothing you dictated. It is sent only while cleanup is on and once the hotkey is ready, for
+the terms already stored and for each new one. A term is asked about until its pronunciation is
+stored; an answer that holds none is stored as empty. After a failed request Slovo pauses, from one
+second to an hour. A new or removed term, another cleanup model or a replaced key ends the pause.
 
 Slovo also sends OpenRouter the key-scope request, so the model pickers offer
 only the models your key can call. On each of these occasions it is sent only
