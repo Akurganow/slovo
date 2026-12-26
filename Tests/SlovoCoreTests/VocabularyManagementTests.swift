@@ -89,4 +89,19 @@ struct VocabularyManagementTests {
         let after = try source.allVocabulary().count
         #expect(before == after && after == 1, "removing a missing id must not change the store")
     }
+
+    /// The user may delete a term while its pronunciation is on the way.
+    /// Stated sensitivity: save the row instead of updating it → the term is back → RED.
+    @Test
+    func storingThePronunciationOfARemovedRowDoesNotBringItBack() throws {
+        let (source, teardown) = try Self.openStore()
+        defer { teardown() }
+        try source.addVocabulary([VocabularyRecord(term: "Kosecha", category: "term")])
+        let id = try #require(source.allVocabulary().first?.id)
+        try source.removeVocabulary(id: id)
+
+        try source.storePronunciation("koseha", id: id)
+
+        #expect(try source.allVocabulary().isEmpty)
+    }
 }

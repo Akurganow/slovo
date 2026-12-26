@@ -54,7 +54,8 @@ public struct GRDBPersonalizationSource: PersonalizationSource {
             Term(
                 term: record.term,
                 expansion: record.expansion,
-                weight: record.weight
+                weight: record.weight,
+                pronunciation: record.pronunciation
             )
         }
     }
@@ -73,6 +74,15 @@ public struct GRDBPersonalizationSource: PersonalizationSource {
         log.event("vocabulary listed")
         log.logLength(of: records)
         return records
+    }
+
+    /// Stores how the row's term is said. An update, so a row deleted meanwhile stays deleted.
+    public func storePronunciation(_ pronunciation: String, id: Int64) throws {
+        try database.write { db in
+            _ = try VocabularyRecord.filter(Column("id") == id).updateAll(db, Column("pronunciation").set(to: pronunciation))
+        }
+        // Coarse only: no id or row payload is logged.
+        log.event("vocabulary pronunciation stored")
     }
 
     /// Deletes the row with the given stable id; a missing id is a no-op.
