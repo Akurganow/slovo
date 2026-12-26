@@ -68,7 +68,7 @@ Every reviewer of a change that touches the listed paths reads the change agains
   ends every key save or removal. The delegate's live default provider is the
   Keychain provider, `makeLive` receives that same provider, and the composition
   exposes none.
-- Each cleanup request and each check request gets one network session of its own,
+- Each cleanup, check and pronunciation request gets one network session of its own,
   which is invalidated when the request ends, however it ends.
 - The app reads the OpenRouter key only from the Keychain. Only the benchmark
   tool reads it from the environment.
@@ -76,7 +76,8 @@ Every reviewer of a change that touches the listed paths reads the change agains
   whose content reaches the prompt of a first cleanup attempt: the prompt builder, the
   examples, the vocabulary hint search and the language names. A change that makes another
   file reach that prompt adds that file to the list in the same change. The benchmark
-  builds its route without a check, so the check's files are not on the list.
+  builds its route without a check, so the check's files are not on the list. Its terms
+  carry no pronunciation, so the file that writes one in Latin letters is not either.
 
 ## At most once
 

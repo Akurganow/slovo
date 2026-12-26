@@ -65,7 +65,8 @@ that carries them keeps its category:
 - `vocabulary`: a list of `{"term": "QRV", "expansion": "Quick Review"}`, `expansion`
   optional. Each entry reaches the prompt as a row the user added by hand: weight 3 and
   language `en`, as `VocabularyQuickAdd` and the personalization source give it. A
-  `term` that is empty or only whitespace is refused.
+  `term` that is empty or only whitespace is refused. An entry carries no pronunciation, so
+  its sound-alike hints come from the spelling alone.
 - `hints`: an object with the one member `inputLocale` (`"en"`), the keyboard
   language the app reads at key-up. An object without it, or with any other member,
   is refused.

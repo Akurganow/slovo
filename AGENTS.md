@@ -43,6 +43,7 @@ no other word.
 | mixed speech | Speech that switches language within one utterance, in any language the speech model supports | Russian with English only |
 | dictation length | The number of characters of transcript that cleanup processes | A duration of speech |
 | vocabulary | The user's list of terms in Settings → Vocabulary | A language's word list |
+| pronunciation | How a vocabulary term is said, in the International Phonetic Alphabet. The cleanup model writes it once for each term, and only the sound-alike search reads it | The raw transcript |
 | vocabulary hint | A line of the cleanup prompt that names a vocabulary term the transcript may hold | The language hint |
 | language hint | The keyboard input-source language, sent to cleanup as advice | A vocabulary hint, or the recognition language |
 
