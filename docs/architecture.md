@@ -194,7 +194,9 @@ differing letters is kept. A word is the text between two spaces, so in a script
 without spaces between words (Chinese or Japanese, for example) a whole run is compared
 as one word: a short run can match a term, a phrase matches only when all of it sounds
 like the term.
-Words the transcript already spells as the term are no find.
+Words the transcript already spells as the term are no find, nor is a run in Latin letters
+for a term in others (`git` with `гит` listed). Where two finds overlap, a term in the
+run's own script wins over a term in another one.
 The search only advises; the model decides, and a dictation with no such word gets
 no sound-alike line. The advisory holds
 the keyboard-language lines first, then the letter-case lines, then the
@@ -204,7 +206,7 @@ sound-alike lines. What the request carries is listed in
 The cleanup model writes each pronunciation, once per term. `AppState.pronunciationConditions`
 holds what a request for one depends on: the key-scope generation, the cleanup model and
 the number of terms. It is nil while no term waits, cleanup is off or the pipeline has not
-started. For each new value `AppStoreEffects` ends the task before it and starts one, which
+started. For each new value `AppStoreEffects` cancels the task before it and starts one, which
 takes a waiting term at random, asks for it with `TermPronunciationRequest`, stores the
 first reading and reads the vocabulary again. After a failed request the task pauses, from
 one second doubling to an hour, and a success resets the pause. It ends when no key can be
