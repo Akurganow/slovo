@@ -5,6 +5,12 @@ All notable changes to this project are documented here.
 The format follows Keep a Changelog, and this project uses Semantic Versioning
 once public releases begin.
 
+## [0.46.2] - 2026-12-27
+
+### Fixed
+
+- Send no keyboard language when the layout names none (#334)
+
 ## [0.46.1] - 2026-12-26
 
 ### Fixed
