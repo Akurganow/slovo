@@ -4,7 +4,7 @@
 /// emitted.
 public struct CleanupHints: Equatable, Sendable {
     /// First BCP-47 code of the active keyboard input source (e.g. "ru", "en"), or
-    /// nil when it cannot be determined.
+    /// nil when the source is for no language or its language cannot be read.
     public var inputLocale: String?
 
     public init(inputLocale: String? = nil) {
@@ -16,7 +16,8 @@ public struct CleanupHints: Equatable, Sendable {
 /// `Sendable` so the `actor Orchestrator` can hold it and read it via a main-actor
 /// hop at key-up.
 public protocol InputSourceLanguageReading: Sendable {
-    /// The first BCP-47 language of the active keyboard input source, or nil when it
-    /// cannot be determined. Read fresh per dictation — no cached state to go stale.
+    /// The first BCP-47 language of the active keyboard input source, or nil when the
+    /// source is for no language or its language cannot be read. Read fresh per
+    /// dictation — no cached state to go stale.
     func currentPrimaryLanguage() -> String?
 }
