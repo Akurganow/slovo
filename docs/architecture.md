@@ -170,8 +170,8 @@ scope to unknown. The occasions are listed in [docs/privacy.md](privacy.md),
 "Cloud Cleanup".
 
 Before each cleanup, Slovo adds an advisory language hint to the prompt — the
-active keyboard language — which the model may use but never must. The prompt
-also lists every vocabulary term. When the transcript holds a term only in
+active keyboard language, when macOS reports one — which the model may use but
+never must. The prompt also lists every vocabulary term. When the transcript holds a term only in
 another letter case (the everyday word "ads" against the term ADS), the advisory
 also names that text, so the model keeps it as transcribed unless the sentence
 uses it as the name. When
