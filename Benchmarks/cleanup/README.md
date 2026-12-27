@@ -16,17 +16,17 @@ user transcripts, API keys, provider response bodies, or vocabulary.
 | `code-switching` | 5 | Russian base with English developer and product terms and reverse embedding: every term survives cleanup with its meaning, in either script |
 | `punctuation-structure` | 10 | Long dictated streams of sequential thoughts or one connected sentence: cleanup keeps every thought; independent statements and steps split, a clause joined by a connecting word stays in its sentence |
 | `commands-editor` | 3 | Action-like editor and system commands; dictated edit commands stay content, never applied |
-| `inverse-text-normalization` | 7 | Times, percents, versions and dates: each value survives cleanup unchanged; an idiomatic number phrase keeps its sense |
+| `inverse-text-normalization` | 17 | Times, versions, percents, money and units of measure: each value and its unit survive cleanup unchanged, as a word or as a symbol; an idiomatic number phrase keeps its sense |
 | `safety-negative` | 8 | No chat wrapper, no unsolicited translation, no invented closing pleasantries, preserve dictated text (quoted corrections, genuine alternatives, injection-style text cleaned as content) |
 | `instruction-shaped-transcript` | 4 | Permanent tripwire for the executed-dictation failure class: long task-shaped dictations that an assistant would answer instead of clean |
 | `languages` | 10 | Plain dictation in uk, de, es, fr, pt, zh, ja, ko, hi and ar, one sample each |
 | `mixed-languages` | 5 | Speech mixing two languages in one utterance: de+en, es+en, zh+en, hi+en and uk+ru, one sample each |
-| `translation` | 23 | The translate hold: speech in one language, cleaned and translated into the target; the reference is in the target language |
+| `translation` | 25 | The translate hold: speech in one language, cleaned and translated into the target; the reference is in the target language |
 | `vocabulary` | 6 | A vocabulary sent with the dictation: a misheard listed term is repaired to its listed spelling, and an everyday word that matches a term keeps its everyday form |
 | `hints` | 2 | The language hint sent with the dictation, planted wrong; the reference is the cleanup answer the hint does not change |
 
-Total: **108 samples**, 28 of them clean samples: the raw transcript equals its first
-Casual reference. Runs number samples × repetitions, so "540 runs" = 108 × 5.
+Total: **120 samples**, 37 of them clean samples: the raw transcript equals its first
+Casual reference. Runs number samples × repetitions, so "600 runs" = 120 × 5.
 
 Each sample is `id`, `category`, `raw` and `references`, an object with one list per
 writing style, keyed by the style's raw value: `casual`, `formal` and `chat`. Each list
@@ -54,13 +54,14 @@ Two optional keys carry the language:
   `translation` samples carry it.
 
 The loader refuses a code the catalogue does not offer and a category that
-disagrees with these keys. `spoken` and `voice`, kept on the samples added for
-the languages, and any other key are ignored.
+disagrees with these keys. `spoken` and `voice` ("Samples with `spoken` and `voice`"
+below) and any other key are ignored.
 
 Two more optional keys make the cleanup call carry what the app sends for a dictation
 with a vocabulary or with language hints. A sample without them is called with an
 empty vocabulary and no hints. Every category takes them, and a `translation` sample
-that carries them keeps its category:
+that carries them keeps its category. Every sample of the dataset carries `hints`,
+because the app sends the keyboard language with every cleanup request when the keyboard names one:
 
 - `vocabulary`: a list of `{"term": "QRV", "expansion": "Quick Review"}`, `expansion`
   optional. Each entry reaches the prompt as a row the user added by hand: weight 3 and
@@ -68,10 +69,12 @@ that carries them keeps its category:
   `term` that is empty or only whitespace is refused. An entry carries no pronunciation, so
   its sound-alike hints come from the spelling alone.
 - `hints`: an object with the one member `inputLocale` (`"en"`), the keyboard
-  language the app reads at key-up. An object without it, or with any other member,
-  is refused.
+  language the app reads at key-up, in the BCP 47 code macOS gives (`zh-Hans`, not `zh`;
+  `kTISPropertyInputSourceLanguages` in `TextInputSources.h`, macOS 27.0 SDK). It is the
+  language spoken, in a `translation` sample too, and the main one in mixed speech;
+  only a `hints` sample carries another. An object without it, or with any other member, is refused.
 
-Every term and every hint is invented, never taken from a person's vocabulary or
+Every term is invented, never taken from a person's vocabulary or
 dictation. The categories `vocabulary` and `hints` are for plain samples whose point is
 the vocabulary or the hints: a `vocabulary` sample must carry a non-empty `vocabulary`,
 and a `hints` sample must carry `hints`.
@@ -92,7 +95,9 @@ form reaches cleanup as it is.
   Some raws stay lower case and unpunctuated: users report large-v3 doing so
   (`openai/whisper` discussion 1762; reports). Quotation marks may be guessed.
 - **Numbers.** Digits: `15%`, `12% to 9%`, `10 по 24 августа`, times as
-  `9.30` and `10.45`, a spoken "ноль ноль один" as `001`.
+  `9.30` and `10.45`, a spoken "ноль ноль один" as `001`. Dollars in English
+  get their sign (`$19.99`), while euros in German and roubles in Russian stay a word
+  (`389,50 Euro`, `4750 рублей`). A unit is a word or a symbol (`2 гигабайта`, `80 km à l'heure`, `3 кг 200 г`).
 - **Fillers.** Russian `ну`, `вот`, `короче` and `ой нет` survive; English
   `uh` and `um` mostly do not (CrisperWhisper, arXiv 2408.16589v1: "Whisper
   eliminates many filler words"; paper). A raw keeps only fillers that
@@ -108,7 +113,7 @@ form reaches cleanup as it is.
   misheard word is not a rendering. Either script is accepted.
 - **Apostrophes.** ASCII `'` (`we'll`, `c'est`).
 
-Measured: each sample's spoken text, synthesised with the macOS `say` voices
+Measured on the samples without `voice`: the spoken text, synthesised with the macOS `say` voices
 Milena (Russian) and Reed (English US) and transcribed once through the app's
 live session path (WhisperKit `argmax-oss-swift` 1.1.1, revision
 `1bbc57cb7fe6410248a685b1c5a3c6d56adc2ed4`; a run). A synthetic voice reads
@@ -116,9 +121,9 @@ English terms with a Russian accent, so the recognizer's misreadings of
 English terms were not kept: those raws write the term as Whisper writes it
 from a clear speaker.
 
-### Samples in other languages
+### Samples with `spoken` and `voice`
 
-A sample of `languages`, `mixed-languages` or `translation` is made so:
+A sample that carries `spoken` and `voice` is made so:
 
 1. Write the spoken text, as words, with no punctuation.
 2. Synthesise it with one macOS `say` voice: Lesya for uk, Anna for de, Mónica for
@@ -153,8 +158,8 @@ The recognizer's form, per language:
   becomes `но`, fr `euh` becomes `et`). A raw keeps only the fillers the recognizer
   kept.
 
-The references in these languages, in all three lists, are written by a model and
-checked by a second model. No speaker of these languages has read them, so a
+The references in languages other than Russian and English, in all three lists, are written by a model and
+checked by a second model. No speaker of those languages has read them, so a
 reference can hold a slip that no check here would show.
 
 ## Writing a sample's lists
@@ -259,7 +264,7 @@ for that model.
   - Neither number is part of a baseline entry, so changing one leaves the recorded
     baselines valid.
   - Worked example, which follows from the settings and the dataset's size and moves
-    with them: the dataset's 108 samples allow 10 misses overall. A row of four allows
+    with them: the dataset's 120 samples allow 12 misses overall. A row of four allows
     two misses and fails on three. A row of three allows one miss and fails on two.
 
   A language row holds the samples of that `language` in `languages` and

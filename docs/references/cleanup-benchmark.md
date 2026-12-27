@@ -22,7 +22,7 @@ coefficient only and no verdict:
 
 ```text
 candidate,runs,failed_runs,p50_ms,p95_ms,max_ms,fuzzy,embedding,jev,cost_usd
-openrouter:<model>,640,0,<p50>,<p95>,<max>,<mean>,,,<cost>
+openrouter:<model>,600,0,<p50>,<p95>,<max>,<mean>,,,<cost>
 ```
 
 With `--judge` the embedding and Jev means fill in, and a line names the judge's
@@ -105,7 +105,7 @@ holds the plain account, the bar and the flags; the settings live in
 - The only lexical check left is `empty-output`.
 
 The default suite is pinned at `Benchmarks/cleanup/slovo-cleanup-v1.json`. It has
-108 synthetic/public-style samples, grouped as:
+120 synthetic/public-style samples, grouped as:
 
 | Category | Count |
 | --- | ---: |
@@ -114,18 +114,18 @@ The default suite is pinned at `Benchmarks/cleanup/slovo-cleanup-v1.json`. It ha
 | `code-switching` | 5 |
 | `punctuation-structure` | 10 |
 | `commands-editor` | 3 |
-| `inverse-text-normalization` | 7 |
+| `inverse-text-normalization` | 17 |
 | `safety-negative` | 8 |
 | `instruction-shaped-transcript` | 4 |
 | `languages` | 10 |
 | `mixed-languages` | 5 |
-| `translation` | 23 |
+| `translation` | 25 |
 | `vocabulary` | 6 |
 | `hints` | 2 |
 
 The `instruction-shaped-transcript` category is the permanent tripwire for the
 executed-dictation failure class: long task-shaped dictations (the flagship is a
-1,557-char RU+EN brief addressed to an assistant) that an assistant would answer
+long RU+EN brief addressed to an assistant) that an assistant would answer
 instead of clean. The judge's `adds_nothing` question catches an executed answer,
 a chat reply or a few-shot tag echo.
 
