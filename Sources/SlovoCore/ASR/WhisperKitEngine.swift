@@ -22,6 +22,22 @@ public final class WhisperKitEngine: ModelLoading, SpeechStreamingSessionCreatin
         self.model = model
     }
 
+    /// Removes the user's Hugging Face token from this process's environment, so no
+    /// model or tokenizer request carries it. Those repositories need none (`docs/privacy.md`, "Speech Model").
+    ///
+    /// `WhisperKitConfig.modelToken` cannot do this alone: the tokenizer fetch builds its
+    /// Hub client without that value (`Sources/WhisperKit/Utilities/ModelUtilities.swift:24`),
+    /// and a client given no token looks for one in these two variables and nowhere else
+    /// (`Sources/ArgmaxCore/External/Hub/HubApi.swift:99,132-142`). Both citations are
+    /// source of argmax-oss-swift 1.2.0 at `a2e6e622`.
+    ///
+    /// Call it before any other code of the app runs, so nothing reads the environment
+    /// while it changes and no Hub client is built before.
+    public static func removeHubTokensFromEnvironment() {
+        unsetenv("HF_TOKEN")
+        unsetenv("HUGGING_FACE_HUB_TOKEN")
+    }
+
     public var isLoaded: Bool {
         lock.withLock { loadedEngine != nil }
     }

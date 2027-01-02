@@ -10,6 +10,8 @@ paths:
   - "Sources/SlovoCore/Audio/**"
   - "Sources/SlovoCore/Injection/**"
   - "Sources/SlovoCore/Resources/AudioCues/**"
+  - "Package.resolved"
+  - "Sources/slovo/main.swift"
   - "Sources/slovo/AppComposition.swift"
   - "Sources/slovo/AppDelegate.swift"
   - "Sources/slovo/AppDelegate+ModelGate.swift"
@@ -34,6 +36,8 @@ globs:
   - "Sources/SlovoCore/Audio/**"
   - "Sources/SlovoCore/Injection/**"
   - "Sources/SlovoCore/Resources/AudioCues/**"
+  - "Package.resolved"
+  - "Sources/slovo/main.swift"
   - "Sources/slovo/AppComposition.swift"
   - "Sources/slovo/AppDelegate.swift"
   - "Sources/slovo/AppDelegate+ModelGate.swift"
@@ -132,6 +136,9 @@ Every reviewer of a change that touches the listed paths reads the change agains
 - Speech models download into a base under Application Support. The shared speech
   model builds the WhisperKit transcriber, and the engine's load takes its
   configurations from helpers that require that base.
+- No request to Hugging Face carries the user's token. `Sources/slovo/main.swift`
+  removes the variables the speech library reads it from before any other statement.
+  A change that updates that library checks where the new version looks for a token.
 - A speech session decodes with the loaded model's tokenizer and the session's own
   language.
 - The live recognition session connects the audio bridge, the loop-exit signal,
@@ -185,4 +192,4 @@ Each entry below has exactly one site. Zero sites is as much a defect as two. No
   the store's subscriber hands the hotkey target. Every key setting applies in
   place without a rebuild.
 
-This file describes what the product code under `Sources/SlovoCore/Hotkey/`, `Sources/SlovoCore/Orchestrator.swift`, `Sources/SlovoCore/ASR/`, `Sources/SlovoCore/Audio/`, `Sources/SlovoCore/Injection/` and the composition and delegate files of `Sources/slovo/` must do. A change that alters a contract edits its entry in the same change. A change that breaks an entry without editing it is a finding.
+This file describes what the product code under `Sources/SlovoCore/Hotkey/`, `Sources/SlovoCore/Orchestrator.swift`, `Sources/SlovoCore/ASR/`, `Sources/SlovoCore/Audio/`, `Sources/SlovoCore/Injection/` and `main.swift` and the composition and delegate files of `Sources/slovo/` must do. A change that alters a contract edits its entry in the same change. A change that breaks an entry without editing it is a finding.
