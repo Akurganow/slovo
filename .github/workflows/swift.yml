@@ -64,8 +64,8 @@ jobs:
         # the `# renovate:` line and the two env lines below, adjacent and in this order.
         env:
           # renovate: datasource=github-release-attachments depName=ast-grep/ast-grep
-          AST_GREP_VERSION: 0.51.3
-          AST_GREP_SHA256: 7954eab1e2803d1485f263377be7f359db6d3915312b5d773cd575eb009330b1
+          AST_GREP_VERSION: 0.51.4
+          AST_GREP_SHA256: 84f40ecf1732d4c3adf62a1a5e4b4d02f825f05cf82acdfcd71a85e7100fea2c
         run: |
           set -euo pipefail
           archive="${RUNNER_TEMP}/ast-grep.zip"
