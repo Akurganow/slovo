@@ -73,6 +73,7 @@ contract_version: 4
 - .agents/rules/review-contracts-updates.md
 - .agents/rules/review-contracts-cleanup.md
 - .agents/rules/review-contracts-build-release.md
+- .agents/rules/cleanup-intent.md
 - .agents/rules/cleanup-work.md
 - .agents/rules/sound-cues.md
 

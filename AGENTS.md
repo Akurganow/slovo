@@ -36,6 +36,13 @@ no other word.
 | raw mode | Cleanup effectively off: the Clean Up Dictation toggle is off, or no OpenRouter key is set | A cleanup failure |
 | cleanup failure | A provider, network, refusal or configuration error, after which Slovo inserts the raw transcript | A bad cleanup |
 | bad cleanup | A cleanup answer that responds to or acts on the dictation, or loses its meaning | A cleanup failure, or a change that keeps the meaning |
+| filler | A word that only fills a pause, such as «ну», «короче» or "um" | The same word where it carries a meaning, a doubt or an emotion |
+| clumsy phrase | The right words in the wrong order or wrongly linked: «про конкретно эту диктовку» for «конкретно про эту диктовку» | A slip, or a casual word |
+| slip | A wrong word, or a wrong form of a word, that the speaker says without noticing: «кнопка не нажимался» | A clumsy phrase, a self-correction or a recognition error |
+| self-correction | A correction the speaker makes aloud: «в пятницу, ой, нет, в четверг» | A slip |
+| false start | A phrase the speaker begins, drops and at once says another way | An abandoned thought |
+| abandoned thought | A phrase the speaker leaves unfinished and replaces with nothing | A false start |
+| recognition error | Text that differs from what the speaker said, a phrase nobody said included | A slip, or an English term written in Cyrillic |
 | writing style | Casual, Formal or Chat, the form cleanup writes in | Translation |
 | reference | The text that a cleanup answer for one benchmark sample is scored against, in one writing style | A baseline |
 | baseline | The recorded per-model scores in `Benchmarks/cleanup/baseline*.json` | A reference, or the old version's result before a fix |
@@ -119,6 +126,7 @@ Slovo is a private, on-device push-to-talk dictation app for macOS. One dictatio
 6. The final text — cleaned when cleanup is on, raw in raw mode — is inserted
    into the focused app.
 
+What the owner expects of a cleanup answer is in `.agents/rules/cleanup-intent.md`.
 Writing styles and punctuation come from the cleanup prompt and its examples.
 Code trims only the edges of the cleanup answer.
 
@@ -392,6 +400,7 @@ Rules:
 - `.agents/rules/review-contracts-cleanup.md` — Contracts of the cleanup wiring, the OpenRouter key and the benchmark's trigger list.
 - `.agents/rules/review-contracts-build-release.md` — Contracts of packaging, the plists, the release and benchmark workflows, the notices and the package manifest.
 - `.agents/rules/sound-cues.md` — How sound cues and Mute Audio While Dictating behave during a dictation.
+- `.agents/rules/cleanup-intent.md` — What the owner expects of a cleanup answer, what cleanup repairs, what it leaves, and what a writing style may change.
 - `.agents/rules/cleanup-work.md` — How to change the cleanup prompt, its examples or the cleanup benchmark, and how to judge the result.
 
 Skills:
