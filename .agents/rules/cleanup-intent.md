@@ -61,14 +61,17 @@ list of cases: a case no example names is judged by the principle.
 6. **The text is easy to read.** Short steps share a sentence and long ones get
    their own. A long dictation has a paragraph for each topic and no lists.
    Times, percentages and other data are digits, and a small count in running
-   speech is a word. Cleanup sets a dash only where the sentence is wrong without
-   one.
+   speech is a word.
 7. **A writing style changes the form, never the thought.**
-   - Casual keeps the speaker's tone, slang and swearing included.
-   - Formal replaces slang, drops interjections and uses the polite form of address.
-   - Chat keeps the words of Casual. It writes ordinary words in lowercase, puts no
-     full stop at the end unless the speaker dictates it, and sets a comma only
-     where the meaning needs it.
+   - Casual keeps the speaker's tone, slang and swearing included. It sets no
+     dash: where the sentence needs one, it rebuilds the sentence, so «Москва
+     столица России» becomes «Москва это столица России».
+   - Formal replaces slang, drops interjections and uses the polite form of
+     address. It sets a dash where the sentence is wrong without one.
+   - Chat keeps the words of Casual, but leaves a sentence that lacks only a dash
+     as it was said. It writes ordinary words in lowercase, puts no full stop at
+     the end unless the speaker dictates it, and sets a comma only where the
+     meaning needs it.
 
 These principles are the owner's intention. The cleanup prompt, its examples and
 the benchmark references may not meet all of them yet. Where they disagree with
