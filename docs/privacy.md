@@ -9,7 +9,7 @@ everything Slovo sends off the Mac.
 | Data | Location | Network |
 |---|---|---|
 | Raw microphone audio | Local process memory | Never sent |
-| Whisper ASR model | App-owned cache under `~/Library/Application Support/slovo/models` | Loaded from the app cache with no request, except that a tokenizer file missing from the cache, or one that cannot be loaded, is fetched from Hugging Face inside that load; the download path asks Hugging Face only when the local load fails — see Speech Model |
+| Whisper ASR model | App-owned cache under `~/Library/Application Support/slovo/models` | Loaded from the app cache with no request, except that a tokenizer file missing from the cache, or one that cannot be loaded, is fetched from Hugging Face inside that load; the download path asks Hugging Face only when the local load fails. No request carries your Hugging Face token — see Speech Model |
 | Cleanup request: the transcript; every vocabulary term, with its expansion; the language hint (the active keyboard input-source language), when macOS reports one (no setting turns it off); the cleanup model id and the writing style; when translating, the target language; a fixed session tag, `slovo-cleanup`, the same for every install, with no dictated content. A repeat after a doubtful answer adds that answer and what the check found in it, with the sentences of the transcript it concerns | Local process memory; the language hint is read at each dictation and not stored | Sent to OpenRouter for each dictation whose transcript has a non-whitespace character, when cleanup was on as the dictation's recording began, and at most twice more when the check finds the answer doubtful — see Cloud Cleanup |
 | Cleanup check request: the transcript, whole and sentence by sentence; the cleanup answer; every vocabulary term, without its expansion; when translating, the target language | Local process memory | Sent to OpenRouter for Jev, a model of TypeSafe, once after each cleanup answer, unless the time for the cleanup is up — see Cloud Cleanup |
 | Pronunciation request: one vocabulary term, without its expansion; the cleanup model id | The reply, how the term is said in phonetic letters, is stored beside the term | Sent to OpenRouter while cleanup is on, for each term until its pronunciation is stored, also when you do not dictate — see Cloud Cleanup |
@@ -129,6 +129,14 @@ what is missing or changed. The first run downloads the model files and a
 tokenizer. A local load reads the cached tokenizer from disk. The requests name
 the model's repository and files and carry no dictated content.
 
+No request to Hugging Face carries your own Hugging Face token. The library would
+send one it finds in the environment variables `HF_TOKEN` or
+`HUGGING_FACE_HUB_TOKEN`, so Slovo removes both from its own process at launch,
+before it loads the model. The download needs no token: Hugging Face's API, asked
+without one, reports the repositories `argmaxinc/whisperkit-coreml` at `0f63a780`
+and `openai/whisper-large-v3`, the tokenizer's, at `06f233fe` as neither private
+nor gated.
+
 Source: `argmax-oss-swift` 1.2.0 at commit `a2e6e622`, read, not run. The local
 load's setup, with no request when a model folder is given:
 [`WhisperKit.setupModels`](https://github.com/argmaxinc/argmax-oss-swift/blob/a2e6e622cb6d26dda8df9f3182bd72575432e655/Sources/WhisperKit/Core/WhisperKit.swift#L322-L325).
@@ -139,6 +147,10 @@ The second file list:
 The metadata request for each file, and the return without a download when the
 file is unchanged:
 [`HubFileDownloader.download`](https://github.com/argmaxinc/argmax-oss-swift/blob/a2e6e622cb6d26dda8df9f3182bd72575432e655/Sources/ArgmaxCore/External/Hub/HubApi.swift#L486-L515).
+The token lookup, which reads those two variables and no file:
+[`HubApi.hfTokenFromEnv`](https://github.com/argmaxinc/argmax-oss-swift/blob/a2e6e622cb6d26dda8df9f3182bd72575432e655/Sources/ArgmaxCore/External/Hub/HubApi.swift#L131-L142).
+The header that carries a token when there is one:
+[`HubApi.httpGet`](https://github.com/argmaxinc/argmax-oss-swift/blob/a2e6e622cb6d26dda8df9f3182bd72575432e655/Sources/ArgmaxCore/External/Hub/HubApi.swift#L170-L174).
 The tokenizer, read from disk when cached and requested again when the file is missing or its load fails:
 [`ModelUtilities.loadTokenizer`](https://github.com/argmaxinc/argmax-oss-swift/blob/a2e6e622cb6d26dda8df9f3182bd72575432e655/Sources/WhisperKit/Utilities/ModelUtilities.swift#L17-L77).
 

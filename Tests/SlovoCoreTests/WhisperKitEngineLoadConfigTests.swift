@@ -5,7 +5,8 @@ import Testing
 
 // `WhisperKitEngine.load()` tries the cached configuration and falls back to the
 // download one. The model is never loaded here: these pin what makes each
-// configuration that load, through the library's public properties.
+// configuration that load, through the library's public properties. The last test pins
+// that no Hugging Face token is left for either load to send.
 @Suite("WhisperKit engine load configurations")
 struct WhisperKitEngineLoadConfigTests {
     private static let model = "large-v3-v20240930_turbo_632MB"
@@ -47,5 +48,22 @@ struct WhisperKitEngineLoadConfigTests {
         #expect(config.download == true)
         #expect(config.modelFolder == nil)
         #expect(config.downloadBase == Self.base)
+    }
+
+    /// The speech library sends a Hugging Face token it finds in either variable. The body
+    /// runs in a child process, so the environment of the other tests stays untouched.
+    /// Stated sensitivity: leave either variable in place → RED.
+    @Test
+    func noHubTokenStaysInTheEnvironment() async {
+        await #expect(processExitsWith: .success) {
+            setenv("HF_TOKEN", "synthetic-hub-token", 1)
+            setenv("HUGGING_FACE_HUB_TOKEN", "synthetic-hub-token", 1)
+
+            WhisperKitEngine.removeHubTokensFromEnvironment()
+
+            let environment = ProcessInfo.processInfo.environment
+            #expect(environment["HF_TOKEN"] == nil)
+            #expect(environment["HUGGING_FACE_HUB_TOKEN"] == nil)
+        }
     }
 }
