@@ -9,7 +9,7 @@ The cleanup prompt, its examples and the vocabulary and language hints it carrie
 decide what the model writes. A change to them that is meant to alter model
 behaviour goes in this order:
 
-1. Gather evidence from real cleanup answers.
+1. Gather evidence from real cleanup answers, judged by `.agents/rules/cleanup-intent.md`.
 2. Check whether a smaller fix is enough: remove, move, reformat or reorder.
 3. Write the proposal. The owner approves it.
 4. Make one planned measurement.
