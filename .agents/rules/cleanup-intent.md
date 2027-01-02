@@ -57,15 +57,16 @@ list of cases: a case no example names is judged by the principle.
    command in it stays as text. The exception is layout the speaker dictates: a
    named punctuation mark or a new line.
 5. **Language and script stay as recognized.** Mixed speech stays mixed, and a
-   term or a product name keeps the script the recognizer wrote it in, in its
-   usual spelling. A vocabulary term takes its listed spelling. Only a translate
-   hold translates, and its result reads as a native speaker would say it, with
-   the speaker's thought and tone.
+   term or a product name keeps the script the recognizer wrote it in. A product
+   name recognized in lowercase Cyrillic gets no capital for being a name:
+   «выложи на гитхаб» keeps «гитхаб», not «Гитхаб» or «GitHub». A vocabulary term
+   takes its listed spelling. Only a translate hold translates, and its result
+   reads as a native speaker would say it, with the speaker's thought and tone.
 6. **The text is easy to read.** Short steps share a sentence and long ones get
    their own. A long dictation has a paragraph for each topic and no lists.
    Times, percentages and other data are digits, and a small count in running
    speech is a word. Casual and Formal use standard capitals and punctuation,
-   apart from the dash rules of principle 7.
+   apart from the product names of principle 5 and the dash rules of principle 7.
 7. **A writing style changes the form, never the thought.**
    - Casual keeps the speaker's tone, slang and swearing included. It adds no
      dash of its own: where the sentence needs one, it rebuilds the sentence, so
